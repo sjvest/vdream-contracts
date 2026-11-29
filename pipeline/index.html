@@ -5306,11 +5306,13 @@ function switchDrawerTab(tab){
     // 지원이력을 회차별로 그룹핑 (apps[0]=최신/진행중, 나머지=이전 지원 건)
     const buildAppEvents=(ap,isLatest)=>{
       const evs=[];
-      if(ap.applied_date)evs.push({date:ap.applied_date,label:`${ap.hire_company||''} 지원`,color:'var(--purple)',est:ap.applied_date_is_estimated,fallback:false});
-      else if(isLatest&&t.created_at)evs.push({date:t.created_at,label:'지원',color:'var(--purple)',est:false,fallback:true});
-      if(ap.pass_date)evs.push({date:ap.pass_date,label:'최종합격',color:'var(--green)',est:ap.pass_date_is_estimated,fallback:false});
+      // 기업명이 있으면 지원·합격·불합격 모두 "기업명 + 결과"로 표시한다 (2026-11-30 요청).
+      const co=(ap.hire_company||'').trim();
+      if(ap.applied_date)evs.push({date:ap.applied_date,label:`${co?co+' ':''}지원`,color:'var(--purple)',est:ap.applied_date_is_estimated,fallback:false});
+      else if(isLatest&&t.created_at)evs.push({date:t.created_at,label:`${co?co+' ':''}지원`,color:'var(--purple)',est:false,fallback:true});
+      if(ap.pass_date)evs.push({date:ap.pass_date,label:`${co?co+' ':''}최종합격`,color:'var(--green)',est:ap.pass_date_is_estimated,fallback:false});
       if(ap.join_date)evs.push({date:ap.join_date,label:`${ap.hire_company||''} 입사${ap.join_date_is_fulfilled?' (충족입사)':''}`,color:'#059669',est:false,fallback:false});
-      if(ap.rejected_at)evs.push({date:ap.rejected_at,label:'불합격',color:'var(--red)',est:ap.rejected_date_is_estimated,fallback:false});
+      if(ap.rejected_at)evs.push({date:ap.rejected_at,label:`${co?co+' ':''}불합격`,color:'var(--red)',est:ap.rejected_date_is_estimated,fallback:false});
       if(ap.contract_end_date)evs.push({date:ap.contract_end_date,label:'계약 종료',color:'var(--text3)',est:false,fallback:false});
       evs.sort((a,b)=>new Date(a.date)-new Date(b.date));
       return evs;
