@@ -2087,6 +2087,11 @@ select.k327.rp{border-color:#DCD7F0;background:#F6F5FB;color:#4b3f99}
 .l329s.dn{color:#8a8797;font-weight:500}
 .ln327r.dn>span:nth-child(2){color:#8a8797}
 .l329b{font-size:12.5px;background:#FFF6E8;border:1px solid #F3DDB5;border-radius:8px;padding:6px 8px;margin-bottom:4px}
+
+/* v332 구분 = 줄 기준 */
+.k332sw{cursor:pointer}
+.k332sw:hover{outline:1px solid currentColor}
+.r332k .b+.b{margin-left:2px}
 </style>
 </head>
 <body>
@@ -7563,7 +7568,7 @@ function rrReplCands(cid,exceptRr){var taken={};DB.rr.forEach(function(r){if(r.i
 VIEW_CAT.rreq=["hire"];VIEW_CAT.rdash=["hire"];
 /* 내 담당 = 내가 채용 담당이거나 그 기업 담당 */
 function rrScope(r){return scopeOK(r.company,r.recruiter||"")||scopeOK(r.company)}
-function vRreq(){S.rrTab=S.rrTab||"open";var base=DB.rr.filter(function(r){return qcOK(r.company)&&rrScope(r)&&(!S.rrKind||r.kind===S.rrKind)});
+function vRreq(){S.rrTab=S.rrTab||"open";var base=DB.rr.filter(function(r){return qcOK(r.company)&&rrScope(r)&&(!S.rrKind||rr332Has(r,S.rrKind)/* v332 */)});
   var cnt={open:0,late:0,soon:0,etc:0,done:0,all:base.length};base.forEach(function(r){var s=rrState(r);if(s==="진행중")cnt.open++;if(s==="마감 초과")cnt.late++;if(s==="채용 예정")cnt.soon++;if(s==="기타")cnt.etc++;if(s==="완료")cnt.done++});
   var TB0={open:"진행중",late:"마감 초과",soon:"채용 예정",etc:"기타",done:"완료"},rows=base.filter(function(r){return S.rrTab==="all"||rrState(r)===TB0[S.rrTab]}).sort(function(a,b){return String(a.due_date||"9999").localeCompare(String(b.due_date||"9999"))});
   var cols=[{k:"c",h:"기업",t:"text",f:function(r){return(coR(r)||{}).name||""}},{k:"kd",h:"구분",t:"text",al:"c",f:function(r){return r.kind}},{k:"j",h:"직무 (인원)",t:"text",f:rrJobsTxt},{k:"rq",h:"요청일",t:"date",v:function(r){return r.requested}},{k:"st",h:"입사요청",t:"text",f:rrStart},{k:"du",h:"마감",t:"date",v:function(r){return r.due_date||""}},
@@ -7572,7 +7577,7 @@ function vRreq(){S.rrTab=S.rrTab||"open";var base=DB.rr.filter(function(r){retur
     '<div class="tabs" role="tablist">'+[["open","진행중"],["late","마감 초과"],["soon","채용 예정"],["etc","기타"],["done","완료"],["all","전체"]].map(function(x){return'<button class="'+(S.rrTab===x[0]?"on":"")+'" data-act="rr-tab" data-v="'+x[0]+'">'+x[1]+'<span class="c">'+cnt[x[0]]+'</span></button>'}).join("")+'</div>'+
     fbar({extra:'<div class="seg" role="group" aria-label="구분">'+[["","전체"]].concat(RR_KIND.map(function(k){return[k,k]})).map(function(x){return'<button data-act="rr-kind" data-v="'+x[0]+'" class="'+((S.rrKind||"")===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")+'</div>'});
   h+=dtable("rreq",cols,rows,function(r){var C=rrCands(r.id),sent=C.filter(function(c){return c.sent}).length,ok=C.filter(function(c){return c.final==="합격"}).length,s=rrState(r);
-    return'<tr class="'+(S.rrSel===r.id?"sel ":"")+(s==="완료"?"dim":"")+'" data-act="rr-open" data-id="'+r.id+'"><td>'+clinkR(r)+'</td><td><span class="b '+(r.kind==="대체"?"p":r.kind==="추가"?"t":"")+'">'+esc(r.kind)+'</span></td><td>'+esc(rrJobsTxt(r))+'</td><td class="num">'+esc(r.requested||"—")+'</td><td>'+esc(rrStart(r)||"—")+'</td>'+
+    return'<tr class="'+(S.rrSel===r.id?"sel ":"")+(s==="완료"?"dim":"")+'" data-act="rr-open" data-id="'+r.id+'"><td>'+clinkR(r)+'</td><td><span class="b '+(r.kind==="대체"?"p":r.kind==="추가"?"t":"")+'">'+esc(r.kind)+'</span>'+rr332Extra(r)/* v332 */+'</td><td>'+esc(rrJobsTxt(r))+'</td><td class="num">'+esc(r.requested||"—")+'</td><td>'+esc(rrStart(r)||"—")+'</td>'+
       '<td>'+(r.due_date?(s==="완료"?'<span class="num muted">'+esc(r.due_date)+'</span>':dueBadge(r.due_date)+'<span class="dt">'+md(r.due_date)+'</span>'):'<span class="muted">—</span>')+'</td><td class="c num">'+rrRounds(r.id).length+'</td><td class="small">전달 '+sent+' · 합격 '+ok+'/'+rrHead(r)+progDt("recruit_requests",r.id)+'</td><td>'+esc(st(rrRecruiter(r)).name)+'</td><td class="c"><span class="b '+(s==="마감 초과"?"bad":s==="채용 예정"?"ok":s==="완료"?"":s==="기타"?"warn":"p")+'">'+s+'</span></td></tr>'},"조건에 맞는 채용 요청이 없어요.");
   if(S.rrSel)h+=pRr();
   return h}
@@ -8743,7 +8748,7 @@ function fixCnt(h,act,v,n){return h.replace(new RegExp('(data-act="'+act+'" data
 function drCnt(h,act,C,base,tabs){var dn=base.filter(function(r){return C.done(r)&&drKeep(C,r)}).length,all=base.filter(function(r){return drKeep(C,r)}).length;h=fixCnt(h,act,tabs[0],dn);return fixCnt(h,act,"all",all)}
 var _vAtt29;vAtt=layer("vAtt",vAtt,2761,"v29 완료 건 조회 02",function(p){_vAtt29=p;return function(){var h=_vAtt29(),C=DR_T.att;h=drCnt(h,"att-tab",C,DB.att.filter(function(a){return scopeOK(a.company)&&qcOK(a.company)&&qwOK(a.worker)&&(!S.attKind||a.kind===S.attKind)}),["done"]);return S.attTab==="open"?h:dRIns(h,dRBar("att","완료일"),TABS_RE)}});
 var _vWreq29;vWreq=layer("vWreq",vWreq,2761,"v29 완료 건 조회 02",function(p){_vWreq29=p;return function(){var h=_vWreq29(),C=DR_T.wreq;h=drCnt(h,"wr-tab",C,DB.wreq.filter(function(r){return scopeOK(r.company)&&qcOK(r.company)&&qwOK(r.worker)&&(!S.wrLabor||wrLabor(r))}),["done"]);return S.wrTab==="open"?h:dRIns(h,dRBar("wreq","완료일"),TABS_RE)}});
-var _vRreq29;vRreq=layer("vRreq",vRreq,2761,"v29 완료 건 조회 02",function(p){_vRreq29=p;return function(){RR_DONE=null;var h=_vRreq29(),C=DR_T.rreq;h=drCnt(h,"rr-tab",C,DB.rr.filter(function(r){return qcOK(r.company)&&rrScope(r)&&(!S.rrKind||r.kind===S.rrKind)}),["done"]);return S.rrTab==="done"||S.rrTab==="all"?dRIns(h,dRBar("rreq","완료 · 취소일"),TABS_RE):h}});
+var _vRreq29;vRreq=layer("vRreq",vRreq,2761,"v29 완료 건 조회 02",function(p){_vRreq29=p;return function(){RR_DONE=null;var h=_vRreq29(),C=DR_T.rreq;h=drCnt(h,"rr-tab",C,DB.rr.filter(function(r){return qcOK(r.company)&&rrScope(r)&&(!S.rrKind||rr332Has(r,S.rrKind)/* v332 */)}),["done"]);return S.rrTab==="done"||S.rrTab==="all"?dRIns(h,dRBar("rreq","완료 · 취소일"),TABS_RE):h}});
 var _vReq29;vReq=layer("vReq",vReq,2761,"v29 완료 건 조회 02",function(p){_vReq29=p;return function(){var h=_vReq29();if(S.reqGroup||S.reqOpen)return h;return dRIns(h,dRBar("req","완료일"),/<div class="fbar"[\s\S]*?data-act="excel"[^>]*>[^<]*<\/button><\/div>/)}});
 
 /* ---- 서류 관리 (입사서류 · 연장 계약서 · 퇴사 서류) ---- */
@@ -9215,7 +9220,7 @@ function rrDisT(r){var q=r.dis_require||[],x=r.dis_exclude||[];return q.length?e
 function rrJobsH(r){/* v238 같은 직무 + 상세는 한 줄 · 대체 자리는 아래 */return rrJobG238(r).map(function(g){var nm=g.repl.map(function(id){var e=emp(id),w=e&&wk(e.worker);return w?w.name:"대체"});return esc(g.job||"")+(g.detail?'<span class="small muted">('+esc(g.detail)+')</span>':"")+" "+g.n+"명"+(nm.length?'<div class="small muted rrseat238">대체: '+esc(nm.join(" · "))+' 자리</div>':"")}).join("")||"-"}
 function yymd(d){return d?String(d).slice(2,10).replace(/-/g,"."):""}
 vRreq=layer("vRreq",vRreq,3336,"v35 이슈보고 보고 관리자 00 (정리)",function(p){return function(){var tab=S.rrTab;if(["요청","이력서 전달","마감 초과","면접","채용 예정","보류","전체","완료"].indexOf(tab)<0)tab=S.rrTab="요청";
-  var base=DB.rr.filter(function(r){return qcOK(r.company)&&rrScope(r)&&(!S.rrKind||r.kind===S.rrKind)}),cnt={};base.forEach(function(r){var s=rrStage(r);cnt[s]=(cnt[s]||0)+1});
+  var base=DB.rr.filter(function(r){return qcOK(r.company)&&rrScope(r)&&(!S.rrKind||rr332Has(r,S.rrKind)/* v332 */)}),cnt={};base.forEach(function(r){var s=rrStage(r);cnt[s]=(cnt[s]||0)+1});
   var rows=base.filter(function(r){var s=rrStage(r);return tab==="전체"?(s!=="완료"):s===tab});
   var cols=[{k:"no",h:"연번",t:"none",al:"c"},{k:"stg",h:"진행상태",t:"text",al:"c",f:rrStage},{k:"sq",h:"현재차수",t:"num",al:"c",v:function(r){return(rrCur(r)||{}).seq||0}},{k:"vm",h:"브이매치",t:"text",al:"c",f:function(r){return r.vm?"업로드":"미업로드"}},{k:"c",h:"기업명",t:"text",f:function(r){return(coR(r)||{}).name||""}},
     {k:"pd",h:"진행기간",t:"date",v:function(r){return r.requested||""}},{k:"st",h:"입사예정일",t:"text",f:rrStart},{k:"wo",h:"주휴",t:"text",al:"c",f:function(r){return r.weekly_off==="모름"||!r.weekly_off?"확인중":r.weekly_off}},{k:"wh",h:"근무시간",t:"text",f:rrHrs},{k:"py",h:"급여",t:"text",al:"r",f:rrPay},{k:"tm",h:"계약",t:"num",al:"c",v:function(r){return+r.term_months||0}},
@@ -9227,7 +9232,7 @@ vRreq=layer("vRreq",vRreq,3336,"v35 이슈보고 보고 관리자 00 (정리)",f
   h+=dtable("rreq",cols,rows,function(r){var s=rrStage(r),cur=rrCur(r),n=rrCnt(r);no++;
     return'<tr class="'+(S.rrSel===r.id?"sel ":"")+(s==="완료"?"dim":"")+'" data-act="rr-open" data-id="'+r.id+'"><td class="c num">'+no+'</td><td class="c"><span class="b sm '+RR_STC[s]+'">'+s+'</span></td><td class="c">'+(cur?cur.seq+"차":"-")+'</td><td class="c">'+(r.vm?'<span class="b sm ok">✓ '+esc(md(r.vm_on||"").replace(/\(.\)/,""))+'</span>':'<span class="b sm warn">미업로드</span>')+'</td><td>'+clinkR(r)+'</td>'+
       '<td class="num small">'+esc(yymd(r.requested))+' ~ '+esc(yymd(r.due_date))+'</td><td class="small">'+esc(r.start_mode==="date"||r.start_date?(r.start_date?String(r.start_date).slice(5).replace("-","."):""):(rrStart(r)||"-"))+'</td><td class="c">'+esc(r.weekly_off==="모름"||!r.weekly_off?"확인중":r.weekly_off)+'</td><td class="small">'+esc(rrHrs(r))+'</td><td class="num" style="text-align:right">'+esc(rrPay(r))+'</td><td class="c">'+(r.term_end?"~"+esc(yymd(r.term_end)):r.term_months?esc(r.term_months)+"개월":"-")+'</td>'+
-      '<td><span class="b sm '+(r.kind==="대체"?"p":r.kind==="추가"?"t":"")+'">'+esc(r.kind)+'</span> '+rrJobsH(r)+'</td><td class="c num" title="지원/합격/불합격">'+n.a+'/'+n.ok+'/'+n.no+'</td><td class="c">'+(r.dis_level==="중증"?'<b style="color:#C2410C">중증</b>':esc(r.dis_level||"-"))+'</td><td class="small">'+rrDisT(r)+'</td><td>'+esc(st(rrRecruiter(r)).name)+'</td><td class="c"><button class="btn xs" data-act="rr-edit" data-id="'+r.id+'">수정</button></td></tr>'},"조건에 맞는 채용 요청이 없어요.");
+      '<td><span class="b sm '+(r.kind==="대체"?"p":r.kind==="추가"?"t":"")+'">'+esc(r.kind)+'</span>'+rr332Extra(r)/* v332 */+' '+rrJobsH(r)+'</td><td class="c num" title="지원/합격/불합격">'+n.a+'/'+n.ok+'/'+n.no+'</td><td class="c">'+(r.dis_level==="중증"?'<b style="color:#C2410C">중증</b>':esc(r.dis_level||"-"))+'</td><td class="small">'+rrDisT(r)+'</td><td>'+esc(st(rrRecruiter(r)).name)+'</td><td class="c"><button class="btn xs" data-act="rr-edit" data-id="'+r.id+'">수정</button></td></tr>'},"조건에 맞는 채용 요청이 없어요.");
   if(S.rrSel)h+=pRr();return h}});
 
 /* ---- 채용 요청: 조회 화면 / 수정 ---- */
@@ -10143,7 +10148,7 @@ function v57Act(a,el){switch(a){case"rrnc-open":rrncOpen();return true;case"rrnc
    ================================================================ */
 APP_VER="v58";APP_VER_ON="10/10";
 var _rrSheetName58;rrSheetName=layer("rrSheetName",rrSheetName,3911,"v58 채용 요청 목록 00",function(p){_rrSheetName58=p;return function(r){return _rrSheetName58(r)||String(r&&r.company_label||"").trim()}});
-function rrCoCell(r){var k='<span class="b sm '+(r.kind==="대체"?"p":r.kind==="추가"?"t":"")+'"'+(r.kind==="대체"&&(r.replaced_names||(r.replaced||[]).length)?' title="'+esc(((r.replaced||[]).map(function(id){var e=emp(id);return e?wk(e.worker).name:""}).filter(Boolean).join(", "))||r.replaced_names||"")+'"':"")+'>'+esc(r.kind)+'</span>';
+function rrCoCell(r){var k='<span class="b sm '+(r.kind==="대체"?"p":r.kind==="추가"?"t":"")+'"'+(r.kind==="대체"&&(r.replaced_names||(r.replaced||[]).length)?' title="'+esc(((r.replaced||[]).map(function(id){var e=emp(id);return e?wk(e.worker).name:""}).filter(Boolean).join(", "))||r.replaced_names||"")+'"':"")+'>'+esc(r.kind)+'</span>'+rr332Extra(r)/* v332 */;
   return(comp(r.company)?clinkR(r):'<span>'+esc(rrSheetName(r)||"(기업 없음)")+'</span> <span class="b sm warn">미등록</span>')+' '+k}
 function rrLastAct(r){var d=String(r.created||"").slice(0,10);rrRounds(r.id).forEach(function(x){(x.cands||[]).forEach(function(c){[c.sent,c.doc_on,c.final_on,/^\d{4}-/.test(c.iv||"")?c.iv:""].forEach(function(v){if(v&&v>d)d=String(v).slice(0,10)})});(x.comm||[]).forEach(function(m){var v=String(m.d||"").slice(0,10);if(/^\d{4}-/.test(v)&&v>d)d=v})});
   DB.logs.forEach(function(l){if(l.table==="recruit_requests"&&l.row===r.id){var v=String(l.at||"").slice(0,10);if(v>d)d=v}});return d}
@@ -10159,7 +10164,7 @@ function rrNext(r){var b=rrBall58(r);if(!(b.rr.length||b.op.length))return'<span
   var full=b.rr.map(function(t){return"[채용] "+t}).concat(b.op.map(function(t){return"[운영] "+t})).join("\n");return'<span class="tip rrnx" tabindex="0" data-tip="'+esc(full)+'">'+L[0]+(L.length>1?' <span class="small muted">외 '+(L.length-1)+'</span>':"")+'</span>'}
 var RR_TABS=["채용 할 일","운영 대기","채용 예정","보류","전체"];
 vRreq=layer("vRreq",vRreq,4471,"v58 채용 요청 목록 00 (정리)",function(p){return function(){RR_DONE=null;var tab=S.rrTab;if(RR_TABS.indexOf(tab)<0&&tab!=="완료")tab=S.rrTab="채용 할 일";S.rrPick=S.rrPick||{};var q=(S.qw||"").trim();
-  var base=(S.rrNoCoF?rrNoCo():DB.rr).filter(function(r){return qcOK(r.company)&&rrScope(r)&&(!S.rrKind||r.kind===S.rrKind)&&(!S.rrJob||(r.jobs||[]).some(function(j){return j.job===S.rrJob}))&&(!S.rrWt||r.work_type===S.rrWt)&&(!q||rrCands(r.id).some(function(c){return cdQMatch(c,q)}))}),cnt={},stale=0;
+  var base=(S.rrNoCoF?rrNoCo():DB.rr).filter(function(r){return qcOK(r.company)&&rrScope(r)&&(!S.rrKind||rr332Has(r,S.rrKind)/* v332 */)&&(!S.rrJob||(r.jobs||[]).some(function(j){return j.job===S.rrJob}))&&(!S.rrWt||r.work_type===S.rrWt)&&(!q||rrCands(r.id).some(function(c){return cdQMatch(c,q)}))}),cnt={},stale=0;
   base.forEach(function(r){var t=rrTabOf(r);cnt[t]=(cnt[t]||0)+1;if(t!=="완료"&&t!=="보류"&&dAgo(rrLastAct(r))>=30)stale++});cnt["전체"]=base.filter(function(r){return rrTabOf(r)!=="완료"}).length;
   var rows=base.filter(function(r){var t=rrTabOf(r);if(q)return true;if(tab==="완료")return t==="완료"&&drKeep(DR_T.rreq,r);if(S.rrStale&&!(dAgo(rrLastAct(r))>=30))return false;return tab==="전체"?t!=="완료":t===tab});
   var cols=[{k:"sel",h:"",t:"none",al:"c"},{k:"c",h:"기업",t:"text",f:function(r){return(coR(r)||{}).name||rrSheetName(r)}},{k:"rq",h:"요청일",t:"date",v:function(r){return r.requested||""}},{k:"du",h:"마감일",t:"date",v:function(r){return r.due_date||""}},{k:"st",h:"입사예정일",t:"text",f:function(r){return r.start_date||rrStart(r)||""}},
@@ -10660,7 +10665,7 @@ function rrGCls(r){var c=rrGOn();return c?(c.first?"gs ":"rrgm "):""}
 function rrGCo(r){var c=rrGOn(),cell='<td class="nowrap">'+rrCoCell(r)+"</td>";if(!c)return cell;if(!c.first)return"";var I=c.I,all=I.ids.every(function(id){return S.rrPick&&S.rrPick[id]});
   return'<td class="grp" rowspan="'+I.n+'" data-act="noop"><div class="gname">'+(comp(r.company)&&c.k.indexOf("g:")!==0?hp(clinkR(r),/<span class="cdept">[\s\S]*?<\/span>/,"","0119-v82-채용-요청-기업-00#1"):'<b>'+esc(I.name)+'</b>')+'<small>요청 '+I.n+'건'+(I.late?' · <b style="color:var(--bad)">초과 '+I.late+'</b>':"")+'</small></div></td>'}
 function rrGDept(r){if(!rrGOn())return"";var co=comp(r.company),d=co&&deptSibs(co).length?deptLab(co):"";
-  return'<span class="b sm '+(r.kind==="대체"?"p":r.kind==="추가"?"t":"")+'">'+esc(r.kind||"")+'</span> '+(d?'<span class="small muted">'+esc(d)+' · </span>':"")}
+  return'<span class="b sm '+(r.kind==="대체"?"p":r.kind==="추가"?"t":"")+'">'+esc(r.kind||"")+'</span>'+rr332Extra(r)/* v332 */+' '+(d?'<span class="small muted">'+esc(d)+' · </span>':"")}
 
 /* ---------- 2. 근태/업무: 쪽지 전 할 일에도 소명 · 완료기한 ---------- */
 var _bt82;buildTodos=layer("buildTodos",buildTodos,4511,"v82 채용 요청 기업 01",function(p){_bt82=p;return function(){var L=_bt82();L.forEach(function(t){if(t.type!=="att"||String(t.task).indexOf("기한 ")>=0)return;var a=DB.att.find(function(x){return x.id===t.att});if(a&&a.due&&a.status==="시작 전")t.task+=" · "+(a.kind==="근태"?"소명기한 ":"완료기한 ")+md(a.due)});var X;if(typeof RC!=="undefined"&&RC){X=RC.rt82||(RC.rt82=rtTodos())}else X=rtTodos();return L.concat(X)}});
@@ -11630,7 +11635,7 @@ var _rrView107;rrViewHtml=layer("rrViewHtml",rrViewHtml,5241,"v107 채용 요청
 function rrMiss(F){var m=[];if(!F.company)m.push("기업");if(!(F.jobs||[]).some(function(j){return j.job}))m.push("직무");if(F.kind==="대체"&&!(F.replaced||[]).length&&!F.replaced_names)m.push("대체 대상");
   if(!F.wk_days||!F.day_hours)m.push("근무시간");if(!F.work_type)m.push("근무형태");if(!F.pay_min&&!F.pay_type)m.push("급여");if(!F.term_months&&!F.term_end)m.push("계약기간");if(!F.dis_level)m.push("장애정도");if(!F.due_date)m.push("마감 요청일");return m}
 function rrSumHtml(F){var c=comp(F.company),rp=(F.replaced||[]).map(function(id){var e=emp(id);return e?wk(e.worker).name:""}).filter(Boolean).concat(F.replaced_names?[F.replaced_names]:[]);
-  var R=[["기업",c?esc(c.name):"—"],["구분",F.kind?'<span class="b sm '+(F.kind==="대체"?"p":F.kind==="추가"?"t":"")+'">'+esc(F.kind)+'</span>'+(rp.length?" "+esc(rp.join(", "))+" 자리":""):"—"],["직무",(F.jobs||[]).some(function(j){return j.job})?esc(rrJobsTxt(F))+' <span class="muted">('+rrHead(F)+'명)</span>':"—"],
+  var R=[["기업",c?esc(c.name):"—"],["구분",F.kind?'<span class="b sm '+(F.kind==="대체"?"p":F.kind==="추가"?"t":"")+'">'+esc(F.kind)+'</span>'+rr332Extra(F)/* v332 */+(rp.length?" "+esc(rp.join(", "))+" 자리":""):"—"],["직무",(F.jobs||[]).some(function(j){return j.job})?esc(rrJobsTxt(F))+' <span class="muted">('+rrHead(F)+'명)</span>':"—"],
     ["입사",esc(F.start_mode==="date"?(F.start_date||"—"):F.start_mode==="month"?(F.start_note||"—"):"매칭되는 대로")],["마감",F.due_date?esc(F.due_date)+(F.due_date<TODAY?' <span class="b sm bad">지남</span>':dd(TODAY,F.due_date)<=3?' <span class="b sm warn">D-'+dd(TODAY,F.due_date)+'</span>':""):"—"],
     ["근무",esc([F.wk_days?"주"+F.wk_days:"",F.day_hours?(+F.day_hours)+"h":"",+F.break_min?"휴게 "+F.break_min+"분":"",F.t_mode==="at"&&F.t_start?F.t_start+"~"+(rrTimeEnd(F)||""):"",F.weekly_off&&F.weekly_off!=="모름"?F.weekly_off+" 주휴":""].filter(Boolean).join(" · ")||"—")],
     ["급여",esc((F.pay_min?"최저시급":rrPay(F)||"—")+rrAlwTxt238(F)/* v238 */+(F.work_type?" · "+F.work_type:""))],["계약",esc((rrTermTxt(F)||"—")+(+F.probation_months?" · 수습 "+F.probation_months+"개월":""))],
@@ -17498,11 +17503,12 @@ function rr2Qual(F,open){if(!open)return'<div class="rr2sum"><div class="t"><b>'
   return h+(S.rrEdit===S.rrSel&&S.rrSec?"":'<div class="rr2fold"><button type="button" class="lk" data-act="rr2-open" data-v="qual">접기 ▴</button></div>')+'</div>'}
 function rr2Form(F,isNew){rr2Init(F);var sec=!isNew&&S.rrSec||"",all=!sec,show=function(k){return all||sec===k};S.cid.rr=F.company||null;if(F.pay_min==null)F.pay_min=F.pay_type==="최저시급";if(!F.start_mode)F.start_mode=rrStartMode(F);
   var h='<div class="ps wide rr2"><div class="rr2f">';
-  if(isNew){h+=rr2Row("기업",comboHtml("rr","기업명 일부만 입력해도 찾아요",260)+rr2Seg("rr-fk",RR_KIND,F.kind)+'<button type="button" class="chip'+(F.co_new?" on":"")+'" data-act="rr-conew">기업 DB에 없는 기업</button>'+(F.co_new?'<input data-rrf="company_label" value="'+esc(F.company_label||"")+'" placeholder="기업명" style="min-width:180px">':"")+(F.src?'<div class="small muted" style="width:100%">'+esc(F.src)+' 조건을 불러왔어요 · 다른 것만 고치세요</div>':""),1)}
-  else if(show("basic"))h+=rr2Row("구분",rr2Seg("rr-fk",RR_KIND,F.kind));
+  if(isNew){h+=rr2Row("기업",comboHtml("rr","기업명 일부만 입력해도 찾아요",260)/* v332 구분 고르기 뺌 */+'<button type="button" class="chip'+(F.co_new?" on":"")+'" data-act="rr-conew">기업 DB에 없는 기업</button>'+(F.co_new?'<input data-rrf="company_label" value="'+esc(F.company_label||"")+'" placeholder="기업명" style="min-width:180px">':"")+(F.src?'<div class="small muted" style="width:100%">'+esc(F.src)+' 조건을 불러왔어요 · 다른 것만 고치세요</div>':""),1)}
+  if(show("basic"))h+=rr332KindRow(F);/* v332 구분 = 직무 줄 기준 자동 */
   if(show("basic")){
     if(F.kind==="대체"){var rc=F.company?rrReplCands(F.company,isNew?"":S.rrSel):[],ex=(F.replaced||[]).filter(function(id){return!rc.some(function(x){return x[0]===id})}).map(function(id){var e=emp(id);return[id,e?wk(e.worker).name:"(삭제됨)"]});
       h+=rr2Row("대체 대상",(rc.length||ex.length?rc.concat(ex).map(function(x){return'<label class="ckl"><input type="checkbox" data-rrf="replaced" data-ch="rr-repl" value="'+x[0]+'"'+((F.replaced||[]).indexOf(x[0])>=0?" checked":"")+'> '+esc(x[1])+'</label>'}).join(""):'<span class="small muted">'+(F.company?"이 기업에 고를 수 있는 종료 · 종료 예정자가 없어요":"기업을 고르면 떠요")+'</span>')+(typeof replMoreBtn==="function"&&F.company?replMoreBtn({id:"__rr",company:F.company,replaced:""}):""),1)}
+    if(F.kind!=="대체"&&F.company)h+=rr332ReplRow(F,isNew);/* v332 대체 대상 항상 */
     var J=F.jobs||[],plain=J.filter(function(j){return!j.repl});
     h+=rr2Row("직무 · 인원",'<div class="rrjl">'+J.filter(function(j){return j.repl||j.job}).map(function(j){var i=J.indexOf(j),e=j.repl&&emp(j.repl);
       return'<div class="rrjr">'+(j.repl?'<b class="rrjn">'+esc(e?wk(e.worker).name:"")+' 자리</b><select data-rrj="job" data-i="'+i+'">'+opt(JOBS,j.job||"","직무 선택")+'</select>':'<b class="rrjn">'+esc(j.job)+'</b>')+'<input data-rrj="detail" data-i="'+i+'" value="'+esc(j.detail||"")+'" placeholder="상세 (예: 데이터 입력)">'+
@@ -19339,8 +19345,8 @@ var HELP_URL="guide/index.html";
 function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.querySelector(".helpq"))return;h1.insertAdjacentHTML("beforeend",' <a class="helpq" href="'+HELP_URL+'#'+encodeURIComponent(S.view||"menus")+'" target="_blank" rel="noopener" title="이 메뉴 도움말 (새 탭)" aria-label="도움말">?</a>')}
 regAfter("v207 도움말",helpLink);
 
-/* v331 — 인재 풀 기관 소속 기준 분리 · 합칠 때 빈칸 채우기 중단 · 연락처 같을 때만 근로자 연결 (이전 버전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v331";APP_VER_ON="11/30";APP_NOTE="인재 풀: 기관 소속 인재는 같은 사람 찾기 · 입사한 인재 정리에서 뺌(발굴파트가 발굴페이지에서) · 합칠 때 빈칸을 상대 값으로 채우지 않음 · 채용 요청 후보 입사 때 근로자 연결은 연락처가 같을 때만(저장 거절 오류 없앰) · 포트폴리오 자동 취업완료는 채용 요청 후보 입사만 · 업무 분장 '인재 풀 정리' 추가";
+/* v332 — 채용 요청 구분을 직무 줄 기준으로 자동 (이전 버전 기록은 src git log · 각 모듈 머리말) */
+APP_VER="v332";APP_VER_ON="11/30";APP_NOTE="채용 요청: 요청서에서 구분 고르기를 빼고 직무 줄로 정해요 (대체 대상 체크 = 대체 줄 · + 직무 = 인원 줄 · 인원 줄은 기업 고용 이력이 있으면 추가, 없으면 신규) · 대체 대상 칸은 늘 보여요 · 대체 + 추가가 섞인 요청은 목록에 배지 둘 · 구분 필터에서 양쪽에 나와요";
 
 /* ================================================================
    v208
@@ -26881,7 +26887,7 @@ document.addEventListener("change",function(ev){var t=ev.target;if(!t||!t.datase
 regAfter("v327 요청서 줄 구분",function(){var F=S.rrF;var f=document.querySelector(".rr2f");if(!F||!f)return;
   [].forEach.call(f.querySelectorAll(".rrjl .rrjr"),function(row){var inp=row.querySelector("[data-i]");if(!inp)return;var j=(F.jobs||[])[+inp.dataset.i];if(!j)return;var k=j.repl?"대체":F.kind==="대체"?"추가":(F.kind||"신규"),old=row.querySelector(".k327b");if(old&&old.textContent===k)return;if(old)old.remove();
     row.insertAdjacentHTML("afterbegin",'<span class="k327b '+(j.repl?"rp":"ad")+'">'+k+'</span>')});
-  var ch=f.querySelector(".rr2chips");if(!ch)return;var tip=f.querySelector(".r327tip"),want=F.kind==="대체"?'<span class="r327tip"><b>+ 직무</b> = 추가 인원 줄 · 대체 대상 체크 = 대체 줄 · 한 요청에 섞어도 합격자마다 맞는 구분으로 들어가요</span>':F.kind==="추가"?'<span class="r327tip"><button type="button" class="linkbtn small" data-act="r327-mix">+ 대체 대상도 함께 (대체 + 추가)</button></span>':"";
+  var ch=f.querySelector(".rr2chips");if(!ch)return;var tip=f.querySelector(".r327tip"),want=F.kind==="대체"?'<span class="r327tip">대체 대상 체크 = 대체 줄 · <b>+ 직무</b> = 추가 인원 줄 · 섞으면 목록에 대체 · 추가 둘 다 보여요</span>':""/* v332 [대체 대상도 함께] 뺌 → 대체 대상 칸 항상 */;
   if(tip&&tip.outerHTML===want)return;if(tip)tip.remove();if(want)ch.insertAdjacentHTML("afterend",want)});
 regActs({"r327-mix":function(){var F=S.rrF;if(!F)return;if(typeof rrFormRead==="function")rrFormRead(F);F.kind="대체";F.replaced=F.replaced||[];rrSyncRepl(F);F.headcount=rrHead(F);toast("대체 대상을 체크해 주세요 · 지금 직무 줄은 '추가'로 남아요");render()}});
 
@@ -27173,6 +27179,73 @@ talSync=layer("talSync",talSync,12191,"v331 연결 푼 추천인재 유지",func
   t.status="대기";t.close_type="";t.close_reason="";t.hire_emp="";t.lcid="";t.ldate="";t.closed_at=""})}catch(e){}return r}});
 /* 예전(v25) 포트폴리오 자동 취업완료도 같은 기준: 이름 + 연락처/생일로 근로자를 찾지 않고, 채용 요청 후보로 입사한 경우만 */
 pfMatchEmp=function(p){var e=pf331Hire(p);if(!e)return null;var t1=termsOf(e.id)[0],since=String(p.created||"").slice(0,10)||"0000";if(!t1||!t1.start)return null;return t1.start>=since||p.hired_emp===e.id?e:null};
+
+/* ==========================================================
+   v332 채용 요청 구분 = 직무 줄 기준 자동
+     ① 요청서에서 '구분' 고르기 뺌 → 줄로 정해요
+        · 대체 대상 체크 = 대체 줄 · + 직무 = 인원 줄
+        · 인원 줄: 그 기업 고용 이력 있으면 '추가' · 없으면 '신규' (줄 배지를 누르면 신규 ↔ 추가)
+        · 대체 대상 칸은 늘 보임 (대체 줄이 없으면 '대체 대상 고르기 (n명)'으로 접힘)
+        · 대체 대상을 모두 풀면 인원 줄 구분으로 돌아감 (대체 이름만 적힌 요청은 그대로 대체)
+        · 저장 값(recruit_requests.kind)은 그대로: 대체 줄 있으면 '대체' · 아니면 신규/추가 → 계약만료 · 중도퇴사 · 입사 취소 대체 흐름 안 바뀜
+     ② 목록 · 기업 · 요청 상세: 대체 + 추가 섞인 요청은 [대체][추가] 배지 둘
+     ③ 구분 필터: 섞인 요청은 '대체' · '추가' 어느 쪽으로도 나옴
+   ========================================================== */
+
+function rr332Plain(r){return(r&&r.jobs||[]).some(function(j){return j&&!j.repl&&j.job})}
+function rr332Mixed(r){return!!r&&r.kind==="대체"&&rr332Plain(r)&&((r.replaced||[]).length>0||(r.jobs||[]).some(function(j){return j&&j.repl})||!!r.replaced_names)}
+function rr332Kinds(r){if(!r)return[];if(r.kind==="대체")return rr332Mixed(r)?["대체","추가"]:["대체"];return[r.kind||"신규"]}
+function rr332Has(r,k){if(!k)return true;return rr332Kinds(r).indexOf(k)>=0}
+function rr332Extra(r){return rr332Mixed(r)?'<span class="b sm t" title="추가 인원 줄도 함께 있어요">추가</span>':""}
+function rr332Badge(k){return'<span class="b sm '+(k==="대체"?"p":k==="추가"?"t":"")+'">'+esc(k)+'</span>'}
+function rr332Auto(F){if(!F||F.co_new||!F.company)return"신규";return(DB.employments||[]).some(function(e){return e&&e.company===F.company&&!e.cancelled})?"추가":"신규"}
+
+/* ① 요청서: 구분 줄 (읽기 전용 · 줄 기준) */
+function rr332KindRow(F){var K=rr332Kinds(F),b=K.map(rr332Badge).join(" ");
+  var sw=F.kind!=="대체"?'<button type="button" class="linkbtn small" data-act="r332-k" title="인원 줄 구분 바꾸기">'+(F.kind==="추가"?"신규로 바꾸기":"추가로 바꾸기")+'</button>':"";
+  var tip=F.kind==="대체"?(rr332Plain(F)?"대체 줄 + 추가 인원 줄":"대체 줄만"):F.kind==="추가"?"이 기업 고용 이력이 있어 추가":"처음 채용하는 기업이라 신규";
+  return rr2Row("구분",'<span class="r332k">'+b+'</span> <span class="small muted">자동 · '+tip+'</span> '+sw)}
+/* 대체 줄이 없을 때 대체 대상 칸 (접힘) */
+function rr332ReplRow(F,isNew){var rc=F.company?rrReplCands(F.company,isNew?"":S.rrSel):[];
+  if(!rc.length)return rr2Row("대체 대상",'<span class="small muted">이 기업에 고를 수 있는 종료 · 종료 예정자가 없어요</span>'+(typeof replMoreBtn==="function"?replMoreBtn({id:"__rr",company:F.company,replaced:""}):""),1);
+  if(!S.k332o)return rr2Row("대체 대상",'<button type="button" class="chip" data-act="r332-ro">대체 대상 고르기 ('+rc.length+'명)</button> <span class="small muted">체크하면 그 사람 자리가 대체 줄로 들어가요</span>',1);
+  return rr2Row("대체 대상",rc.map(function(x){return'<label class="ckl"><input type="checkbox" data-rrf="replaced" data-ch="rr-repl" value="'+x[0]+'"> '+esc(x[1])+'</label>'}).join("")+' <button type="button" class="linkbtn small" data-act="r332-ro">접기</button>'+(typeof replMoreBtn==="function"?replMoreBtn({id:"__rr",company:F.company,replaced:""}):""),1)}
+
+/* 새 요청: 인원 줄 구분 자동 (직접 바꾼 뒤에는 그대로) */
+render=layer("render",render,12461,"v332 요청 구분 자동",function(p){return function(){try{var F=S.rrF;
+  if(F&&S.rrSel==="new"&&F.kind!=="대체"&&!F._k332m){var k=rr332Auto(F);if(F.kind!==k)F.kind=k}
+  if(F&&F._k332co!==F.company){F._k332co=F.company;S.k332o=0}}catch(e){console.warn("[v332 구분]",e)}
+  return p.apply(this,arguments)}});
+
+/* 대체 대상 체크 → 대체 줄 (인원 줄은 추가로 남음) · 모두 풀면 원래 구분 */
+document.addEventListener("change",function(ev){var t=ev.target;if(!t||!t.dataset||t.dataset.ch!=="rr-repl")return;var F=S.rrF;if(!F)return;
+  S._k332ch=1;if(t.checked&&F.kind!=="대체"){F._k332p=F.kind;F.kind="대체";S.k332o=0}},true);
+rrSyncRepl=layer("rrSyncRepl",rrSyncRepl,12461,"v332 대체 대상 모두 풀면",function(p){return function(F){var r=p.apply(this,arguments);
+  if(S._k332ch&&F&&F===S.rrF){S._k332ch=0;if(F.kind==="대체"&&!(F.replaced||[]).length&&!F.replaced_names&&!(F.jobs||[]).some(function(j){return j&&j.repl})){
+    F.kind=F._k332p&&F._k332p!=="대체"?F._k332p:rr332Auto(F);p(F);F.headcount=rrHead(F)}}
+  return r}});
+
+regActs({"r332-ro":function(){var F=S.rrF;if(F&&typeof rrFormRead==="function")rrFormRead(F);S.k332o=S.k332o?0:1;render()},
+  "r332-k":function(){var F=S.rrF;if(!F||F.kind==="대체")return;if(typeof rrFormRead==="function")rrFormRead(F);F.kind=F.kind==="추가"?"신규":"추가";F._k332m=1;render()}});
+
+/* 줄 배지(신규 · 추가)도 눌러서 바꾸기 */
+regAfter("v332 줄 배지",function(){var F=S.rrF;if(!F||F.kind==="대체")return;
+  [].forEach.call(document.querySelectorAll(".rr2f .k327b.ad"),function(b){if(b.dataset.act)return;b.dataset.act="r332-k";b.title="눌러서 신규 ↔ 추가";b.classList.add("k332sw")})});
+
+/* ---------- ④ 업무 분장 '브이매치 업로드' + 내 할 일 ----------
+   · 진행 중 채용 요청(보류 · 완료 · 취소 · [테스트] 기업 제외)에 브이매치 공고 업로드 체크가 없으면 할 일
+   · 기한 = 요청일 + 1일 · 체크하면 사라짐 · v332 배포일(VM332_START) 이후 요청만 (밀린 요청이 한꺼번에 기한 경과로 뜨지 않게)
+   · 담당은 업무 분장 설정을 따름 (기본: 채용파트) */
+var VM332_START="2026-11-30";
+(function(){if(typeof DUTIES==="undefined")return;var a=["브이매치 업로드","진행 중 채용 요청의 브이매치 공고 업로드 (요청 다음 날까지)"];if(DUTIES.some(function(d){return d[0]===a[0]}))return;
+  var i=DUTIES.findIndex(function(d){return d[0]==="이력서 전달"});DUTIES.splice(i>=0?i+1:DUTIES.length,0,a)})();
+if(typeof TD_LAB_ORD!=="undefined"&&TD_LAB_ORD.indexOf("브이매치 업로드")<0){(function(){var j=TD_LAB_ORD.indexOf("이력서 전달");TD_LAB_ORD.splice(j>=0?j+1:TD_LAB_ORD.length,0,"브이매치 업로드")})()}
+function vm332Need(r){if(!r||r.vm||r.status==="취소"||r.status==="완료"||r.status==="보류"||tRr(r))return false;var s=rrStage(r);if(s==="완료"||s==="보류")return false;var q=String(r.requested||r.created||"").slice(0,10);return!!q&&q>=VM332_START}
+var _rrDuty332=rrDutyTodos;rrDutyTodos=function(){var out=_rrDuty332.apply(this,arguments);
+  try{(DB.rr||[]).forEach(function(r){if(!vm332Need(r))return;var c0=comp(r.company),q=String(r.requested||r.created||TODAY).slice(0,10);
+    tdPush(out,{key:"rrd:vm:"+r.id,type:"rreq",cat:"채용",task:"[브이매치 업로드] "+(c0?c0.name+" ":"")+rrJobsTxt(r)+" · 브이매치 공고 올리고 요청 화면에서 체크",worker:"",emp:"",company:r.company,base:q,auto:true,fixedDue:addD(q,1),rr:r.id,duty:"브이매치 업로드",ck:"rr:"+r.id});
+    var o=out[out.length-1];o.assignee=PART_RR;o.proxy=false;o.orig=""})}catch(e){console.warn("[v332 브이매치 할 일]",e)}
+  return out};
 
 /* ============ 렌더 ============ */
 function renderMain(){
