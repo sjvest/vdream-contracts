@@ -5112,6 +5112,8 @@ function renderTalent(){
   if(fMem)filtered=filtered.filter(t=>t.member===fMem);
   if(fStatus){if(fStatus==='진행중')filtered=filtered.filter(t=>!['최종합격','서류불합격','최종불합격','지원취소','계약종료'].includes(t.status));else filtered=filtered.filter(t=>t.status===fStatus);}
   Object.keys(talentColFilter).forEach(k=>{const v=talentColFilter[k];filtered=filtered.filter(t=>talentColMatch(t,k,v));});
+  // 테스트 인재는 항상 맨 위로 (2026-11-30). sort는 안정 정렬이라 나머지 순서는 그대로 유지된다.
+  filtered.sort((a,b)=>(isTestTalent(b)?1:0)-(isTestTalent(a)?1:0));
   const countEl=document.getElementById('talent-filter-count');if(countEl)countEl.textContent=`${filtered.length}명`;
   const cfBar=document.getElementById('talent-colfilter-bar');
   if(cfBar){
@@ -5148,7 +5150,8 @@ function renderTalent(){
       const key=org?org.name:(t.referrer||'기타/미상');
       (groups[key]=groups[key]||{id:org?org.id:null,cat:org?.cat||'',name:key,items:[]}).items.push(t);
     });
-    const orderedKeys=Object.keys(groups).sort((a,b)=>a.localeCompare(b,'ko'));
+    const hasTest=k=>groups[k].items.some(isTestTalent);
+    const orderedKeys=Object.keys(groups).sort((a,b)=>(hasTest(b)?1:0)-(hasTest(a)?1:0)||a.localeCompare(b,'ko'));
     // 비고(memo)는 그 자리에서 바로 입력/수정하고 저장할 수 있게 텍스트 입력으로 그린다.
     // 비고가 한 줄 입력칸에 가려 안 보인다는 피드백(2026-10-06) — textarea로 바꿔서 줄바꿈되며 전체 내용이 바로 보이게 하고,
     // 글자 수에 맞춰 처음부터 줄 수를 넉넉히 잡아준다(입력 중엔 oninput으로 계속 자동으로 늘어남).
