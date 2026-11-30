@@ -220,9 +220,9 @@ function compName(id){var c=rFind("companies",id);return c?c.name:""}
 function talKey(k,id){return k+":"+id}
 function talEmp(k,t){var eid=k==="pf"?t.hired_employment_id:t.hire_employment_id;if(eid)return rFind("employments",eid);var wid=t.worker_id;if(!wid)return null;var L=(raw.employments||[]).filter(function(e){return e.worker_id===wid&&!e.cancelled});
   var cr=String(t.created_at||"").slice(0,10);L=L.filter(function(e){var s=((raw.contract_terms||[]).find(function(x){return x.employment_id===e.id&&(x.seq||1)===1})||{}).start_date||"";return s&&s>=cr});return L.sort(function(a,b){return String(b.created_at||"").localeCompare(String(a.created_at||""))})[0]||null}
-function talOld(k,t){var p=plOf(t),w=t.worker_id?rFind("workers",t.worker_id):null,e=talEmp(k,t),st0=t.status||"";
+function talOld(k,t){/* 2026-11-30: 인재영입의 상태·기업명·계약종료일은 담당자가 직접 입력한 값만 쓴다 (재직 기록에서 자동으로 가져오지 않음) */var p=plOf(t),w0=t.worker_id?rFind("workers",t.worker_id):null,w=(k==="pf"||t.name)?null:w0,e=null,st0=t.status||"";
   var vst=k==="pf"?{"대기":"인재등록","제안중":"채용지원","면접":"서류합격","취업완료":"최종합격","기타":"지원취소"}[st0]:{"대기":"인재등록","연계중":"채용지원","연계완료":"최종합격","종료":"지원취소","보류":"지원취소"}[st0];
-  var stt=p.status||vst||"인재등록";if(e&&e.end_date&&e.end_date<today()&&/최종합격/.test(stt))stt="계약종료";
+  var stt=p.status||(t.close_type==="자동"?"":vst)||"인재등록"; /* 운영페이지가 입사를 보고 자동으로 닫은 건은 상태로 쓰지 않는다 */
   var jobs=k==="pf"?(t.jobs||[]):(t.wish_jobs||(t.wish_job?[t.wish_job]:[]));
   return Object.assign({},p.extra||{},{id:num("tal",talKey(k,t.id)),name:(k==="pf"?t.name:(t.name||(w&&w.name)))||"",org_id:t.src_org_id?num("org",t.src_org_id):null,source_org_id:t.src_org_id?num("org",t.src_org_id):null,
     channel:p.channel||(k==="pf"?t.source:t.origin)||"",referrer:p.referrer||null,job:p.job!=null?p.job:jobs.join(", "),member:p.member||t.created_by_name||"",date:p.date||String(t.created_at||"").slice(0,10)||null,status:stt,
