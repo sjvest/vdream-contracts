@@ -15756,9 +15756,9 @@ var _talAsCand157;talAsCand=layer("talAsCand",talAsCand,8251,"v157 기관 추천
 var _rrHire157;rrHire=layer("rrHire",rrHire,8251,"v157 기관 추천 인재 02",function(p){_rrHire157=p;return function(rid,i){var r=_rrHire157.apply(this,arguments);try{var x=DB.rrr.find(function(y){return y.id===rid}),c=x&&x.cands[+i];if(c&&S.onbRows&&S.onbRows[0]){var t=c.tal&&DB.talent.find(function(y){return y.id===c.tal}),p=c.pf&&pfOf(c.pf);var ph=c.phone||(t&&t.phone)||(p&&p.phone)||"",bd=c.birth||(t&&t.birth)||(p&&p.birth)||"";
   if(ph&&!S.onbRows[0].phone)S.onbRows[0].phone=ph;if(bd&&!S.onbRows[0].birth)S.onbRows[0].birth=bd;render()}}catch(e){console.warn(e)}return r}});
 /* 입사 연결된 후보의 추천인재 · 포트폴리오가 근로자 DB에 없으면 그 근로자와 이어 붙이기 */
-function hireLinkTal(){var n=0;DB.rrr.forEach(function(x){(x.cands||[]).forEach(function(c){if(!c.hired)return;var eid=typeof c.hired==="string"?c.hired:c.emp,e=eid&&emp(eid);if(!e||!e.worker)return;
-    var t=c.tal&&DB.talent.find(function(y){return y.id===c.tal});if(t&&(!t.worker||!wk(t.worker))){t.worker=e.worker;if(!t.hire_emp)t.hire_emp=e.id;logChange("talent_picks",t.id,(wk(e.worker)||{}).name||"","근로자 DB 연결 (입사)","",(wk(e.worker)||{}).name||"","내부");n++}
-    var p=c.pf&&pfOf(c.pf);if(p&&!p.worker){p.worker=e.worker;n++}})});return n}
+function hireLinkTal(){var n=0;/* 2026-11-30: 이름이 같아도 연락처가 같지 않으면 자동으로 이어 붙이지 않는다 (동명이인 방지) */var samePh=function(o,wid){var a=normPhone(o.phone||""),b=normPhone((wk(wid)||{}).phone||"");return a.length>=9&&a===b};DB.rrr.forEach(function(x){(x.cands||[]).forEach(function(c){if(!c.hired)return;var eid=typeof c.hired==="string"?c.hired:c.emp,e=eid&&emp(eid);if(!e||!e.worker)return;
+    var t=c.tal&&DB.talent.find(function(y){return y.id===c.tal});if(t&&(!t.worker||!wk(t.worker))&&samePh(t,e.worker)){t.worker=e.worker;if(!t.hire_emp)t.hire_emp=e.id;logChange("talent_picks",t.id,(wk(e.worker)||{}).name||"","근로자 DB 연결 (입사)","",(wk(e.worker)||{}).name||"","내부");n++}
+    var p=c.pf&&pfOf(c.pf);if(p&&!p.worker&&samePh(p,e.worker)){p.worker=e.worker;n++}})});return n}
 var _render157;render=layer("render",render,8261,"v157 기관 추천 인재 03",function(p){_render157=p;return function(){try{hireLinkTal()}catch(e){console.warn(e)}return _render157.apply(this,arguments)}});
 /* ---------- 2. 후보 추천: 다른 기업에 연계중 · 제안중인 사람 빼기 ---------- */
 function talOther(t,r){return t.status==="연계중"&&t.lcid&&r&&t.lcid!==r.company}
