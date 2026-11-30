@@ -1344,7 +1344,7 @@ input[type=datetime-local]{-webkit-font-smoothing:antialiased;font-family:'Prete
   <div style="padding:16px 20px;">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:10px 14px;background:var(--bg);border-radius:var(--radius-sm);">
       <span style="font-size:12px;font-weight:700;color:var(--text3);">현재 단계</span>
-      <select id="drawer-status" onchange="updateDrawerStatus()" style="flex:1;font-size:13px;font-weight:700;padding:6px 10px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);"><option>인재등록</option><option>채용지원</option><option>서류합격</option><option>서류불합격</option><option>최종합격</option><option>최종불합격</option><option>지원취소</option><option>계약종료</option></select>
+      <span id="drawer-status" style="flex:1;font-size:14px;font-weight:800;color:var(--text);"></span><span style="font-size:11px;color:var(--text3);">아래 "지원이력"에서 변경해요</span>
     </div>
     <div style="display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:14px;">
       <button onclick="switchDrawerTab('info')" id="dtab-info" style="font-size:12px;font-weight:700;padding:7px 14px;border:none;background:none;cursor:pointer;color:var(--accent);border-bottom:2px solid var(--accent);margin-bottom:-2px;">기본정보</button>
@@ -5256,7 +5256,7 @@ function openTalentDrawer(talentId){
   const status=apps[0]?.status||t.status||'인재등록';
   document.getElementById('drawer-name').innerHTML=`${cpv(t.name)}${isTestTalent(t)?'<span style="font-size:9px;font-weight:800;color:#fff;background:#f59e0b;padding:1px 6px;border-radius:4px;margin-left:6px;">TEST</span>':''}`;
   document.getElementById('drawer-sub').textContent=`${org?.name||'—'} · ${t.job||'직무 미입력'} · ${t.member||'담당자 미배정'}`;
-  document.getElementById('drawer-status').value=status;
+  setDrawerStage(talentId);
   document.getElementById('talent-drawer').style.display='block';
   document.getElementById('talent-drawer-overlay').style.display='block';
   switchDrawerTab('history');
@@ -5310,10 +5310,10 @@ function switchDrawerTab(tab){
       const co=(ap.hire_company||'').trim();
       if(ap.applied_date)evs.push({date:ap.applied_date,label:`${co?co+' ':''}지원`,color:'var(--purple)',est:ap.applied_date_is_estimated,fallback:false});
       else if(isLatest&&t.created_at)evs.push({date:t.created_at,label:`${co?co+' ':''}지원`,color:'var(--purple)',est:false,fallback:true});
-      if(ap.pass_date)evs.push({date:ap.pass_date,label:`${co?co+' ':''}최종합격`,color:'var(--green)',est:ap.pass_date_is_estimated,fallback:false});
+      if(ap.pass_date)evs.push({date:ap.pass_date,label:`${co?co+' ':''}합격`,color:'var(--green)',est:ap.pass_date_is_estimated,fallback:false});
       if(ap.join_date)evs.push({date:ap.join_date,label:`${ap.hire_company||''} 입사${ap.join_date_is_fulfilled?' (충족입사)':''}`,color:'#059669',est:false,fallback:false});
-      if(ap.rejected_at)evs.push({date:ap.rejected_at,label:`${co?co+' ':''}불합격`,color:'var(--red)',est:ap.rejected_date_is_estimated,fallback:false});
-      if(ap.contract_end_date)evs.push({date:ap.contract_end_date,label:'계약 종료',color:'var(--text3)',est:false,fallback:false});
+      if(ap.rejected_at)evs.push({date:ap.rejected_at,label:`${co?co+' ':''}${ap.status==='서류불합격'?'서류불합격':(ap.status==='최종불합격'?'면접불합격':'불합격')}`,color:'var(--red)',est:ap.rejected_date_is_estimated,fallback:false});
+      if(ap.contract_end_date)evs.push({date:ap.contract_end_date,label:`${co?co+' ':''}계약종료`,color:'var(--text3)',est:false,fallback:false});
       evs.sort((a,b)=>new Date(a.date)-new Date(b.date));
       return evs;
     };
@@ -5341,14 +5341,10 @@ function switchDrawerTab(tab){
       <div style="font-size:12px;font-weight:700;color:var(--text3);margin:18px 0 6px;padding-top:14px;border-top:1px dashed var(--border);">변경 기록 <span style="font-weight:400;font-size:11px;">(수정해도 지워지지 않고 계속 쌓입니다)</span></div>
       ${appLogHtml(t)}
       <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
-        <div style="font-size:12px;font-weight:700;color:var(--text3);margin-bottom:10px;">날짜 입력/수정 (최신 지원 건 기준)</div>
-        ${dateRow('지원일','app-applied',latestApp?.applied_date,latestApp?.applied_date_is_estimated)}
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text3);min-width:56px;">회사명</span><input type="text" id="app-hirecompany" value="${latestApp?.hire_company||''}" placeholder="지원한 회사명" style="flex:1;font-size:12px;padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;box-sizing:border-box;"></div>
-        ${dateRow('합격일','app-pass',latestApp?.pass_date,latestApp?.pass_date_is_estimated).replace('<input type="date" id="app-pass-date"','<input type="date" id="app-pass-date" onchange="autoFulfilledJoin()"')}
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text3);min-width:56px;">입사일</span><input type="date" id="app-join-date" onchange="autoFulfilledJoin()" value="${latestApp?.join_date||''}" style="flex:1;font-size:12px;padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;"><label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text3);white-space:nowrap;" title="워크데이 충족을 위해 근로시작일을 앞당겨 입사 처리한 경우"><input type="checkbox" id="app-join-fulfilled" ${latestApp?.join_date_is_fulfilled?'checked':''}> 충족입사</label></div>
-        ${dateRow('불합격일','app-rejected',latestApp?.rejected_at,latestApp?.rejected_date_is_estimated)}
-        <button onclick="saveApplicationDates()" class="btn btn-primary btn-sm" style="width:100%;justify-content:center;margin-top:6px;">날짜 저장</button>
+        <div style="font-size:12px;font-weight:700;color:var(--text3);margin-bottom:10px;">단계 변경 · 날짜 수정 <span style="font-weight:400;font-size:11px;">(같은 단계를 고르면 그 단계의 날짜를 고칠 수 있어요)</span></div>
+        ${stageFormHtml(t,latestApp)}
       </div>`;
+    stageFormChanged();
   }
   else{el.innerHTML=`<textarea id="drawer-memo-text" style="width:100%;min-height:200px;font-size:13px;padding:10px;border:1.5px solid var(--border);border-radius:var(--radius-sm);resize:vertical;box-sizing:border-box;">${t.memo||''}</textarea><button onclick="saveDrawerMemo()" class="btn btn-primary btn-sm" style="margin-top:10px;width:100%;justify-content:center;">메모 저장</button>`;}
 }
@@ -5467,7 +5463,7 @@ function refreshAfterTalentChange(talentId){
     const t=cache.talents.find(x=>x.id===talentId);
     const ap=(cache.applications||[]).find(x=>x.talent_id===talentId);
     const eff=ap?.status||t?.status||'인재등록';
-    if(currentDrawerTalentId===talentId){const ds=document.getElementById('drawer-status');if(ds)ds.value=eff;}
+    if(currentDrawerTalentId===talentId)setDrawerStage(talentId);
     renderTalent();
     updateUrgentCount();renderActions();
   }catch(e){console.error('refreshAfterTalentChange',e);}
@@ -5549,7 +5545,7 @@ async function updateDrawerStatus(){
 async function quickUpdateTalentStatus(talentId,status){
   await applyTalentStatusChange(talentId,status);
   // 상세 패널이 열려 있으면 그쪽 '현재 단계'도 실제 저장된 값으로 맞춘다
-  if(currentDrawerTalentId===talentId){const t=cache.talents.find(x=>x.id===talentId);const ap=(cache.applications||[]).find(x=>x.talent_id===talentId);const ds=document.getElementById('drawer-status');if(ds&&t)ds.value=ap?.status||t.status||'인재등록';}
+  if(currentDrawerTalentId===talentId)setDrawerStage(talentId);
   renderTalent(); // 실패했을 때도 select가 실제 저장된 상태로 되돌아가도록 다시 그린다
 }
 // 인재영입 페이지 '기관별 보기'의 인라인 비고 입력에서 호출 (2026-10-06 추가). talents.memo를 바로 저장한다.
@@ -5561,7 +5557,7 @@ async function quickUpdateTalentMemo(talentId,memo){
   toast('비고 저장됨');
 }
 // 지원이력 변경 기록: 날짜·회사명·단계가 바뀔 때마다 이전 값을 지우지 않고 talents.status_history에 한 줄씩 쌓는다 (2026-11-09)
-const APP_LOG_FIELDS=[['applied_date','지원일'],['hire_company','회사명'],['pass_date','합격일'],['join_date','입사일'],['rejected_at','불합격일'],['status','단계']];
+const APP_LOG_FIELDS=[['applied_date','지원일'],['hire_company','회사명'],['pass_date','합격일'],['join_date','입사일'],['rejected_at','불합격일'],['contract_end_date','계약종료일'],['status','단계']];
 function appChangeEntries(oldApp,payload,extra){
   const out=[];const now=new Date().toISOString();const by=currentProfile?.name||currentUser?.email||'—';
   const norm=v=>(v===undefined||v===null||v==='')?'':String(v);
@@ -5593,6 +5589,118 @@ function appLogHtml(t){
       :`<b>단계</b> ${esc(h.from||'—')} → ${esc(h.to||'—')}`;
     return`<div style="font-size:12px;padding:6px 0;border-bottom:1px solid var(--border);">${body}<div style="font-size:11px;color:var(--text3);margin-top:2px;">${when}${who}</div></div>`;
   }).join('');
+}
+
+// ===== 단계 통합 입력 (2026-11-30): 인재등록 / 채용지원 / 합격 / 서류불합격 / 면접불합격 / 입사 / 계약종료 =====
+// 저장값은 기존 상태값을 그대로 쓴다 (집계·필터가 깨지지 않도록): 합격·입사=최종합격(입사는 입사일 추가), 면접불합격=최종불합격.
+const STAGE_DEF={
+  '인재등록':{status:'인재등록'},
+  '채용지원':{status:'채용지원',date:'applied_date',est:'applied_date_is_estimated',label:'지원일'},
+  '합격':{status:'최종합격',date:'pass_date',est:'pass_date_is_estimated',label:'합격일'},
+  '서류불합격':{status:'서류불합격',date:'rejected_at',est:'rejected_date_is_estimated',label:'불합격일'},
+  '면접불합격':{status:'최종불합격',date:'rejected_at',est:'rejected_date_is_estimated',label:'불합격일'},
+  '입사':{status:'최종합격',date:'join_date',label:'입사일'},
+  '계약종료':{status:'계약종료',date:'contract_end_date',label:'계약종료일'}
+};
+function stageOf(t,ap){
+  const st=ap?.status||t?.status||'인재등록';
+  if(st==='최종합격')return ap?.join_date?'입사':'합격';
+  if(st==='최종불합격')return '면접불합격';
+  return st; // 인재등록·채용지원·서류불합격·계약종료 (그 외 서류합격·지원취소는 이름 그대로)
+}
+function setDrawerStage(talentId){
+  const el=document.getElementById('drawer-status');if(!el)return;
+  const t=cache.talents.find(x=>x.id===talentId);
+  const ap=(cache.applications||[]).find(x=>x.talent_id===talentId);
+  el.textContent=stageOf(t,ap);
+}
+function stageFormHtml(t,ap){
+  const cur=stageOf(t,ap);
+  const names=Object.keys(STAGE_DEF);
+  const opts=(names.includes(cur)?names:[...names,cur]).map(n=>`<option ${n===cur?'selected':''}>${n}</option>`).join('');
+  const co=(ap?.hire_company||t?.hire_company||'').replace(/"/g,'&quot;');
+  const inp='font-size:12px;padding:6px 8px;border:1.5px solid var(--border);border-radius:6px;box-sizing:border-box;';
+  const row=(label,inner)=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span style="font-size:12px;color:var(--text3);min-width:64px;">${label}</span>${inner}</div>`;
+  return `
+    ${row('단계',`<select id="stg-sel" onchange="stageFormChanged()" style="flex:1;font-size:13px;font-weight:700;${inp}background:#fff;">${opts}</select>`)}
+    <div id="stg-company-row">${row('기업명 <span id="stg-req" style="color:#dc2626;">*</span>',`<input type="text" id="stg-company" value="${co}" placeholder="지원한 기업명" style="flex:1;${inp}">`)}</div>
+    <div id="stg-date-row">${row('<span id="stg-date-label">날짜</span>',`<input type="date" id="stg-date" style="flex:1;${inp}"><label id="stg-est-wrap" style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text3);white-space:nowrap;"><input type="checkbox" id="stg-est"> 추정일</label><label id="stg-ful-wrap" style="display:none;align-items:center;gap:4px;font-size:11px;color:var(--text3);white-space:nowrap;" title="워크데이 충족을 위해 근로시작일을 앞당겨 입사 처리한 경우"><input type="checkbox" id="stg-ful"> 충족입사</label>`)}</div>
+    <button onclick="saveStage()" class="btn btn-primary btn-sm" style="width:100%;justify-content:center;margin-top:6px;">저장</button>`;
+}
+// 단계를 바꾸면 그 단계의 날짜 칸으로 바뀌고, 이미 저장된 날짜가 있으면 채워준다 (없으면 오늘)
+function stageFormChanged(){
+  const t=cache.talents.find(x=>x.id===currentDrawerTalentId);if(!t)return;
+  const ap=(cache.applications||[]).find(x=>x.talent_id===t.id);
+  const name=document.getElementById('stg-sel')?.value;const d=STAGE_DEF[name];
+  const show=(id,on,disp)=>{const e=document.getElementById(id);if(e)e.style.display=on?(disp||'block'):'none';};
+  show('stg-company-row',name!=='인재등록');
+  show('stg-date-row',!!(d&&d.date));
+  const req=document.getElementById('stg-req');if(req)req.style.display=name==='채용지원'?'inline':'none';
+  if(d&&d.date){
+    document.getElementById('stg-date-label').textContent=d.label;
+    const dv=ap?.[d.date]||'';
+    document.getElementById('stg-date').value=dv||today();
+    document.getElementById('stg-est').checked=!!(d.est&&ap?.[d.est]);
+    show('stg-est-wrap',!!d.est,'flex');
+    show('stg-ful-wrap',name==='입사','flex');
+    document.getElementById('stg-ful').checked=!!ap?.join_date_is_fulfilled;
+  }
+}
+async function saveStage(){
+  const talentId=currentDrawerTalentId;if(!talentId)return;
+  const t=cache.talents.find(x=>x.id===talentId);if(!t)return;
+  const name=document.getElementById('stg-sel')?.value;const d=STAGE_DEF[name];
+  if(!d){toast('이 단계는 여기서 저장할 수 없어요. 다른 단계를 선택해주세요');return;}
+  const company=(document.getElementById('stg-company')?.value||'').trim();
+  if(name==='채용지원'&&!company){toast('채용지원은 기업명을 꼭 입력해주세요');document.getElementById('stg-company')?.focus();return;}
+  const dateVal=d.date?(document.getElementById('stg-date')?.value||''):'';
+  if(d.date&&!dateVal){toast(d.label+'을 입력해주세요');return;}
+  const apps=(cache.applications||[]).filter(a=>a.talent_id===talentId);
+  const latest=apps[0]||null;
+  const orgId=t.source_org_id||t.org_id||null;
+  const failed=['서류불합격','최종불합격'];
+  // 새 지원 회차: 최신 건이 불합격으로 끝났는데 다시 '채용지원'을 저장하는 경우, 또는 결과가 난 건에서 다른 기업으로 채용지원을 저장하는 경우
+  const resolved=['서류불합격','최종불합격','최종합격','계약종료'];
+  const newRound=name==='채용지원'&&latest&&(failed.includes(latest.status)||(resolved.includes(latest.status)&&latest.hire_company&&company!==latest.hire_company));
+  const payload={status:d.status};
+  if(company)payload.hire_company=company;
+  if(d.date){payload[d.date]=dateVal;if(d.est)payload[d.est]=!!document.getElementById('stg-est')?.checked;}
+  if(name==='입사'){
+    const ful=!!document.getElementById('stg-ful')?.checked||!!(latest?.pass_date&&dateVal<latest.pass_date);
+    payload.join_date_is_fulfilled=ful;
+  }
+  const prevStage=stageOf(t,latest);
+  let appRow=latest,oldSnap=latest?{...latest}:null;
+  if(newRound||!latest){
+    if(name==='인재등록'){ // 지원 기록이 없는 인재를 인재등록으로 저장 — 지원 기록은 만들지 않는다
+    }else{
+      const row={talent_id:talentId,org_id:orgId,...payload};
+      const{data,error}=await sb.from('candidate_applications').insert(row).select().single();
+      if(error){toast('오류: '+error.message);return;}
+      cache.applications.unshift(data);appRow=data;oldSnap=null;
+    }
+  }else{
+    const{error}=await sb.from('candidate_applications').update(payload).eq('id',latest.id);
+    if(error){toast('오류: '+error.message);return;}
+    Object.assign(latest,payload);
+  }
+  // 변경 기록 (단계가 바뀌면 단계 한 줄 + 날짜/기업명 변경 줄)
+  const by=currentProfile?.name||currentUser?.email||'—';
+  const entries=[];
+  if(prevStage!==name)entries.push({from:prevStage,to:name,date:new Date().toISOString(),by});
+  if(appRow&&name!=='인재등록'){
+    const logPayload={...payload};delete logPayload.status; // 단계는 위 줄로 이미 남긴다
+    entries.push(...appChangeEntries(oldSnap,logPayload,{app_id:appRow.id}));
+  }
+  const hist=[...(t.status_history||[]),...entries];
+  const tUp={status:d.status,status_history:hist};
+  if(company)tUp.hire_company=company;
+  const{error:tErr}=await sb.from('talents').update(tUp).eq('id',talentId);
+  if(tErr){console.error('[Supabase Error] talents 동기화 실패:',tErr);toast('단계는 저장됐지만 인재 정보 동기화 중 오류가 있었어요');}
+  else{Object.assign(t,tUp);}
+  toast('저장됨: '+name+(newRound?' (새 지원 회차)':''));
+  switchDrawerTab('history');
+  refreshAfterTalentChange(talentId);
 }
 // 지원일/합격일/입사일/불합격일 + 추정여부 저장. 지원이력(candidate_applications)이 없으면 새로 생성한다(job_id는 비워둠).
 // 입사일이 합격일보다 빠르면 '충족입사'를 자동으로 체크한다 (워크데이 충족용으로 근로시작일을 앞당긴 경우)
@@ -5639,7 +5747,7 @@ async function saveApplicationDates(){
       const{error:tErr}=await sb.from('talents').update({status:autoStatus}).eq('id',currentDrawerTalentId);
       const tt=cache.talents.find(x=>x.id===currentDrawerTalentId);
       if(!tErr&&tt)tt.status=autoStatus;
-      const ds=document.getElementById('drawer-status');if(ds)ds.value=autoStatus;
+      setDrawerStage(currentDrawerTalentId);
     }
   }else{
     // 지원이력이 아직 없는 인재 — 날짜 입력 시 새로 생성 (job_id/org_id는 비워두고 추후 매칭)
