@@ -2064,6 +2064,29 @@ select.k327.rp{border-color:#DCD7F0;background:#F6F5FB;color:#4b3f99}
 /* v328 차수 머리줄 고정: 차수 상자가 고정 기준이 되지 않게 · 열 이름 줄도 고정 */
 .rrround.rd243-ing,.rrround.rd243-done{overflow:clip}
 .rrround.rd243-ing>table.rrc>thead th,.rrround.rd243-done>table.rrc>thead th{position:sticky;top:calc(var(--phh,0px) + var(--rrh,0px));z-index:2;background:#fff;box-shadow:0 1px 0 var(--line,#e8e6f0)}
+/* v329 채용 요청 창 열 고정 뺌 (v326 · v328 고정 되돌림) */
+.rrround.rd243-ing>.rrrh,.rrround.rd243-done>.rrrh{position:static}
+.rrround.rd243-ing>table.rrc>thead th,.rrround.rd243-done>table.rrc>thead th{position:static;box-shadow:none}
+/* v329 담당자 분석 */
+.a329tab{margin:0 0 12px}
+.a329bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.a329rng{min-width:150px;text-align:center}
+.a329w{overflow-x:auto;margin-top:8px}
+.a329t td.num,.a329t th{white-space:nowrap}
+.a329t td.num{text-align:right}
+.a329t tr.on td{background:#F3F0FF}
+.a329t tr.a329now td{font-weight:700;background:#FAF9FF}
+.a329t th{text-align:right}
+.a329t th:first-child,.a329t th:last-child{text-align:left}
+.a329g{display:grid;grid-template-columns:3fr 2fr;gap:12px;margin-top:12px}
+@media (max-width:1100px){.a329g{grid-template-columns:1fr}}
+/* v329 직무 줄 상태 */
+.ln327r{display:grid;grid-template-columns:auto 1fr auto auto;align-items:start;gap:6px}
+.ln327r [data-act="r327-split"]{white-space:nowrap}
+.l329s{font-size:11.5px;white-space:nowrap;color:#4b3f99;font-weight:600}
+.l329s.dn{color:#8a8797;font-weight:500}
+.ln327r.dn>span:nth-child(2){color:#8a8797}
+.l329b{font-size:12.5px;background:#FFF6E8;border:1px solid #F3DDB5;border-radius:8px;padding:6px 8px;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -19316,8 +19339,8 @@ var HELP_URL="guide/index.html";
 function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.querySelector(".helpq"))return;h1.insertAdjacentHTML("beforeend",' <a class="helpq" href="'+HELP_URL+'#'+encodeURIComponent(S.view||"menus")+'" target="_blank" rel="noopener" title="이 메뉴 도움말 (새 탭)" aria-label="도움말">?</a>')}
 regAfter("v207 도움말",helpLink);
 
-/* v328 — 담당자 목록 채용파트 먼저 · 차수 머리줄 고정 오류 (이전 버전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v328";APP_VER_ON="11/28";APP_NOTE="채용 요청 담당 거르기 · 조율 요청 담당(채용 쪽) 목록에서 채용파트를 맨 위로 · 채용 요청 창 차수 머리줄이 아래로 밀려 내용을 덮던 오류 수정 · 후보 표 열 이름 줄도 고정";
+/* v329 — 담당자별 채용 분석 · 결과 안내 업무 나누기 · 열 고정 뺌 · 직무 줄 채용 상태 · 동명이인 합치기 막기 (이전 버전 기록은 src git log · 각 모듈 머리말) */
+APP_VER="v329";APP_VER_ON="11/30";APP_NOTE="채용 대시보드 [담당자 분석](관리자만): 일 · 주 · 월별 담당자 새 요청 · 진행 · 완료 · 이력서 전달 · 합격 · 마감 준수 · 첫 제시 · 직무 · 업무 분장 '구직자 결과 안내' → '서류 결과 안내' + '면접 안내' · 채용 요청 창 열 고정 뺌 · 직무 줄마다 채용 상태 · 끝난 줄 분리 숨김 · 남은 줄 바로 분리 · 같은 사람 찾기: 소속 기관이 다르면 연락처 · 생일이 같을 때만 · 관리자 데이터 정리 '다른 기관끼리 합친 기록' · [발굴 기록과 비교]";
 
 /* ================================================================
    v208
@@ -26930,6 +26953,136 @@ function rr328Dom(){
 render=layer("render",render,12421,"v328 담당 목록 · 머리줄",function(p){return function(){var r=p.apply(this,arguments);try{rr328Dom()}catch(e){console.warn("[v328]",e)}return r}});
 /* 조율 요청 담당 창은 render 없이 열려서 */
 document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closest&&ev.target.closest('[data-act="tk272-own"]');if(b)setTimeout(function(){try{rr328Dom()}catch(e){}},0)});
+
+/* ==========================================================
+   v329
+     ① 채용 대시보드 › [담당자 분석] (관리자만)
+        일 · 주 · 월 단위로 담당자별 새 요청 · 요청 인원 · 이력서 전달 · 최종 합격 · 완료 · 마감 준수 · 첫 제시 리드타임 · 직무
+        · 마감 준수 = 이력서 전달 마감일까지 요청 인원만큼 이력서를 전달한 요청 (마감 지난 건 · 이미 채운 건만 판정)
+        · 담당 = 채용 요청의 채용 담당 (미배정 따로) · [테스트] 기업 제외 · 취소 요청 제외
+     ② 업무 분장 '구직자 결과 안내' → '서류 결과 안내'(기본: 케이스 담당) + '면접 안내'(면접 일정 · 면접 결과 · 최종 결과)
+        · 예전 '구직자 결과 안내' 설정은 '면접 안내'가 이어받음 (따로 저장하기 전까지)
+     ③ 채용 요청 창 차수 머리줄 · 열 이름 줄 고정 뺌 (v328 고정 되돌림 · 창 머리는 그대로)
+     ④ 직무 줄: 줄마다 채용 상태(완료 n/n · 진행 n/n) · 끝난 줄은 [분리] 숨김 · 남은 줄만 있으면 안내 + 바로 분리
+   ========================================================== */
+
+/* ---------- ① 담당자 분석 ---------- */
+function a329D(v){var s=String(v||"").slice(0,10);return/^\d{4}-\d{2}-\d{2}$/.test(s)?s:""}
+function a329Key(d,u){d=a329D(d);if(!d)return"";if(u==="d")return d;if(u==="w")return addD(d,-((pd(d).getDay()+6)%7));return d.slice(0,7)}
+function a329Prev(k,u){if(u==="d")return addD(k,-1);if(u==="w")return addD(k,-7);var y=+k.slice(0,4),m=+k.slice(5,7)-1;if(m<1){m=12;y--}return y+"-"+(m<10?"0":"")+m}
+function a329Lab(k,u){if(u==="m")return k.slice(0,4)+"년 "+(+k.slice(5,7))+"월";var d=pd(k),t=(d.getMonth()+1)+"/"+d.getDate();return u==="w"?t+" 주":t+" ("+"일월화수목금토"[d.getDay()]+")"}
+var A329_N={d:14,w:12,m:12};
+function a329Buckets(u,off){var N=A329_N[u],k=a329Key(TODAY,u);for(var i=0;i<off*N;i++)k=a329Prev(k,u);var L=[];for(var j=0;j<N;j++){L.unshift(k);k=a329Prev(k,u)}return L}
+function a329Rows(){var R=[];(DB.rr||[]).forEach(function(r){if(!r||r.status==="취소"||tRr(r))return;
+    var req=a329D(r.requested)||a329D(r.created),head=rrHead(r)||0,C=[];rrRounds(r.id).forEach(function(x){(x.cands||[]).forEach(function(c){if(c)C.push(c)})});
+    var sent=C.map(function(c){return a329D(c.sent)}).filter(Boolean).sort(),hires=C.filter(function(c){return c.final==="합격"}).map(function(c){return a329D(c.final_on)}).filter(Boolean).sort();
+    var due=a329D(r.due_date),byDue=due?sent.filter(function(d){return d<=due}).length:0,met=due&&head?byDue>=head:false,judge=due?(met?"ok":due<TODAY?"miss":""):"";
+    var done=r.status==="완료"?(hires[hires.length-1]||a329D(r.updated_at)||req):"";
+    var jobs=(r.jobs||[]).filter(function(j){return j&&j.job}).map(function(j){return{job:j.job,n:+j.n||1}});
+    R.push({r:r,rec:rrRecruiter(r)||"",req:req,head:head,sent:sent,hires:hires,due:due,judge:judge,done:done,first:sent[0]||"",lead:sent[0]&&req?Math.max(0,Math.round((pd(sent[0])-pd(req))/864e5)):null,open:rrStage(r)!=="완료"&&r.status!=="보류",jobs:jobs})});return R}
+function a329Agg(R,inB){var o={nreq:0,head:0,sent:0,hire:0,done:0,due:0,ok:0,lead:[],jobs:{}};
+  R.forEach(function(x){if(inB(x.req)){o.nreq++;o.head+=x.head;if(x.lead!=null)o.lead.push(x.lead);x.jobs.forEach(function(j){var J=o.jobs[j.job]||(o.jobs[j.job]={req:0,n:0,sent:0,hire:0,due:0,ok:0});J.req++;J.n+=j.n})}
+    x.sent.forEach(function(d){if(inB(d)){o.sent++;var j0=x.jobs[0];if(j0&&o.jobs[j0.job])o.jobs[j0.job].sent++}});
+    x.hires.forEach(function(d){if(inB(d)){o.hire++;var j0=x.jobs[0];if(j0&&o.jobs[j0.job])o.jobs[j0.job].hire++}});
+    if(x.done&&inB(x.done))o.done++;
+    if(x.judge&&inB(x.due)){o.due++;if(x.judge==="ok")o.ok++;var j1=x.jobs[0];if(j1&&o.jobs[j1.job]){o.jobs[j1.job].due++;if(x.judge==="ok")o.jobs[j1.job].ok++}}});
+  o.rate=o.due?Math.round(o.ok/o.due*100):null;o.avg=o.lead.length?Math.round(o.lead.reduce(function(a,b){return a+b},0)/o.lead.length*10)/10:null;return o}
+function a329Who(id){return id===""?"미배정":(st(id)||{}).name||"(퇴사 · 삭제된 직원)"}
+function a329Html(){var u=S.rd329u||"w",off=+S.rd329o||0,sel=S.rd329s==null?"*":S.rd329s,B=a329Buckets(u,off),set={};B.forEach(function(k){set[k]=1});
+  var in329=function(d){return!!(d&&set[a329Key(d,u)])},R=a329Rows();
+  var ids={};(DB.staff||[]).forEach(function(s){if(s.active!==false&&s.part==="채용파트")ids[s.id]=1});R.forEach(function(x){ids[x.rec]=1});
+  var who=Object.keys(ids).sort(function(a,b){if(a==="")return 1;if(b==="")return-1;return a329Who(a).localeCompare(a329Who(b),"ko")});
+  var pct=function(v){return v==null?'<span class="muted">—</span>':v+"%"},num=function(v){return v?v:'<span class="muted">0</span>'};
+  var top=function(J){return Object.keys(J).sort(function(a,b){return J[b].req-J[a].req}).slice(0,3).map(function(k){return esc(k)+" "+J[k].req}).join(" · ")||'<span class="muted">—</span>'};
+  var sum=who.map(function(id){var Rx=R.filter(function(x){return x.rec===id}),o=a329Agg(Rx,in329),open=Rx.filter(function(x){return x.open}).length;
+    if(!o.nreq&&!o.sent&&!o.hire&&!o.done&&!o.due&&!open&&id==="")return"";
+    return'<tr class="'+(sel===id?"on":"")+'"><td><button class="linkbtn" data-act="a329-who" data-v="'+esc(id)+'"><b>'+esc(a329Who(id))+'</b></button></td><td class="num">'+num(o.nreq)+'</td><td class="num">'+num(o.head)+'</td><td class="num">'+num(open)+'</td><td class="num">'+num(o.done)+'</td><td class="num">'+num(o.sent)+'</td><td class="num">'+num(o.hire)+'</td><td class="num">'+(o.due?o.ok+"/"+o.due:'<span class="muted">—</span>')+'</td><td class="num">'+pct(o.rate)+'</td><td class="num">'+(o.avg==null?'<span class="muted">—</span>':o.avg+"일")+'</td><td class="small">'+top(o.jobs)+'</td></tr>'}).join("");
+  var Rs=sel==="*"?R:R.filter(function(x){return x.rec===sel});
+  var trend=B.slice().reverse().map(function(k){var o=a329Agg(Rs,function(d){return a329Key(d,u)===k});return'<tr'+(k===a329Key(TODAY,u)?' class="a329now"':"")+'><td>'+esc(a329Lab(k,u))+'</td><td class="num">'+num(o.nreq)+'</td><td class="num">'+num(o.head)+'</td><td class="num">'+num(o.done)+'</td><td class="num">'+num(o.sent)+'</td><td class="num">'+num(o.hire)+'</td><td class="num">'+(o.due?o.ok+"/"+o.due:'<span class="muted">—</span>')+'</td><td class="num">'+pct(o.rate)+'</td><td class="num">'+(o.avg==null?'<span class="muted">—</span>':o.avg+"일")+'</td></tr>'}).join("");
+  var oj=a329Agg(Rs,in329).jobs,jk=Object.keys(oj).sort(function(a,b){return oj[b].req-oj[a].req||oj[b].n-oj[a].n});
+  var jobs=jk.map(function(k){var J=oj[k];return'<tr><td>'+esc(k)+'</td><td class="num">'+J.req+'</td><td class="num">'+J.n+'</td><td class="num">'+num(J.sent)+'</td><td class="num">'+num(J.hire)+'</td><td class="num">'+(J.due?Math.round(J.ok/J.due*100)+"%":'<span class="muted">—</span>')+'</td></tr>'}).join("");
+  var seg=function(v,l){return'<button class="'+(u===v?"on":"")+'" data-act="a329-u" data-v="'+v+'">'+l+'</button>'};
+  var opts='<option value="*"'+(sel==="*"?" selected":"")+'>전체 담당자</option>'+who.map(function(id){return'<option value="'+esc(id)+'"'+(sel===id?" selected":"")+'>'+esc(a329Who(id))+'</option>'}).join("");
+  var rng=a329Lab(B[0],u)+" ~ "+a329Lab(B[B.length-1],u);
+  var th='<th>새 요청</th><th>요청 인원</th>';
+  return'<div class="a329">'+
+    '<div class="a329bar"><div class="seg">'+seg("d","일별")+seg("w","주별")+seg("m","월별")+'</div><button class="btn xs" data-act="a329-o" data-v="1" aria-label="이전 기간">◀</button><b class="a329rng">'+esc(rng)+'</b><button class="btn xs" data-act="a329-o" data-v="-1" aria-label="다음 기간"'+(off<=0?" disabled":"")+'>▶</button>'+(off>0?'<button class="linkbtn small" data-act="a329-o" data-v="0">오늘로</button>':"")+'<span class="grow"></span><select id="a329sel" aria-label="담당자">'+opts+'</select></div>'+
+    '<p class="hint" style="margin:6px 0 10px">채용 담당 기준 · 새 요청은 요청일, 이력서 전달 · 합격은 그 날짜, 마감 준수는 이력서 전달 마감일 기준 (마감일까지 요청 인원만큼 전달) · 진행 중은 지금 기준 · 취소 · [테스트] 제외 · 관리자만 보여요</p>'+
+    '<div class="card"><b>담당자별</b> <span class="small muted">'+esc(rng)+' 합계 · 이름을 누르면 아래 표가 그 담당자로 바뀌어요</span><div class="a329w"><table class="mini a329t"><thead><tr><th>담당</th>'+th+'<th>진행 중</th><th>완료</th><th>이력서 전달</th><th>최종 합격</th><th>마감 준수</th><th>준수율</th><th>첫 제시</th><th>주요 직무</th></tr></thead><tbody>'+(sum||'<tr><td colspan="11" class="muted">기록이 없어요</td></tr>')+'</tbody></table></div></div>'+
+    '<div class="a329g"><div class="card"><b>'+(u==="d"?"일별":u==="w"?"주별":"월별")+' 추이</b> <span class="small muted">'+esc(sel==="*"?"전체 담당자":a329Who(sel))+'</span><div class="a329w"><table class="mini a329t"><thead><tr><th>기간</th>'+th+'<th>완료</th><th>이력서 전달</th><th>최종 합격</th><th>마감 준수</th><th>준수율</th><th>첫 제시</th></tr></thead><tbody>'+trend+'</tbody></table></div></div>'+
+    '<div class="card"><b>직무별</b> <span class="small muted">'+esc(sel==="*"?"전체 담당자":a329Who(sel))+' · '+esc(rng)+' 새 요청 기준</span><div class="a329w"><table class="mini a329t"><thead><tr><th>직무</th><th>요청</th><th>인원</th><th>이력서 전달</th><th>최종 합격</th><th>준수율</th></tr></thead><tbody>'+(jobs||'<tr><td colspan="6" class="muted">기록이 없어요</td></tr>')+'</tbody></table></div></div></div>'+
+  '</div>'}
+function a329Tabs(){var on=S.rd329==="an";return'<div class="seg a329tab" role="tablist"><button class="'+(on?"":"on")+'" data-act="a329-tab" data-v="">채용 현황</button><button class="'+(on?"on":"")+'" data-act="a329-tab" data-v="an">담당자 분석</button></div>'}
+vRdash=layer("vRdash",vRdash,12441,"v329 담당자 분석",function(p){return function(){if(S.role!=="admin")return p.apply(this,arguments);
+  if(S.rd329==="an"){var hd='<div class="hd"><h1>채용 대시보드</h1></div>';try{return hd+a329Tabs()+a329Html()}catch(e){console.warn("[v329 분석]",e);return hd+a329Tabs()+'<p class="hint">분석을 그리지 못했어요</p>'}}
+  var h=p.apply(this,arguments);return h.replace(/(<\/div>)/,"$1"+a329Tabs())}});
+regActs({"a329-tab":function(D0){S.rd329=D0.v||"";render()},"a329-u":function(D0){S.rd329u=D0.v;S.rd329o=0;render()},"a329-o":function(D0){var v=+D0.v;S.rd329o=v===0?0:Math.max(0,(+S.rd329o||0)+v);render()},
+  "a329-who":function(D0){S.rd329s=S.rd329s===D0.v?"*":D0.v;render()}});
+document.addEventListener("change",function(ev){var t=ev.target;if(t&&t.id==="a329sel"){S.rd329s=t.value;render()}},true);
+
+/* ---------- ② 결과 안내 업무 나누기 ---------- */
+(function(){if(typeof DUTIES==="undefined")return;var i=DUTIES.findIndex(function(d){return d[0]==="구직자 결과 안내"});
+  var a=["서류 결과 안내","서류 합격 · 불합격을 구직자에게 안내 (기본: 그 채용 요청의 채용 담당)"],b=["면접 안내","면접 일정 · 면접 결과 · 최종 결과를 구직자에게 안내"];
+  if(i>=0)DUTIES.splice(i,1,a);else if(!DUTIES.some(function(d){return d[0]===a[0]}))DUTIES.push(a);
+  if(!DUTIES.some(function(d){return d[0]===b[0]})){var j=DUTIES.findIndex(function(d){return d[0]==="면접 진행"});DUTIES.splice(j>=0?j+1:DUTIES.length,0,b)}
+  if(typeof DUTY_DEF!=="undefined")DUTY_DEF["서류 결과 안내"]="case"})();
+if(typeof TD_LAB_ORD!=="undefined"){(function(){var i=TD_LAB_ORD.indexOf("구직자 결과 안내");if(i>=0)TD_LAB_ORD.splice(i,1,"서류 결과 안내");else TD_LAB_ORD.push("서류 결과 안내");var j=TD_LAB_ORD.indexOf("면접 진행");if(TD_LAB_ORD.indexOf("면접 안내")<0)TD_LAB_ORD.splice(j>=0?j+1:TD_LAB_ORD.length,0,"면접 안내")})()}
+var _dutyCfg329=dutyCfg;dutyCfg=function(d){if(d==="면접 안내"){var A=dutyCfgAll();if(!A["면접 안내"]&&A["구직자 결과 안내"])return _dutyCfg329("구직자 결과 안내")}return _dutyCfg329(d)};
+var _rrDuty329=rrDutyTodos;rrDutyTodos=function(){var out=_rrDuty329.apply(this,arguments),res=[];
+  out.forEach(function(t){if(t.duty!=="구직자 결과 안내"){res.push(t);return}var r=t.rr&&rcOf(t.rr);if(!r){res.push(t);return}
+    var tell=rrAll(r).filter(function(o){return cdNeedTell(o.c)}),c0=comp(r.company),lab=(c0?c0.name+" ":"")+rrJobsTxt(r);
+    var nm=function(L){return L.slice(0,2).map(function(o){return o.c.name||"이름 없음"}).join(", ")+(L.length>2?" 외 "+(L.length-2)+"명":"")};
+    var mk=function(code,duty,L){if(!L.length)return;var o=Object.assign({},t);o.key="rrd:"+code+":"+r.id;o.duty=duty;o.task="["+duty+"] "+lab+" · "+L.length+"명 ("+nm(L)+")";o.fixedDue=addD(minD(L.map(function(z){return cdResOn(z.c)})),1);o.assignee=PART_RR;res.push(o)};
+    mk("tell","서류 결과 안내",tell.filter(function(o){return/^서류/.test(cdRes(o.c))}));mk("tellv","면접 안내",tell.filter(function(o){return!/^서류/.test(cdRes(o.c))}))});
+  return res};
+
+/* ---------- ④ 직무 줄 채용 상태 · 분리 정리 ---------- */
+function l329Fill(r){var M=rr327Assign(r),F={},S0=rr327Slots(r),N={};S0.forEach(function(s){if(s.li>=0)N[s.li]=(N[s.li]||0)+1});Object.keys(M).forEach(function(k){var s=M[k];if(s&&s.li>=0)F[s.li]=(F[s.li]||0)+1});return{F:F,N:N}}
+var _canSplit329=rr327CanSplit;rr327CanSplit=function(r,li){if(!_canSplit329(r,li))return false;var j=(r.jobs||[])[li],f=l329Fill(r),n=f.N[li]||(+j.n||1),got=f.F[li]||0;if(got>=n)return false;var lines=(r.jobs||[]).filter(function(z){return z&&(z.job||z.repl)}).length;return lines>1||(n-got)>=1&&n>1};
+var _dlg329=rr327Dlg;rr327Dlg=function(r,li){_dlg329.apply(this,arguments);try{var j=(r.jobs||[])[li],f=l329Fill(r),n=f.N[li]||(+j.n||1),got=f.F[li]||0,inp=document.getElementById("r327n");if(inp&&got){var mx=Math.max(1,Math.min(+inp.max||n,n-got));inp.max=mx;var sm=inp.parentNode.querySelector("small");if(sm)sm.textContent="최대 "+mx+"명 (이미 채용 "+got+"명)"}}catch(e){}};
+function l329Dom(){var rid=S.rrSel;if(!rid||rid==="new")return;var r=rcOf(rid);if(!r)return;var box=document.querySelector("aside.pnl .ln327");if(!box||box.dataset.l329===box.dataset.sig)return;var f=l329Fill(r),left=[],doneL=[];
+  [].forEach.call(box.querySelectorAll(".ln327r"),function(row,k){var bt=row.querySelector('[data-act="r327-split"]');var li=bt?+bt.dataset.li:null;if(li==null){var idx=0,J=r.jobs||[];for(var q=0;q<J.length;q++){if(J[q]&&(J[q].job||J[q].repl)){if(idx===k){li=q;break}idx++}}}
+    if(li==null)return;var j=(r.jobs||[])[li],n=f.N[li]||(+(j&&j.n)||1),got=Math.min(n,f.F[li]||0),dn=got>=n;
+    if(!row.querySelector(".l329s"))(bt||null)?bt.insertAdjacentHTML("beforebegin",'<span class="l329s '+(dn?"dn":"")+'">'+(dn?"채용 완료 ":"진행 ")+got+"/"+n+'</span>'):row.insertAdjacentHTML("beforeend",'<span class="l329s '+(dn?"dn":"")+'">'+(dn?"채용 완료 ":"진행 ")+got+"/"+n+'</span>');
+    if(dn){row.classList.add("dn");doneL.push(j)}else left.push({li:li,j:j,n:n-got})});
+  if(doneL.length&&left.length&&r.status!=="완료"&&r.status!=="취소"&&box.querySelector('[data-act="r327-split"]')){var nmj=function(j){return(j.job||"직무")};
+    box.insertAdjacentHTML("afterbegin",'<div class="l329b">'+esc(doneL.map(nmj).join(" · "))+' 채용 완료 · '+esc(left.map(function(o){return nmj(o.j)+" "+o.n+"명"}).join(" · "))+' 남았어요 '+left.filter(function(o){return rr327CanSplit(r,o.li)}).map(function(o){return'<button type="button" class="btn xs" data-act="r327-split" data-id="'+r.id+'" data-li="'+o.li+'">'+esc(nmj(o.j))+' 새 요청으로 분리</button>'}).join(" ")+'</div>')}
+  box.dataset.l329=box.dataset.sig}
+regAfter("v329 직무 줄 상태",function(){try{l329Dom()}catch(e){console.warn("[v329 줄 상태]",e)}});
+
+/* ==========================================================
+   v329 동명이인 합치기 막기 · 다른 기관끼리 합친 기록 · 발굴 기록 비교
+     ① 같은 사람 찾기(v274 · v277 · v286): 두 기록 모두 소속 기관이 있고 서로 다르면
+        연락처 · 생일이 같을 때만 같은 사람 (이름 · 근로자 DB 연결만으로는 안 묶음)
+     ② 관리자 › 데이터 정리: '다른 기관끼리 합친 기록' (기간 제한 없음) · 추천인재 → 포트폴리오 합침은 [되돌리기](v285)
+     ③ [발굴 기록과 비교]: 발굴 지원 기록(pl_applications · 읽기만) 상태와 운영페이지 후보 결과가 다른 사람 목록
+        · 발굴 쪽 표는 고치지 않음 (발굴 팀장님 확인용)
+   ========================================================== */
+function g329Diff(a,b){return!!(a&&b&&a.src_org&&b.src_org&&a.src_org!==b.src_org)}
+function g329Strict(A,B){var p1=normPhone(A.ph||""),p2=normPhone(B.ph||"");return(p1.length>=9&&p1===p2)||(!!A.birth&&A.birth===B.birth)}
+var _pt274Same329=pt274Same;pt274Same=function(p,t){var r=_pt274Same329.apply(this,arguments);if(!r||!g329Diff(p,t))return r;try{if(pt274Linked(p,t.id))return true}catch(e){}return g329Strict(uniPfInfo(p),uniTalInfo(t))};
+var _du286Rel329=du286Rel;du286Rel=function(k,a,b){var r=_du286Rel329.apply(this,arguments);if(!r||!g329Diff(a,b))return r;return g329Strict(du286Info(k,a),du286Info(k,b))?"same":""};
+function g329Org(id){var o=id&&typeof oOf==="function"&&oOf(id);return o?(o.short||o.full||""):""}
+function g329Logs(){var L=[];(DB.logs||[]).forEach(function(l){if(!l)return;var kind=l.field==="포트폴리오와 합침 (추천인재 지움)"?"tp":l.field==="같은 사람 합침 (지움)"?"same":"";if(!kind)return;var d;try{d=JSON.parse(l.before)}catch(e){return}if(!d)return;
+    var keepId=kind==="tp"?String(l.after||"").replace(/^포트폴리오\s*/,"").trim():String(l.after||"").replace(/^남긴 기록\s*/,"").trim(),keep=kind==="tp"||l.table==="portfolios"?pfOf(keepId):(DB.talent||[]).find(function(x){return x.id===keepId});
+    if(!keep||!g329Diff(d,keep))return;L.push({l:l,kind:kind,d:d,keep:keep,back:kind==="tp"&&(DB.talent||[]).some(function(x){return x.id===d.id})})});
+  return L.sort(function(a,b){return String(b.l.at||"").localeCompare(String(a.l.at||""))})}
+function g329Card(){if(S.role!=="admin")return"";var L=g329Logs();
+  var body=L.length?'<table class="t" style="margin-top:6px"><thead><tr><th>이름</th><th>합친 때</th><th>지운 기록 기관</th><th>남긴 기록 기관</th><th></th></tr></thead><tbody>'+L.map(function(o){return'<tr><td><b>'+esc(o.l.label||o.d.name||"")+'</b></td><td class="small">'+esc(String(o.l.at||"").slice(0,16))+' · '+esc(o.l.by||"")+'</td><td>'+esc(g329Org(o.d.src_org)||"—")+'</td><td>'+esc(g329Org(o.keep.src_org)||"—")+'</td><td>'+(o.back?'<span class="b sm ok">되돌림</span>':o.kind==="tp"?'<button type="button" class="btn xs" data-act="pt285-undo" data-l="'+esc(o.l.id)+'">되돌리기</button>':'<span class="small muted">남긴 기록에서 직접 확인</span>')+'</td></tr>'}).join("")+'</tbody></table>':'<p class="hint" style="margin:6px 0 0">다른 기관끼리 합친 기록이 없어요</p>';
+  return'<div class="card dutycard g329card"><b>다른 기관끼리 합친 기록</b> <span class="small muted">이름만 같은 다른 사람을 합쳤을 수 있어요 · 앞으로는 연락처 · 생일이 같을 때만 묶어요</span>'+(L.length?' <span class="b sm warn">'+L.length+'건</span>':"")+body+
+    '<div style="margin-top:10px"><button type="button" class="btn xs" data-act="g329-cmp">발굴 기록과 비교</button> <span class="small muted">발굴 지원 기록 상태와 운영페이지 후보 결과가 다른 사람 (발굴 쪽 표는 읽기만)</span></div><div id="g329out"></div></div>'}
+pt277Card=(function(o){return function(){return o.apply(this,arguments)+g329Card()}})(pt277Card);
+function g329Res(c){if(!c)return"결과 없음";if(c.final)return"최종 "+c.final;if(c.iv==="합격"||c.iv==="불합격")return"면접 "+c.iv;if(c.doc==="합격"||c.doc==="불합격")return"서류 "+c.doc;return"결과 없음"}
+function g329Bad(st,res){var hired=/최종합격|계약종료|입사/.test(st),ok=res==="최종 합격";if(hired!==ok)return true;if(/불합격/.test(st)&&ok)return true;return false}
+function g329Cmp(){var out=document.getElementById("g329out");if(!out)return;if(typeof sb==="undefined"||!sb||!LIVE){out.innerHTML='<p class="hint">서버에 연결된 화면에서만 비교할 수 있어요</p>';return}out.innerHTML='<p class="hint">불러오는 중…</p>';
+  sb.from("pl_applications").select("id,job_id,talent_key,data").then(function(r){if(r.error)throw r.error;var A=r.data||[],L=[];
+    A.forEach(function(a){var tk=String(a.talent_key||""),k=tk.slice(0,3),id=tk.slice(3),st=String((a.data||{}).status||"");var hit=null;
+      (DB.rrr||[]).forEach(function(x){if(String(x.req)!==String(a.job_id))return;(x.cands||[]).forEach(function(c){if(!c)return;if((k==="pf:"&&c.pf===id)||(k==="tl:"&&c.tal===id))hit={x:x,c:c}})});
+      if(!hit)return;var res=g329Res(hit.c);if(!g329Bad(st,res))return;var rr=rcOf(hit.x.req),p=k==="pf:"?pfOf(id):(DB.talent||[]).find(function(y){return y.id===id});
+      L.push({nm:hit.c.name||(p&&p.name)||"",org:g329Org(p&&p.src_org),co:rr?((comp(rr.company)||{}).name||""):"",st:st||"(없음)",res:res})});
+    out.innerHTML=L.length?'<table class="t" style="margin-top:6px"><thead><tr><th>이름</th><th>소속 기관</th><th>기업</th><th>발굴 상태</th><th>운영 결과</th></tr></thead><tbody>'+L.map(function(o){return'<tr><td>'+esc(o.nm)+'</td><td>'+esc(o.org||"—")+'</td><td>'+esc(o.co)+'</td><td>'+esc(o.st)+'</td><td><b>'+esc(o.res)+'</b></td></tr>'}).join("")+'</tbody></table><p class="hint">발굴 팀장님께 이 목록을 공유해 발굴페이지에서 바로잡아 주세요</p>':'<p class="hint">다른 사람이 없어요</p>'})
+  .catch(function(e){console.warn("[v329 발굴 비교]",e);out.innerHTML='<p class="hint">발굴 기록을 읽지 못했어요 (권한 · 연결 확인)</p>'})}
+regActs({"g329-cmp":function(){g329Cmp()}});
 
 /* ============ 렌더 ============ */
 function renderMain(){
