@@ -5484,9 +5484,19 @@ async function applyTalentStatusChange(talentId,status){
     // 재지원 케이스: 최신 지원이력이 불합격(지원서/면접 불합격)인데 새로 '채용지원'을 선택한 경우.
     // 재지원은 이전과 같은 회사에는 할 수 없어(항상 다른 채용건) job_id를 여기서
     // 자동으로 알 방법이 없다. 여기서 새 지원이력을 만들지 않고, 채용건 페이지에서 등록하도록 유도한다.
+    // 2026-11-30 변경: 인재영입 페이지에서 바로 상태를 바꿀 수 있도록, 재지원도 여기서 새 지원 회차를 만든다
+    // (이전 지원 기록은 그대로 두고, 채용 건 연결 없이 만든다. 채용 건 연결은 나중에 채용 건 관리에서 할 수 있다).
     if((latestApp.status==='서류불합격'||latestApp.status==='최종불합격')&&status==='채용지원'){
-      toast(' 재지원은 채용 건 관리 페이지의 "+ 지원자 등록"에서 진행해주세요 (어느 채용건인지 연결하기 위해)');
-      return false;
+      const orgIdRe=t.source_org_id||t.org_id||null;
+      const rowRe={talent_id:talentId,org_id:orgIdRe,status:'채용지원',applied_date:todayStr,applied_date_is_estimated:false};
+      const{data:newApp,error:reErr}=await sb.from('candidate_applications').insert(rowRe).select().single();
+      if(reErr){toast('오류: '+reErr.message);return false;}
+      cache.applications.unshift(newApp);
+      const{error:tErr2}=await sb.from('talents').update({status,status_history:hist}).eq('id',talentId);
+      if(tErr2)console.error('[Supabase Error] talents.status 동기화 실패:',tErr2);else{t.status=status;t.status_history=hist;}
+      toast('재지원으로 새 지원 회차를 만들었어요');
+      refreshAfterTalentChange(talentId);
+      return true;
     }
     // 1) 지원이력이 있으면 candidate_applications.status 갱신 + 관련 날짜가 비어있으면 오늘 날짜 자동입력
     const payload={status};
@@ -5506,8 +5516,15 @@ async function applyTalentStatusChange(talentId,status){
     // 2) 지원이력이 없고 새 상태가 '인재등록'이 아닌 경우: 예전엔 여기서 candidate_applications를 job_id 없이
     // 새로 만들었지만, 2026-07-21부터는 job_id 자동 연결 원칙에 따라 여기서 만들지 않고
     // 채용건 페이지의 "+ 지원자 등록"으로 유도한다.
-    toast(' 최초 지원 등록은 채용 건 관리 페이지의 "+ 지원자 등록"에서 진행해주세요 (어느 채용건인지 연결하기 위해)');
-    return false;
+    // 2026-11-30 변경: 인재영입 페이지에서 바로 바꿀 수 있도록, 지원 기록이 없으면 여기서 채용 건 연결 없이 만든다.
+    const orgIdNew=t.source_org_id||t.org_id||null;
+    const rowNew={talent_id:talentId,org_id:orgIdNew,status,hire_company:t.hire_company||null};
+    if(dateField){rowNew[dateField.date]=todayStr;rowNew[dateField.est]=false;}
+    const{data:createdApp,error:cErr}=await sb.from('candidate_applications').insert(rowNew).select().single();
+    if(cErr){toast('오류: '+cErr.message);return false;}
+    cache.applications.unshift(createdApp);
+    const{error:tErr3}=await sb.from('talents').update({status,status_history:hist}).eq('id',talentId);
+    if(tErr3)console.error('[Supabase Error] talents.status 동기화 실패:',tErr3);else{t.status=status;t.status_history=hist;}
   }else{
     // 3) 지원이력이 없고 새 상태가 '인재등록'이면 talents.status만 갱신 (candidate_applications 생성 안 함)
     const{error}=await sb.from('talents').update({status,status_history:hist}).eq('id',talentId);
