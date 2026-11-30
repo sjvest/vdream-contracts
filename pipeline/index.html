@@ -258,7 +258,7 @@ VT.talents={deps:["staff","organizations","talent_picks","portfolios","workers",
     var row=Object.assign({id:id,source:o?"기관 추천":"담당자 추천",origin:o?"기관 추천":"담당자 추천",status:"대기",reason:p.memo||"",links:[],wish_hours_list:[],created_by_name:p.created_by_name||myName(),created_at:new Date().toISOString(),pl:Object.assign({src:"pl"},m.pl)},m.x);
     if(!("birth_date" in((raw.talent_picks||[])[0]||{birth_date:1})))delete row.birth_date;
     return rIns("talent_picks",row).then(function(x){return talOld("tl",x)})},
-  upd:function(old,p){if(old._k==="wk"){var w=rFind("workers",old._vw);return rIns("talent_picks",{id:uid(),worker_id:w.id,source:"기관 추천",origin:"기관 추천",status:"연계완료",reason:"발굴 앱 · 기관 소속 근로자",links:[],wish_hours_list:[],src_org_id:w.org_id,created_by_name:myName(),created_at:new Date().toISOString(),pl:{src:"pl"}}).then(function(t){return VT.talents.upd(talOld("tl",t),p)})}
+  upd:function(old,p){if(old._k==="wk"){var w=rFind("workers",old._vw);/* 2026-11-30: 같은 근로자의 추천인재가 이미 있으면 새로 만들지 않고 그 줄을 쓴다. 새로 만들 때도 연계완료로 넣지 않는다(입사 연결·확인은 따로) */var exT=(raw.talent_picks||[]).find(function(r){return r.worker_id===w.id});if(exT)return VT.talents.upd(talOld("tl",exT),p);return rIns("talent_picks",{id:uid(),worker_id:w.id,source:"기관 추천",origin:"기관 추천",status:"대기",reason:"발굴 앱 · 기관 소속 근로자",links:[],wish_hours_list:[],src_org_id:w.org_id,created_by_name:myName(),created_at:new Date().toISOString(),pl:{src:"pl"}}).then(function(t){return VT.talents.upd(talOld("tl",t),p)})}
     var tb=old._k==="pf"?"portfolios":"talent_picks",t=rFind(tb,old._vw);if(!t)return Promise.reject(new Error("인재를 찾지 못했어요"));var P=[];
     if("files" in p)P.push(blobPut("tfiles:"+talKey(old._k,t.id),p.files&&p.files.length?p.files.filter(function(f){return f&&f.data&&!/^https?:/.test(f.data)||!f.url}):null));
     var m=talPatch(old._k,t,omit(p,["files"])),patch=m.x;if(Object.keys(m.pl).length)patch.pl=plPatch(t,m.pl);
@@ -6032,6 +6032,8 @@ async function saveTalent(){
     const existing=linkedId?(cache.talents||[]).find(t=>t.id===linkedId):null;
     if(existing&&isWorkerTalent(existing)){toast(`${name}님은 재직자(근로자 DB) 정보라 인재 등록으로 연결할 수 없어요. 연결을 해제하고 새로 등록해주세요.`);return;}
     if(existing){linkedTalents[i]=existing;continue;}
+    {const _ph=(document.getElementById(`t-phone-${i}`)?.value||'').replace(/\D/g,''),_bd=document.getElementById(`t-birthdate-${i}`)?.value||'';
+     if(_ph.length<9&&!_bd){toast(`${name}님의 본인 연락처나 생년월일 중 하나는 꼭 입력해주세요 (같은 사람을 구분하는 데 써요)`);return;}}
     newRowIndexes.push(i);
     newRows.push({
       name,org_id:orgId||null,source_org_id:orgId||null,channel,referrer:referrer||null,
@@ -11702,7 +11704,7 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
   if(a==="add"){ovClose();if(typeof openAddTalentForJob==="function")openAddTalentForJob(MS.job);return}
   if(a!=="send")return;var keys=Object.keys(MS.sel).filter(function(k){return MS.sel[k]});if(!keys.length)return;b.disabled=true;b.textContent="보내는 중…";var rid=A.txt("rr",MS.job),done=0;
   keys.reduce(function(p,key){return p.then(function(){var k=key.split(":")[0],id=key.slice(k.length+1),org=null,tk=key;
-      if(k==="wk"){var w=A.find("workers",id);org=w&&w.org_id;return A.ins("talent_picks",{id:A.uid(),worker_id:id,source:"기관 추천",origin:"기관 추천",status:"대기",reason:"발굴 앱 · 인재 매칭",links:[],wish_hours_list:[],src_org_id:org,created_by_name:A.myName(),created_at:new Date().toISOString(),pl:{src:"pl"}}).then(function(t){return send("tl:"+t.id,org)})}
+      if(k==="wk"){var w=A.find("workers",id);org=w&&w.org_id;var exT=raw("talent_picks").find(function(r){return r.worker_id===id});if(exT)return send("tl:"+exT.id,org);return A.ins("talent_picks",{id:A.uid(),worker_id:id,source:"기관 추천",origin:"기관 추천",status:"대기",reason:"발굴 앱 · 인재 매칭",links:[],wish_hours_list:[],src_org_id:org,created_by_name:A.myName(),created_at:new Date().toISOString(),pl:{src:"pl"}}).then(function(t){return send("tl:"+t.id,org)})}
       var t0=k==="pf"?A.find("portfolios",id):A.find("talent_picks",id);return send(tk,t0&&t0.src_org_id)})},Promise.resolve())
   .then(function(){ovClose();T(done+"명을 추천했어요 · 운영페이지 채용 요청에 검토 대기로 올라가요");var p=typeof loadApplications==="function"?Promise.resolve(loadApplications()):Promise.resolve();return p.then(function(){if(typeof renderJobs==="function")return renderJobs()})},function(e){b.disabled=false;b.textContent="다시 보내기";T("보내지 못했어요: "+(e&&e.message||e))});
   function send(tk,org){return PLA._vt.candidate_applications.ins({talent_id:A.num("tal",tk),job_id:MS.job,org_id:org?A.num("org",org):null,status:"채용지원",created_by_name:A.myName(),apply_date:A.today()}).then(function(){done++})}
@@ -11841,9 +11843,55 @@ function tjobsPaint(){var d=document.getElementById("talent-drawer");if(!d||d.st
 var TJ_DEPS=["staff","organizations","workers","employments","contract_terms","companies","recruit_requests","supply_requests","talent_picks","portfolios","pl_applications","org_recommends","recruit_rounds"];
 if(typeof window.openTalentDrawer==="function"){var _otd=window.openTalentDrawer;window.openTalentDrawer=function(){var r=_otd.apply(this,arguments);var x=document.getElementById("vw-tjobs");if(x)x.innerHTML='<p class="vwmuted">추천할 공고 찾는 중…</p>';A.need(TJ_DEPS).then(tjobsPaint,function(){});return r}}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-tj]");if(!b)return;ev.preventDefault();var rid=b.getAttribute("data-tj"),numId=+b.getAttribute("data-t"),T=talRaw(numId);if(!T)return;b.disabled=true;b.textContent="보내는 중…";
-  var go=T.k==="wk"?A.ins("talent_picks",{id:A.uid(),worker_id:T.id,source:"기관 추천",origin:"기관 추천",status:"대기",reason:"발굴 앱 · 추천 공고",links:[],wish_hours_list:[],src_org_id:T.o.org_id,created_by_name:A.myName(),created_at:new Date().toISOString(),pl:{src:"pl"}}).then(function(t){return"tl:"+t.id}):Promise.resolve(T.k+":"+T.id);
+  var exT=T.k==="wk"?raw("talent_picks").find(function(r){return r.worker_id===T.id}):null;var go=exT?Promise.resolve("tl:"+exT.id):T.k==="wk"?A.ins("talent_picks",{id:A.uid(),worker_id:T.id,source:"기관 추천",origin:"기관 추천",status:"대기",reason:"발굴 앱 · 추천 공고",links:[],wish_hours_list:[],src_org_id:T.o.org_id,created_by_name:A.myName(),created_at:new Date().toISOString(),pl:{src:"pl"}}).then(function(t){return"tl:"+t.id}):Promise.resolve(T.k+":"+T.id);
   go.then(function(key){var org=T.k==="wk"?T.o.org_id:T.o.src_org_id;return PLA._vt.candidate_applications.ins({talent_id:A.num("tal",key),job_id:A.num("rr",rid),org_id:org?A.num("org",org):null,status:"채용지원",created_by_name:A.myName(),apply_date:A.today()})})
     .then(function(){window.toast&&toast("추천했어요 · 운영페이지 채용 요청에 검토 대기로 올라가요");var p=typeof loadApplications==="function"?Promise.resolve(loadApplications()):Promise.resolve();return p.then(tjobsPaint)},function(e){b.disabled=false;b.textContent="다시 추천";window.toast&&toast("추천하지 못했어요: "+(e&&e.message||e))})});
+/* ================================================================
+   2026-11-30 · 운영페이지 입사 정보는 '확인 후 반영' + 같은 사람 표시
+   - 운영페이지가 기관 소속 인재를 입사로 연결해 두면, 인재영입 화면 위에 알림으로 뜨고 담당자가 [확인·반영]을 눌러야 상태·기업·입사일이 반영돼요
+   - 운영페이지 입사 기록과 이름 · 기관 · 연락처가 같은 열린 인재도 알림으로 띄워요 (이름만 같으면 띄우지 않아요)
+   - 같은 연락처 · 같은 이름의 기록이 여러 개면 이름 옆에 '같은 사람 기록 n건'만 표시해요 (합치거나 지우지 않아요)
+   ================================================================ */
+var HIRE_CUTOFF="2026-11-30";
+var HIRE_DEPS=["organizations","workers","employments","contract_terms","companies","talent_picks","portfolios"];
+function dg(x){return String(x||"").replace(/\D/g,"")}
+function nmS(x){return String(x||"").replace(/\s/g,"")}
+function empInfo(eid){var e=A.find("employments",eid);if(!e)return null;var t1=raw("contract_terms").filter(function(x){return x.employment_id===e.id}).sort(function(a,b){return(a.seq||0)-(b.seq||0)})[0]||{};var c=A.find("companies",e.company_id);return{e:e,comp:c?c.name:"",start:t1.start_date||""}}
+function hireItems(){var L=[],tb=[["talent_picks","tl","hire_employment_id"],["portfolios","pf","hired_employment_id"]];
+  tb.forEach(function(z){raw(z[0]).forEach(function(t){var pl=A.plOf(t);if(!t.src_org_id)return;var eid=t[z[2]];
+    if(eid){ if(pl.hire_ok||String(t.updated_at||"")<HIRE_CUTOFF)return; var I=empInfo(eid);if(!I)return;L.push({kind:"linked",tb:z[0],fk:z[2],t:t,I:I});return}
+    if(t.worker_id)return;
+    var open=z[1]==="pf"?(t.status==="대기"||t.status==="제안중"):(t.status==="대기"||t.status==="연계중");if(!open)return;
+    var ph=dg(t.phone);if(ph.length<9)return;var nm=nmS(t.name),made=String(t.created_at||"").slice(0,10),nsw=pl.not_same_w||[];
+    raw("workers").forEach(function(w){if(w.merged_into||w.org_id!==t.src_org_id||nmS(w.name)!==nm||dg(w.phone)!==ph||nsw.indexOf(w.id)>=0)return;
+      raw("employments").filter(function(e){return e.worker_id===w.id&&!e.cancelled}).forEach(function(e){var I=empInfo(e.id);if(!I||!I.start||I.start<made)return;
+        var taken=raw("talent_picks").some(function(r){return r.hire_employment_id===e.id})||raw("portfolios").some(function(r){return r.hired_employment_id===e.id});if(taken)return;
+        L.push({kind:"match",tb:z[0],fk:z[2],t:t,w:w,I:I})})})})});
+  return L.slice(0,30)}
+function hireHost(){var tb=document.getElementById("talent-tbody");var tbl=tb&&tb.closest("table");return tbl?tbl.parentNode:null}
+function hirePaint(){var host=hireHost();var old=document.getElementById("vw-hire");if(!host){if(old)old.remove();return}
+  var L=hireItems();if(!L.length){if(old)old.remove();return}
+  if(!old){old=document.createElement("div");old.id="vw-hire";var tbl=document.getElementById("talent-tbody").closest("table");host.insertBefore(old,tbl)}
+  var org=function(o){var x=A.find("organizations",o);return x?oShort(x):""};
+  old.innerHTML='<div class="vwb"><h4>🔔 운영페이지 입사 확인 필요 <span class="vwchip a">'+L.length+'</span><span class="vwmuted" style="font-weight:500">확인하고 눌러야 상태 · 기업 · 입사일이 반영돼요</span></h4>'+L.map(function(m,i){var t=m.t,nm=E(t.name||"");
+    var txt=m.kind==="linked"?'<b>'+nm+'</b> <span class="vwmuted">'+E(org(t.src_org_id))+'</span> · 운영페이지에서 <b>'+E(m.I.comp)+'</b> '+E(m.I.start)+' 입사로 연결됐어요':'<b>'+nm+'</b> <span class="vwmuted">'+E(org(t.src_org_id))+'</span> · 운영페이지 근로자 <b>'+E(m.w.name)+'</b>(이름 · 기관 · 연락처 같음)이 <b>'+E(m.I.comp)+'</b> '+E(m.I.start)+' 입사했어요';
+    return'<div class="vwr"><span class="vwt">'+txt+'</span><button class="vwbtn p" data-hk="ok" data-i="'+i+'">'+(m.kind==="linked"?"확인 · 반영":"같은 사람 · 입사 확인")+'</button><button class="vwbtn" data-hk="no" data-i="'+i+'">다른 사람이에요</button></div>'}).join("")+'</div>';
+  old._items=L}
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-hk]");if(!b)return;ev.preventDefault();var host=document.getElementById("vw-hire"),m=host&&host._items&&host._items[+b.getAttribute("data-i")];if(!m)return;var t=m.t,pl=A.plOf(t),act=b.getAttribute("data-hk");b.disabled=true;
+  var done=function(msg){T(msg);return A.fresh(m.tb).then(function(){try{if(typeof loadTalents==="function")return loadTalents()}catch(e){}}).then(function(){if(typeof renderTalent==="function")renderTalent();hirePaint()})};
+  var fail=function(e){b.disabled=false;T("처리하지 못했어요: "+(e&&e.message||e))};
+  if(act==="ok"){var P={status:m.tb==="portfolios"?"취업완료":"연계완료"};
+    if(m.kind==="match"){P[m.fk]=m.I.e.id;P.worker_id=m.w.id}
+    P.pl=A.plPatch(t,{status:"최종합격",hire_company:m.I.comp,join_date:m.I.start,hire_ok:true});
+    if(m.kind==="linked")delete P.status; /* 운영페이지가 넣은 상태는 그대로 두고 발굴 화면 값만 확인 */
+    A.upd(m.tb,t.id,P).then(function(){A.clog(m.tb,t.id,t.name||"","운영 입사 정보 확인·반영 (발굴)","",m.I.comp+" · "+m.I.start+" 입사");return done("반영했어요")},fail)}
+  else{ if(!confirm((t.name||"")+"님은 이 입사 기록과 다른 사람이 맞나요?"+(m.kind==="linked"?"\n\n운영페이지 연결을 풀고 '대기' 상태로 돌려요.":"\n\n앞으로 이 근로자는 같은 사람 후보로 띄우지 않아요."))){b.disabled=false;return}
+    var Q;if(m.kind==="linked"){Q={worker_id:null,status:"대기"};Q[m.fk]=null;if(m.tb==="talent_picks"){Q.linked_company_id=null;Q.close_type=null}Q.pl=A.plPatch(t,{not_same_emp:(pl.not_same_emp||[]).concat([m.I.e.id])})}
+    else Q={pl:A.plPatch(t,{not_same_w:(pl.not_same_w||[]).concat([m.w.id])})};
+    A.upd(m.tb,t.id,Q).then(function(){A.clog(m.tb,t.id,t.name||"","운영 입사 연결: 다른 사람 확인 (발굴)","",m.kind==="linked"?"연결 해제":"후보 제외");return done(m.kind==="linked"?"연결을 풀었어요":"다음부터 띄우지 않아요")},fail)}});
+function spChips(){var rows=typeof cache!=="undefined"&&cache.talents||[],g={};rows.forEach(function(t){var ph=dg(t.phone);if(ph.length<9)return;var k=ph+"|"+nmS(t.name);(g[k]=g[k]||[]).push(t)});
+  [].forEach.call(document.querySelectorAll('#talent-tbody tr[onclick*="openTalentDrawer("]'),function(tr){if(tr.querySelector(".vwsp"))return;var m=(tr.getAttribute("onclick")||"").match(/openTalentDrawer\((\d+)\)/);if(!m)return;var t=rows.find(function(x){return String(x.id)===m[1]});if(!t)return;var ph=dg(t.phone);if(ph.length<9)return;var G=g[ph+"|"+nmS(t.name)];if(!G||G.length<2)return;var td=tr.querySelector("td");if(td)td.insertAdjacentHTML("beforeend",' <span class="vwchip x vwsp" title="연락처·이름이 같은 기록이 여러 개예요 (합치거나 지우지 않았어요)">같은 사람 기록 '+G.length+'건</span>')})}
+if(typeof window.renderTalent==="function"){var _rt3=window.renderTalent;window.renderTalent=function(){var r=_rt3.apply(this,arguments);try{spChips()}catch(e){console.warn(e)}A.need(HIRE_DEPS).then(function(){try{hirePaint()}catch(e){console.warn(e)}},function(){});return r}}
 /* 인재 목록: '추천 공고 n' */
 if(typeof window.renderTalent==="function"){var _rt=window.renderTalent;window.renderTalent=function(){var r=_rt.apply(this,arguments);A.need(TJ_DEPS).then(function(){[].forEach.call(document.querySelectorAll('#talent-tbody tr[onclick*="openTalentDrawer("]'),function(tr){if(tr.querySelector(".vwtj"))return;var m=(tr.getAttribute("onclick")||"").match(/openTalentDrawer\((\d+)\)/);if(!m)return;var n=jobsFor(+m[1]).length;if(!n)return;var td=tr.querySelector("td");if(td)td.insertAdjacentHTML("beforeend",' <span class="vwchip g vwtj" title="이력서 전달 전 공고 중 맞는 공고">추천 공고 '+n+'</span>')})},function(){});return r}}
 
@@ -11895,6 +11943,11 @@ function pfUpload(p,files){var L=[].slice.call(files||[]);if(!L.length)return Pr
   .then(function(){return A.upd("portfolios",p.id,{files:cur})}).then(function(){A.clog("portfolios",p.id,p.name,"포트폴리오 파일 올림","",L.length+"개 · 드라이브로 옮기는 중");return L.length})}
 function pfSave(d,p){var F=pfRead(d);if(!F.name){T("이름을 넣어 주세요");return}if(!F.src_org){T("출처 기관을 골라 주세요");return}
   var o=A.find("organizations",F.src_org);if(o&&o.ban_direct)F.main_contact="기관";
+  /* 2026-11-30: 새로 등록할 때는 본인 연락처나 생년월일 중 하나는 꼭 받는다 (같은 사람 구분용). 연락처·생일이 같은 사람이 이미 있으면 새로 만들지 않는다 */
+  if(!p){var _dg=function(x){return String(x||"").replace(/\D/g,"")},_ph=_dg(F.phone);
+    if(_ph.length<9&&!F.birth_date){T("본인 연락처나 생년월일 중 하나는 꼭 넣어 주세요 (같은 사람을 구분하는 데 써요)");return}
+    var _same=raw("talent_picks").concat(raw("portfolios")).filter(function(x){var xo=x.src_org_id;if(F.src_org&&xo&&xo!==F.src_org)return false;var xn=String(x.name||"").replace(/\s/g,""),fn=String(F.name||"").replace(/\s/g,"");var xp=_dg(x.phone);if(_ph.length>=9&&xp===_ph&&(!xn||xn===fn))return true;return!!(F.birth_date&&x.birth_date&&String(x.birth_date).slice(0,10)===F.birth_date&&xn===fn)});
+    if(_same.length){T("이미 같은 사람이 등록돼 있어요 ("+(_same[0].name||F.name)+") · 새로 만들지 않았어요. 파일은 인재영입에서 그 분 상세에 올려 주세요");return}}
   if(!p&&!PFM.dupOk){var D=pfDup(F.name,F.birth_date,null);if(D.length){PFM.dupOk=true;document.getElementById("vw-pfdup").innerHTML='<div class="vwsec" style="border-color:#f5d08a;background:#fff7e6;margin-top:8px"><b>⚠ 이미 있는 사람일 수 있어요</b><div class="vwmuted">'+D.map(E).join("<br>")+'</div><div class="vwmuted" style="margin-top:4px">다른 사람이면 [등록]을 한 번 더 눌러 주세요</div></div>';return}}
   var row={name:F.name,phone:F.phone||null,birth_date:F.birth_date||null,gender:F.gender||null,dis_type:F.dis_type||"",dis_level:F.dis_level||"",jobs:F.jobs?F.jobs.split(/[,·\/]/).map(function(x){return x.trim()}).filter(Boolean):[],wish_hours:F.wish_hours||"",wish_pay:F.wish_pay||"",note:F.note||"",src_org_id:F.src_org,main_contact:F.main_contact||"본인",guardian_rel:F.guardian_rel||null,guardian_phone:F.guardian_phone||null,mc_contact_id:F.mc_contact_id||null};
   var ct=F.mc_contact_id&&o&&(o.contacts||[]).find(function(c){return c.id===F.mc_contact_id});row.mc_name=ct?ct.name:null;
