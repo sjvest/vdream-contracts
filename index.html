@@ -2111,6 +2111,9 @@ select.k327.rp{border-color:#DCD7F0;background:#F6F5FB;color:#4b3f99}
 .ml335t{margin:6px 0}.ml335c input{width:100%}.ml335c td{vertical-align:middle}.ml335v{margin:6px 0}
 .ml335p{margin-top:8px;padding:8px;border:1px dashed #ccc;border-radius:8px;background:#fff;overflow:auto}
 .tk336w{flex:none;align-self:flex-start}.tk336w button{white-space:nowrap}
+/* v337 발굴 담당 보호 */
+.g337n{margin:8px 0;padding:8px 10px;border:1px solid #F3DDB5;background:#FFF6E8;border-radius:8px;font-size:13px;width:100%}
+.g337off{opacity:.5}
 </style>
 </head>
 <body>
@@ -19364,8 +19367,8 @@ var HELP_URL="guide/index.html";
 function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.querySelector(".helpq"))return;h1.insertAdjacentHTML("beforeend",' <a class="helpq" href="'+HELP_URL+'#'+encodeURIComponent(S.view||"menus")+'" target="_blank" rel="noopener" title="이 메뉴 도움말 (새 탭)" aria-label="도움말">?</a>')}
 regAfter("v207 도움말",helpLink);
 
-/* v336 — 채용 요청 묶음 필터 밀림 · 조율 기록 누구 말 버튼 (이전 버전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v336";APP_VER_ON="11/30";APP_NOTE="채용 요청 목록: 표 머리 필터로 같은 기업 묶음 일부가 빠질 때 칸이 밀리던 것 고침 · 조율 요청 기록: 누구 말 고르기를 버튼으로(고객사가 한 말 · 지원자가 한 말 · ○○파트에게) · 기본은 파트에게 · 입력칸 안내도 맞춰 바뀜 · 기록에 채용 → 운영처럼 표시";
+/* v337 — 발굴페이지 인재영입 담당자 보호 (이전 버전 기록은 src git log · 각 모듈 머리말) */
+APP_VER="v337";APP_VER_ON="11/30";APP_NOTE="발굴페이지 인재영입 담당자를 운영페이지가 건드리지 않게: 추천인재 직접 등록에서 소속 기관을 고르면 등록을 막고 발굴페이지로 안내(같은 기관 같은 이름이 있으면 열기 버튼) · 추천인재 · 포트폴리오의 등록자 칸은 운영페이지에서 바뀌지 않음 · 기관 소속 인재 줄은 운영페이지에서 지워지지 않음";
 
 /* ================================================================
    v208
@@ -27447,6 +27450,41 @@ tkCard=layer("tkCard",tkCard,12491,"v336 기록 누구 말",function(p){return f
     h=h.replace('placeholder="받은 말 · 전한 말 · 메모 (Enter 기록 · Shift+Enter 줄바꿈)"','placeholder="'+esc(ph)+' · Enter 기록 · Shift+Enter 줄바꿈"');
     h=h.replace(/<span class="tk2mw">내부<\/span>(<span class="tk2mt">[\s\S]*?<\/span><span class="tk2mb">)\((운영|채용)\) /g,function(a,mid,pt){return'<span class="tk2mw">'+pt+" → "+(pt==="운영"?"채용":"운영")+'</span>'+mid+"("+pt+") "})}catch(e){console.warn("[v336 기록]",e)}return h}});
 regActs({"tk336-who":function(D0){S.tk2Who=S.tk2Who||{};S.tk2Who[D0.id]=D0.v;render();setTimeout(function(){var i=document.querySelector('[data-tkm="'+D0.id+'"]');if(i)i.focus()},0)}});
+
+/* ==========================================================
+   v337 발굴페이지 인재영입 담당자를 운영페이지가 건드리지 않게
+     (발굴페이지 담당자 = talent_picks.pl.member → 없으면 created_by_name(등록자))
+     ① 추천인재 직접 등록: 소속 기관을 고르면 등록 막음 → 기관 소속 인재는 발굴페이지에서 (같은 기관 같은 이름이 있으면 열기 버튼)
+     ② 저장 안전장치 (추천인재 · 포트폴리오)
+        · 이미 있는 줄의 등록자(created_by_name)는 바꿔 보내지 않음 (운영페이지는 pl 칸을 원래 읽거나 쓰지 않음)
+        · 기관 소속 줄(src_org_id 있음)은 지우지 않음 → 지운 줄은 되살리고 안내
+   ========================================================== */
+function g337Same(M){var nm=String(M.name||"").trim();if(!nm||!M.src_org)return[];var L=[];
+  (DB.talent||[]).forEach(function(t){if(t.src_org===M.src_org&&String(t.name||(t.worker&&wk(t.worker)||{}).name||"").trim()===nm)L.push({k:"tal",id:t.id,lab:"추천인재"})});
+  (DB.pf||[]).forEach(function(p){if(p.src_org===M.src_org&&String(p.name||"").trim()===nm)L.push({k:"pf",id:p.id,lab:"포트폴리오"})});return L}
+regAfter("v337 기관 소속 직접 등록 막기",function(){var F=S.talF;if(!F||!F.manual||S.talSel!=="new")return;var M=F.m||{},sel=document.querySelector('[data-tlm="src_org"]');if(!sel)return;var box=document.querySelector(".g337n");
+  if(!M.src_org){if(box)box.remove();var b0=document.querySelector('[data-act="tal-create"]');if(b0)b0.classList.remove("g337off");return}
+  var o=oOf(M.src_org)||{},L=g337Same(M),sig=M.src_org+"|"+(M.name||"")+"|"+L.length;if(box&&box.dataset.sig===sig)return;if(box)box.remove();
+  var h='<div class="g337n" data-sig="'+esc(sig)+'"><b>🔒 기관 소속 인재는 발굴페이지에서 등록해요</b><div class="small">'+esc(o.short||"기관")+' 소속 인재는 발굴파트가 담당해요 · 운영페이지에서 등록하면 발굴페이지 담당자가 등록한 사람으로 바뀌어 보여요</div>'+
+    (L.length?'<div class="small" style="margin-top:4px">같은 기관에 같은 이름: '+L.map(function(x){return'<button type="button" class="linkbtn" data-act="g337-open" data-k="'+x.k+'" data-id="'+esc(x.id)+'">'+esc(x.lab)+' 열기</button>'}).join(" · ")+'</div>':"")+
+    '<div class="small muted" style="margin-top:4px">기관 소속이 아니면 소속 기관을 \'없음\'으로 두고 등록하세요</div></div>';
+  var f=sel.closest(".fg")||sel.closest("label");(f||sel).insertAdjacentHTML("afterend",h);var b=document.querySelector('[data-act="tal-create"]');if(b)b.classList.add("g337off")});
+window.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest('[data-act="tal-create"]');if(!b)return;var F=S.talF;if(!F||!F.manual||!(F.m||{}).src_org)return;
+  ev.preventDefault();ev.stopImmediatePropagation();toast("기관 소속 인재는 발굴페이지에서 등록해요 · 기관 소속이 아니면 소속 기관을 '없음'으로 바꿔 주세요")},true);
+regActs({"g337-open":function(D0){if(D0.k==="pf"){S.talF=null;S.talSel=null;if(typeof go==="function")go("pf");S.pfSel=D0.id}else{S.talF=null;S.talSel=D0.id}render()}});
+
+/* ② 저장 안전장치 */
+var G337_SH={talent:{},pf:{}};/* 기관 소속 줄 복사본 (지워지면 되살리기용) */
+function g337Shadow(){["talent","pf"].forEach(function(k){(DB[k]||[]).forEach(function(o){if(o&&o.id&&o.src_org){try{G337_SH[k][o.id]=JSON.parse(JSON.stringify(o))}catch(e){}}})})}
+function g337Guard(){var back=0;["talent","pf"].forEach(function(k){var d=(typeof TB!=="undefined"?TB:[]).find(function(x){return x.k===k});if(!d||!DB[k])return;var old=(typeof SNAP!=="undefined"&&SNAP[k])||{},pk=colName(d.cols[0]),cur={};
+    DB[k].forEach(function(o){var r=toRow(d,o),id=r[pk];if(id==null)return;cur[id]=1;if(old[id]===undefined)return;var o0;try{o0=JSON.parse(old[id])}catch(e){return}
+      if("created_by_name" in o0&&(r.created_by_name||"")!==(o0.created_by_name||"")){o.by=o0.created_by_name||""}});
+    Object.keys(old).forEach(function(id){if(cur[id])return;var sh=G337_SH[k][id],o0;try{o0=JSON.parse(old[id])}catch(e){o0=null}if(!sh&&!(o0&&o0.src_org_id))return;
+      var o=sh?JSON.parse(JSON.stringify(sh)):fromRow(d,o0);if(o0&&"created_by_name" in o0)o.by=o0.created_by_name||"";DB[k].push(o);back++})});
+  g337Shadow();
+  if(back){toast("기관 소속 인재 "+back+"명은 운영페이지에서 지울 수 없어요 · 발굴파트에 요청해 주세요");if(typeof render==="function")setTimeout(render,0)}return back}
+regAfter("v337 기관 소속 복사본",function(){try{g337Shadow()}catch(e){}});
+persist=layer("persist",persist,12501,"v337 발굴 담당 보호",function(p){return function(){try{g337Guard()}catch(e){console.warn("[v337 저장 보호]",e)}return p.apply(this,arguments)}});
 
 /* ============ 렌더 ============ */
 function renderMain(){
