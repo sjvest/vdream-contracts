@@ -15756,9 +15756,9 @@ var _talAsCand157;talAsCand=layer("talAsCand",talAsCand,8251,"v157 기관 추천
 var _rrHire157;rrHire=layer("rrHire",rrHire,8251,"v157 기관 추천 인재 02",function(p){_rrHire157=p;return function(rid,i){var r=_rrHire157.apply(this,arguments);try{var x=DB.rrr.find(function(y){return y.id===rid}),c=x&&x.cands[+i];if(c&&S.onbRows&&S.onbRows[0]){var t=c.tal&&DB.talent.find(function(y){return y.id===c.tal}),p=c.pf&&pfOf(c.pf);var ph=c.phone||(t&&t.phone)||(p&&p.phone)||"",bd=c.birth||(t&&t.birth)||(p&&p.birth)||"";
   if(ph&&!S.onbRows[0].phone)S.onbRows[0].phone=ph;if(bd&&!S.onbRows[0].birth)S.onbRows[0].birth=bd;render()}}catch(e){console.warn(e)}return r}});
 /* 입사 연결된 후보의 추천인재 · 포트폴리오가 근로자 DB에 없으면 그 근로자와 이어 붙이기 */
-function hireLinkTal(){var n=0;/* 2026-11-30: 이름이 같아도 연락처가 같지 않으면 자동으로 이어 붙이지 않는다 (동명이인 방지) */var samePh=function(o,wid){var a=normPhone(o.phone||""),b=normPhone((wk(wid)||{}).phone||"");return a.length>=9&&a===b};DB.rrr.forEach(function(x){(x.cands||[]).forEach(function(c){if(!c.hired)return;var eid=typeof c.hired==="string"?c.hired:c.emp,e=eid&&emp(eid);if(!e||!e.worker)return;
-    var t=c.tal&&DB.talent.find(function(y){return y.id===c.tal});if(t&&(!t.worker||!wk(t.worker))&&samePh(t,e.worker)){t.worker=e.worker;if(!t.hire_emp)t.hire_emp=e.id;logChange("talent_picks",t.id,(wk(e.worker)||{}).name||"","근로자 DB 연결 (입사)","",(wk(e.worker)||{}).name||"","내부");n++}
-    var p=c.pf&&pfOf(c.pf);if(p&&!p.worker&&samePh(p,e.worker)){p.worker=e.worker;n++}})});return n}
+function hireLinkTal(){var n=0;DB.rrr.forEach(function(x){(x.cands||[]).forEach(function(c){if(!c.hired)return;var eid=typeof c.hired==="string"?c.hired:c.emp,e=eid&&emp(eid);if(!e||!e.worker)return;
+    var t=c.tal&&DB.talent.find(function(y){return y.id===c.tal});if(t&&(!t.worker||!wk(t.worker))){t.worker=e.worker;if(!t.hire_emp)t.hire_emp=e.id;logChange("talent_picks",t.id,(wk(e.worker)||{}).name||"","근로자 DB 연결 (입사)","",(wk(e.worker)||{}).name||"","내부");n++}
+    var p=c.pf&&pfOf(c.pf);if(p&&!p.worker){p.worker=e.worker;n++}})});return n}
 var _render157;render=layer("render",render,8261,"v157 기관 추천 인재 03",function(p){_render157=p;return function(){try{hireLinkTal()}catch(e){console.warn(e)}return _render157.apply(this,arguments)}});
 /* ---------- 2. 후보 추천: 다른 기업에 연계중 · 제안중인 사람 빼기 ---------- */
 function talOther(t,r){return t.status==="연계중"&&t.lcid&&r&&t.lcid!==r.company}
@@ -19339,8 +19339,8 @@ var HELP_URL="guide/index.html";
 function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.querySelector(".helpq"))return;h1.insertAdjacentHTML("beforeend",' <a class="helpq" href="'+HELP_URL+'#'+encodeURIComponent(S.view||"menus")+'" target="_blank" rel="noopener" title="이 메뉴 도움말 (새 탭)" aria-label="도움말">?</a>')}
 regAfter("v207 도움말",helpLink);
 
-/* v329 — 담당자별 채용 분석 · 결과 안내 업무 나누기 · 열 고정 뺌 · 직무 줄 채용 상태 · 동명이인 합치기 막기 (이전 버전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v329";APP_VER_ON="11/30";APP_NOTE="채용 대시보드 [담당자 분석](관리자만): 일 · 주 · 월별 담당자 새 요청 · 진행 · 완료 · 이력서 전달 · 합격 · 마감 준수 · 첫 제시 · 직무 · 업무 분장 '구직자 결과 안내' → '서류 결과 안내' + '면접 안내' · 채용 요청 창 열 고정 뺌 · 직무 줄마다 채용 상태 · 끝난 줄 분리 숨김 · 남은 줄 바로 분리 · 같은 사람 찾기: 소속 기관이 다르면 연락처 · 생일이 같을 때만 · 관리자 데이터 정리 '다른 기관끼리 합친 기록' · [발굴 기록과 비교]";
+/* v330 — 면접 안내 업무 셋으로 · 입사한 인재 풀 정리 기관 확인 (이전 버전 기록은 src git log · 각 모듈 머리말) */
+APP_VER="v330";APP_VER_ON="11/30";APP_NOTE="업무 분장 '면접 안내' → '면접 일정 안내' · '면접 결과 안내' · '최종 합격 안내' 셋으로 · 입사한 인재 풀 정리: 연락처가 같을 때만 연결(DB 규칙과 같게 · 저장 거절 오류 없앰) · 인재 기관 · 근로자 기관 나란히 · 다르면 경고하고 체크 막음([그래도 같은 사람]) · 자동 정리도 기관 다르면 안 함 · 관리자 데이터 정리 '입사 정리로 연계완료 · 기관이 다른 인재' [되돌리기]";
 
 /* ================================================================
    v208
@@ -26960,8 +26960,8 @@ document.addEventListener("click",function(ev){var b=ev.target&&ev.target.closes
         일 · 주 · 월 단위로 담당자별 새 요청 · 요청 인원 · 이력서 전달 · 최종 합격 · 완료 · 마감 준수 · 첫 제시 리드타임 · 직무
         · 마감 준수 = 이력서 전달 마감일까지 요청 인원만큼 이력서를 전달한 요청 (마감 지난 건 · 이미 채운 건만 판정)
         · 담당 = 채용 요청의 채용 담당 (미배정 따로) · [테스트] 기업 제외 · 취소 요청 제외
-     ② 업무 분장 '구직자 결과 안내' → '서류 결과 안내'(기본: 케이스 담당) + '면접 안내'(면접 일정 · 면접 결과 · 최종 결과)
-        · 예전 '구직자 결과 안내' 설정은 '면접 안내'가 이어받음 (따로 저장하기 전까지)
+     ② 업무 분장 '구직자 결과 안내' → '서류 결과 안내'(기본: 케이스 담당) + v330 '면접 일정 안내' · '면접 결과 안내' · '최종 합격 안내'
+        · 예전 '구직자 결과 안내'(v329 '면접 안내') 설정은 세 업무가 이어받음 (따로 저장하기 전까지)
      ③ 채용 요청 창 차수 머리줄 · 열 이름 줄 고정 뺌 (v328 고정 되돌림 · 창 머리는 그대로)
      ④ 직무 줄: 줄마다 채용 상태(완료 n/n · 진행 n/n) · 끝난 줄은 [분리] 숨김 · 남은 줄만 있으면 안내 + 바로 분리
    ========================================================== */
@@ -27022,18 +27022,18 @@ document.addEventListener("change",function(ev){var t=ev.target;if(t&&t.id==="a3
 
 /* ---------- ② 결과 안내 업무 나누기 ---------- */
 (function(){if(typeof DUTIES==="undefined")return;var i=DUTIES.findIndex(function(d){return d[0]==="구직자 결과 안내"});
-  var a=["서류 결과 안내","서류 합격 · 불합격을 구직자에게 안내 (기본: 그 채용 요청의 채용 담당)"],b=["면접 안내","면접 일정 · 면접 결과 · 최종 결과를 구직자에게 안내"];
+  var a=["서류 결과 안내","서류 합격 · 불합격을 구직자에게 안내 (기본: 그 채용 요청의 채용 담당)"],B3=[["면접 일정 안내","면접 진행 예정 · 면접 일정을 구직자에게 안내"],["면접 결과 안내","면접 합격 · 불합격을 구직자에게 안내"],["최종 합격 안내","최종 합격 · 불합격을 구직자에게 안내"]]; /* v330 면접 안내 → 셋으로 */
   if(i>=0)DUTIES.splice(i,1,a);else if(!DUTIES.some(function(d){return d[0]===a[0]}))DUTIES.push(a);
-  if(!DUTIES.some(function(d){return d[0]===b[0]})){var j=DUTIES.findIndex(function(d){return d[0]==="면접 진행"});DUTIES.splice(j>=0?j+1:DUTIES.length,0,b)}
+  var j=DUTIES.findIndex(function(d){return d[0]==="면접 진행"}),at=j>=0?j+1:DUTIES.length;B3.forEach(function(b){if(!DUTIES.some(function(d){return d[0]===b[0]}))DUTIES.splice(at++,0,b)})
   if(typeof DUTY_DEF!=="undefined")DUTY_DEF["서류 결과 안내"]="case"})();
-if(typeof TD_LAB_ORD!=="undefined"){(function(){var i=TD_LAB_ORD.indexOf("구직자 결과 안내");if(i>=0)TD_LAB_ORD.splice(i,1,"서류 결과 안내");else TD_LAB_ORD.push("서류 결과 안내");var j=TD_LAB_ORD.indexOf("면접 진행");if(TD_LAB_ORD.indexOf("면접 안내")<0)TD_LAB_ORD.splice(j>=0?j+1:TD_LAB_ORD.length,0,"면접 안내")})()}
-var _dutyCfg329=dutyCfg;dutyCfg=function(d){if(d==="면접 안내"){var A=dutyCfgAll();if(!A["면접 안내"]&&A["구직자 결과 안내"])return _dutyCfg329("구직자 결과 안내")}return _dutyCfg329(d)};
+if(typeof TD_LAB_ORD!=="undefined"){(function(){var i=TD_LAB_ORD.indexOf("구직자 결과 안내");if(i>=0)TD_LAB_ORD.splice(i,1,"서류 결과 안내");else TD_LAB_ORD.push("서류 결과 안내");var j=TD_LAB_ORD.indexOf("면접 진행"),at=j>=0?j+1:TD_LAB_ORD.length;["면접 일정 안내","면접 결과 안내","최종 합격 안내"].forEach(function(x){if(TD_LAB_ORD.indexOf(x)<0)TD_LAB_ORD.splice(at++,0,x)})})()}
+var _dutyCfg329=dutyCfg;dutyCfg=function(d){if(d==="면접 일정 안내"||d==="면접 결과 안내"||d==="최종 합격 안내"){var A=dutyCfgAll();if(!A[d]){if(A["면접 안내"])return _dutyCfg329("면접 안내");if(A["구직자 결과 안내"])return _dutyCfg329("구직자 결과 안내")}}return _dutyCfg329(d)}; /* v330 셋 다 예전 설정 이어받음 */
 var _rrDuty329=rrDutyTodos;rrDutyTodos=function(){var out=_rrDuty329.apply(this,arguments),res=[];
   out.forEach(function(t){if(t.duty!=="구직자 결과 안내"){res.push(t);return}var r=t.rr&&rcOf(t.rr);if(!r){res.push(t);return}
     var tell=rrAll(r).filter(function(o){return cdNeedTell(o.c)}),c0=comp(r.company),lab=(c0?c0.name+" ":"")+rrJobsTxt(r);
     var nm=function(L){return L.slice(0,2).map(function(o){return o.c.name||"이름 없음"}).join(", ")+(L.length>2?" 외 "+(L.length-2)+"명":"")};
     var mk=function(code,duty,L){if(!L.length)return;var o=Object.assign({},t);o.key="rrd:"+code+":"+r.id;o.duty=duty;o.task="["+duty+"] "+lab+" · "+L.length+"명 ("+nm(L)+")";o.fixedDue=addD(minD(L.map(function(z){return cdResOn(z.c)})),1);o.assignee=PART_RR;res.push(o)};
-    mk("tell","서류 결과 안내",tell.filter(function(o){return/^서류/.test(cdRes(o.c))}));mk("tellv","면접 안내",tell.filter(function(o){return!/^서류/.test(cdRes(o.c))}))});
+    var rs=function(re){return tell.filter(function(o){return re.test(cdRes(o.c))})};mk("tell","서류 결과 안내",rs(/^서류/));mk("tells","면접 일정 안내",rs(/^면접 진행/));mk("telli","면접 결과 안내",rs(/^면접 (합격|불합격)/));mk("tellf","최종 합격 안내",rs(/^최종/))}); /* v330 */
   return res};
 
 /* ---------- ④ 직무 줄 채용 상태 · 분리 정리 ---------- */
@@ -27083,6 +27083,42 @@ function g329Cmp(){var out=document.getElementById("g329out");if(!out)return;if(
     out.innerHTML=L.length?'<table class="t" style="margin-top:6px"><thead><tr><th>이름</th><th>소속 기관</th><th>기업</th><th>발굴 상태</th><th>운영 결과</th></tr></thead><tbody>'+L.map(function(o){return'<tr><td>'+esc(o.nm)+'</td><td>'+esc(o.org||"—")+'</td><td>'+esc(o.co)+'</td><td>'+esc(o.st)+'</td><td><b>'+esc(o.res)+'</b></td></tr>'}).join("")+'</tbody></table><p class="hint">발굴 팀장님께 이 목록을 공유해 발굴페이지에서 바로잡아 주세요</p>':'<p class="hint">다른 사람이 없어요</p>'})
   .catch(function(e){console.warn("[v329 발굴 비교]",e);out.innerHTML='<p class="hint">발굴 기록을 읽지 못했어요 (권한 · 연결 확인)</p>'})}
 regActs({"g329-cmp":function(){g329Cmp()}});
+
+/* ==========================================================
+   v330 '입사한 인재 풀 정리' 기관 · 연락처 확인
+     ⓪ DB 규칙(연락처가 같을 때만 재직자와 연결)과 맞춤: 자동 정리 · 정리 창 모두 인재 연락처 = 근로자 연락처일 때만 연결 (이미 같은 근로자와 연결된 건 그대로)
+     ① 정리 창: 인재의 소속 기관 | 그 근로자의 소속 기관(근로자 DB) 나란히 · 서로 다르면 '다른 기관' 경고 + 체크 막음
+        ([그래도 같은 사람]을 눌러야 체크 가능) · 자동 정리(신규 입사 때)도 기관이 다르면 하지 않음
+     ② 관리자 › 데이터 정리: '정리로 연계완료됐는데 기관이 다른 인재' 목록 · [되돌리기] = 정리 전 상태로 · 잘못 붙은 근로자 · 입사 연결 해제
+        · 포트폴리오 취업완료(v288 자동)도 기관이 다르면 목록에 (직접 확인)
+   ========================================================== */
+function th330Org(id){var o=id&&typeof oOf==="function"&&oOf(id);return o?(o.short||o.full||""):""}
+/* DB 규칙(연락처가 같을 때만 재직자와 연결)과 똑같이: 인재 연락처 = 근로자 연락처일 때만 연결 */
+function th330PhoneOk(t,e){var w=e&&wk(e.worker);if(!t||!w)return false;if(t.worker&&t.worker===w.id)return true;var a=normPhone(t.phone||""),b=normPhone(w.phone||"");return a.length>=9&&a===b}
+function th330Diff(t,e){var w=e&&wk(e.worker);return!!(t&&w&&t.src_org&&w.org_id&&t.src_org!==w.org_id)}
+thModal=(function(o){return function(){var r0=o.apply(this,arguments);try{var F=S.thF||{},R={};F.force=F.force||{};thRows().forEach(function(r){R[r.t.id]=r});
+  var tb=document.querySelector("#modal table.mini");if(tb&&!tb.dataset.th330){tb.dataset.th330=1;var hr=tb.querySelector("thead tr");if(hr&&hr.children[2])hr.children[2].textContent="인재 기관";if(hr)hr.children[4]&&hr.children[4].insertAdjacentHTML("beforebegin","<th>근로자 기관</th>")}
+  [].forEach.call(document.querySelectorAll("#modal input[data-thon]"),function(c){var r=R[c.dataset.thon];if(!r)return;var tr=c.closest("tr");if(!tr||tr.dataset.th330)return;tr.dataset.th330=1;var w=r.e&&wk(r.e.worker),diff=th330Diff(r.t,r.e);
+    var cell='<td class="small">'+esc(th330Org(w&&w.org_id)||"—")+(diff?' <span class="b sm warn">다른 기관</span>':"")+'</td>';if(tr.children[4])tr.children[4].insertAdjacentHTML("beforebegin",cell);
+    if(!th330PhoneOk(r.t,r.e)){c.checked=false;c.disabled=true;F.off=F.off||{};F.off[r.t.id]=1;if(F.on)delete F.on[r.t.id];var l2=tr.lastElementChild;if(l2)l2.insertAdjacentHTML("beforeend",' <span class="b sm">연락처가 달라 연결할 수 없어요</span>');return}
+    if(diff&&!F.force[r.t.id]){c.checked=false;c.disabled=true;F.off=F.off||{};F.off[r.t.id]=1;if(F.on)delete F.on[r.t.id];var last=tr.lastElementChild;if(last)last.insertAdjacentHTML("beforeend",' <button type="button" class="linkbtn small" data-act="th330-force" data-t="'+esc(r.t.id)+'">그래도 같은 사람</button>')}})}catch(e){console.warn("[v330 정리 기관]",e)}return r0}})(thModal);
+thSave=(function(o){return function(){var F=S.thF;if(F){F.force=F.force||{};F.off=F.off||{};thRows().forEach(function(r){if(!th330PhoneOk(r.t,r.e)||th330Diff(r.t,r.e)&&!F.force[r.t.id]){F.off[r.t.id]=1;if(F.on)delete F.on[r.t.id]}})}return o.apply(this,arguments)}})(thSave);
+thClose=(function(o){return function(t,e,by){if(!th330PhoneOk(t,e))return;if(by==="자동"&&th330Diff(t,e))return;return o.apply(this,arguments)}})(thClose);
+regActs({"th330-force":function(D0){var F=S.thF;if(!F)return;F.force=F.force||{};F.force[D0.t]=1;if(F.off)delete F.off[D0.t];F.on=F.on||{};F.on[D0.t]=1;thModal()}});
+
+/* ② 예전에 정리로 연계완료된 기관 다른 인재 */
+function th330Bad(){var L=[];(DB.talent||[]).forEach(function(t){if(!t||t.status!=="연계완료"||!/입사 확인 \(정리\)/.test(t.close_reason||""))return;var e=t.hire_emp&&emp(t.hire_emp);if(!e||!th330Diff(t,e))return;L.push({k:"t",x:t,e:e})});
+  (DB.pf||[]).forEach(function(p){if(!p||p.status!=="취업완료"||p.st_manual)return;var e=p.hired_emp&&emp(p.hired_emp);if(!e||!th330Diff(p,e))return;L.push({k:"p",x:p,e:e})});return L}
+function th330Before(t,e){var l=(DB.logs||[]).find(function(l){return l&&l.table==="workers"&&l.field==="추천인재 종결"&&l.row===e.worker});var b=l&&String(l.before||"").trim();return b&&TAL_OPEN[b]?b:"대기"}
+function th330Undo(t){var e=emp(t.hire_emp),b=th330Before(t,e||{}),nm=typeof talNm==="function"?talNm(t):t.name||"";
+  logChange("talent_picks",t.id,nm,"입사 정리 되돌림 (다른 기관)","연계완료 · "+(((e&&comp(e.company))||{}).name||""),b,"내부");
+  t.status=b;["close_type","close_reason","hire_emp","lcid","ldate","closed_at","dby","dat"].forEach(function(f){if(t[f]!==undefined)t[f]=""});if(e&&t.worker===e.worker)t.worker="";
+  if(LIVE&&READY&&typeof schedulePersist==="function")schedulePersist()}
+function th330Card(){if(S.role!=="admin")return"";var L=th330Bad();
+  return'<div class="card dutycard th330card"><b>입사 정리로 연계완료 · 기관이 다른 인재</b> <span class="small muted">이름만 같은 다른 사람의 입사가 붙었을 수 있어요</span>'+(L.length?' <span class="b sm warn">'+L.length+'명</span>':"")+
+    (L.length?'<table class="t" style="margin-top:6px"><thead><tr><th>이름</th><th>인재 기관</th><th>근로자 기관</th><th>붙은 입사</th><th></th></tr></thead><tbody>'+L.map(function(o){var w=wk(o.e.worker),t1=termsOf(o.e.id)[0]||{};return'<tr><td><b>'+esc(o.k==="t"?(typeof talNm==="function"?talNm(o.x):o.x.name||""):o.x.name||"")+'</b> <span class="small muted">'+(o.k==="t"?"추천인재":"포트폴리오")+'</span></td><td>'+esc(th330Org(o.x.src_org)||"—")+'</td><td>'+esc(th330Org(w&&w.org_id)||"—")+'</td><td class="small">'+esc(((comp(o.e.company)||{}).name||"")+" · "+(t1.start||""))+'</td><td>'+(o.k==="t"?'<button type="button" class="btn xs" data-act="th330-undo" data-t="'+esc(o.x.id)+'">되돌리기</button>':'<span class="small muted">포트폴리오에서 직접 확인</span>')+'</td></tr>'}).join("")+'</tbody></table>':'<p class="hint" style="margin:6px 0 0">없어요</p>')+'</div>'}
+pt277Card=(function(o){return function(){return o.apply(this,arguments)+th330Card()}})(pt277Card);
+regActs({"th330-undo":function(D0){if(S.role!=="admin")return;var t=(DB.talent||[]).find(function(x){return x.id===D0.t});if(!t)return;askConfirm("입사 정리 되돌리기",(typeof talNm==="function"?talNm(t):t.name||"")+"님을 정리 전 상태로 되돌리고, 잘못 붙은 입사 · 근로자 연결을 풀어요. 변경 이력에 남아요.","되돌리기",function(){th330Undo(t);toast("되돌렸어요");render()})}});
 
 /* ============ 렌더 ============ */
 function renderMain(){
