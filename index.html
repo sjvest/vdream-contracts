@@ -2110,6 +2110,7 @@ select.k327.rp{border-color:#DCD7F0;background:#F6F5FB;color:#4b3f99}
 .iv5q{display:block;margin-top:8px;font-size:13px}
 .ml335t{margin:6px 0}.ml335c input{width:100%}.ml335c td{vertical-align:middle}.ml335v{margin:6px 0}
 .ml335p{margin-top:8px;padding:8px;border:1px dashed #ccc;border-radius:8px;background:#fff;overflow:auto}
+.tk336w{flex:none;align-self:flex-start}.tk336w button{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -19363,8 +19364,8 @@ var HELP_URL="guide/index.html";
 function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.querySelector(".helpq"))return;h1.insertAdjacentHTML("beforeend",' <a class="helpq" href="'+HELP_URL+'#'+encodeURIComponent(S.view||"menus")+'" target="_blank" rel="noopener" title="이 메뉴 도움말 (새 탭)" aria-label="도움말">?</a>')}
 regAfter("v207 도움말",helpLink);
 
-/* v335 — 면접 일정 조율 단계 · 채용 메일 양식 · 구분 열 필터 (이전 버전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v335";APP_VER_ON="11/30";APP_NOTE="조율 요청 면접 일정: 카드 위에 단계 안내(② 후보 회신 → ③ 고객사 확인 → ④ 면접 테이블 → ⑤ 확인)와 그 단계 담당 버튼 · 만들 때 [가능하면 바로 면접 테이블 작성] · ④에서 [면접 테이블 복사]로 메일 본문 표 · 관리자 › 설정 › 채용 메일 양식에서 표 위·아래 문구(변수 {담당자} {운영담당자} 등) · 열 고치기 · 채용 요청 표 구분 열 필터도 대체 · 추가 양쪽";
+/* v336 — 채용 요청 묶음 필터 밀림 · 조율 기록 누구 말 버튼 (이전 버전 기록은 src git log · 각 모듈 머리말) */
+APP_VER="v336";APP_VER_ON="11/30";APP_NOTE="채용 요청 목록: 표 머리 필터로 같은 기업 묶음 일부가 빠질 때 칸이 밀리던 것 고침 · 조율 요청 기록: 누구 말 고르기를 버튼으로(고객사가 한 말 · 지원자가 한 말 · ○○파트에게) · 기본은 파트에게 · 입력칸 안내도 맞춰 바뀜 · 기록에 채용 → 운영처럼 표시";
 
 /* ================================================================
    v208
@@ -27322,7 +27323,9 @@ tkCard=layer("tkCard",tkCard,12471,"v334 처우 협의 결과 표",function(p){r
      ② 관리자 › 설정 › 채용 메일 양식 › 면접 테이블: 표 위 · 아래 문구(변수) · 열(머리글 + 값 · 순서) · 미리보기 (app_settings rec_mail)
         · 변수 {담당자} {운영담당자} {기업명} {면접일} {인원} {직무}
         · [면접 테이블 복사] = 머리글 + 후보 수만큼 행 (메일에 붙이면 표 · 안 되는 곳엔 글자 표)
+     (v336 묶음 필터 밀림 · 조율 기록 누구 말 버튼 = 이 파일 끝)
      ③ 채용 요청 표 '구분' 열 필터: 직무 줄 기준 (섞인 요청은 대체 · 추가 양쪽) · 대체 줄 표시 없는 예전 대체 요청은 대체만
+     v336 표 머리 필터로 묶음 일부가 빠지면 묶음 다시 계산 · 조율 기록 누구 말 버튼 (이 파일 끝)
    ========================================================== */
 
 /* ---------- ② 채용 메일 양식 ---------- */
@@ -27428,6 +27431,22 @@ tkNewForm=layer("tkNewForm",tkNewForm,12481,"v335 바로 면접 테이블",funct
 document.addEventListener("change",function(ev){var t=ev.target;if(!t||!t.dataset||!t.dataset.iv5q)return;ev.stopPropagation();if(S.tkNew)S.tkNew.q5=t.checked},true);
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest('[data-act="tk2-create"]');if(!b)return;var F=S.tkNew;if(!F||F.kind!=="면접 일정")return;var q=!!F.q5,n0=(DB.talks||[]).length;
   setTimeout(function(){var x=(DB.talks||[]).length>n0?DB.talks[DB.talks.length-1]:null;if(!x||x.kind!=="면접 일정")return;iv5Set(x,{step:x.turn==="ops"||x.turn==="cw"?3:2,quick:q});tkSave();render()},0)},true);
+/* v336 표 머리 필터로 묶음(같은 기업) 일부가 빠지면 묶음을 다시 계산 (안 하면 칸이 밀림) */
+tFilter=layer("tFilter",tFilter,12491,"v336 채용 요청 묶음 다시",function(p){return function(k,rows,cols,skip){var r=p.apply(this,arguments);
+  if(k==="rreq"&&skip==null&&Array.isArray(r)&&Array.isArray(rows)&&r.length!==rows.length&&S._rrG&&typeof rrGroupOrder==="function"){try{r=rrGroupOrder(r)}catch(e){console.warn("[v336 묶음]",e)}}return r}});
+/* v336 조율 기록: 누구 말 고르기를 버튼으로 (고객사가 한 말 · 지원자가 한 말 · ○○파트에게) · 기본 = 파트에게 · 기록에 '채용 → 운영' */
+function tk336Other(){var p=tk2MyPart();return p==="운영파트"?"채용파트":p==="채용파트"?"운영파트":""}
+tk2DefWho=function(){return"내부"};
+var TK336_PH={"고객사":"고객사가 한 말을 그대로 붙여 넣어요","후보자":"지원자가 한 말을 그대로 붙여 넣어요"};
+tkCard=layer("tkCard",tkCard,12491,"v336 기록 누구 말",function(p){return function(t){var h=p.apply(this,arguments);if(!t||typeof h!=="string")return h;
+  try{var o=tk336Other(),wv=(S.tk2Who||{})[t.id]||tk2DefWho();
+    var i=h.indexOf('<select data-tk2who="'+t.id+'"');if(i>=0){var j=h.indexOf("</select>",i);if(j>0){
+      var B=[["고객사","고객사가 한 말"],["후보자","지원자가 한 말"],["내부",o?o+"에게":"파트끼리"]];
+      h=h.slice(0,i)+'<span class="seg sm tk336w" role="group" aria-label="누구 말">'+B.map(function(b){return'<button type="button" class="'+(wv===b[0]?"on":"")+'" data-act="tk336-who" data-id="'+t.id+'" data-v="'+b[0]+'">'+esc(b[1])+'</button>'}).join("")+'</span>'+h.slice(j+9)}}
+    var ph=wv==="내부"?(o?o+"에 전할 말 (예: 15시는 안 될까요?)":"파트끼리 전할 말"):TK336_PH[wv]||"";
+    h=h.replace('placeholder="받은 말 · 전한 말 · 메모 (Enter 기록 · Shift+Enter 줄바꿈)"','placeholder="'+esc(ph)+' · Enter 기록 · Shift+Enter 줄바꿈"');
+    h=h.replace(/<span class="tk2mw">내부<\/span>(<span class="tk2mt">[\s\S]*?<\/span><span class="tk2mb">)\((운영|채용)\) /g,function(a,mid,pt){return'<span class="tk2mw">'+pt+" → "+(pt==="운영"?"채용":"운영")+'</span>'+mid+"("+pt+") "})}catch(e){console.warn("[v336 기록]",e)}return h}});
+regActs({"tk336-who":function(D0){S.tk2Who=S.tk2Who||{};S.tk2Who[D0.id]=D0.v;render();setTimeout(function(){var i=document.querySelector('[data-tkm="'+D0.id+'"]');if(i)i.focus()},0)}});
 
 /* ============ 렌더 ============ */
 function renderMain(){
