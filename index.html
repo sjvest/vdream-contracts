@@ -22289,12 +22289,13 @@ function u255Emp(w){if(!w)return null;var E=DB.employments.filter(function(e){re
 function u255Nat(x,k){try{return uniNat(x,k)}catch(e){return(x&&x.status)||""}}
 function u255Txt(v){return Array.isArray(v)?v.filter(Boolean).join(" · "):String(v==null?"":v)}
 /* ---------- 요약 · 연계 기록 ---------- */
+function u255OrgNm(t,p){try{var id=(t&&t.src_org)||(p&&p.src_org),o=id&&orgOf(id);return o?(o.name||o.short||""):""}catch(e){return""}}
 function u255Sum(t,p){var w=u255W(t,p),av={d:""};try{av=avOf(p||t)}catch(e){}
   var jobs=u255Txt((p&&p.jobs&&p.jobs.length?p.jobs:null)||(t&&t.jobs)||(t&&t.job)||""),det=(p&&p.job_detail)||(t&&t.job_etc)||"",hrs=u255Txt((p&&p.wish_hours)||(t&&(t.hrs&&t.hrs.length?t.hrs:t.hours))||""),wt=(p&&p.work_type)||"";
   var reg=(p&&p.region)||(t&&t.region)||"",pay=(p&&p.wish_pay)||"",lv=(p&&p.level)||"",ph=(w&&w.phone)||(p&&p.phone)||(t&&t.phone)||"";
   var row=function(k,v,cls){return'<dt>'+k+'</dt><dd class="'+(cls||"")+'">'+(v?v:'<span class="muted">미입력</span>')+'</dd>'};
   return'<div class="ps wide u255sum" data-u255="sum"><h3>한눈에 <span class="grow"></span><button type="button" class="linkbtn small" data-act="u255-tab" data-v="want">고치기 →</button></h3><dl class="u255kv">'+
-    row("희망 직무",esc(jobs)+(det?' <span class="muted">· '+esc(det)+'</span>':"")+(lv?' <span class="b sm">레벨 '+esc(lv)+'</span>':""))+row("근무",esc([wt,hrs].filter(Boolean).join(" · ")))+row("지역",esc(reg))+
+    (u255OrgNm(t,p)?row("소속 기관",'<b>'+esc(u255OrgNm(t,p))+'</b>'):"")+row("희망 직무",esc(jobs)+(det?' <span class="muted">· '+esc(det)+'</span>':"")+(lv?' <span class="b sm">레벨 '+esc(lv)+'</span>':""))+row("근무",esc([wt,hrs].filter(Boolean).join(" · ")))+row("지역",esc(reg))+
     row("입사 가능",av&&av.d?(av.now?"지금 가능":esc(md(av.d))+(av.est?" (예상)":"")):"")+row("희망 급여",esc(pay))+row("연락처",ph?'<button class="tel num" data-act="copy" data-v="'+esc(ph)+'" title="눌러서 복사">'+esc(ph)+'</button>':"")+
     (t&&t.reason?row("추천 사유",esc(t.reason)):"")+'</dl></div>'}
 function u255Log(t,p){var L=[],w=u255W(t,p),add=function(d,txt,src,k){if(d)L.push({d:String(d).slice(0,16),t:txt,s:src,k:k||""})};
@@ -22336,7 +22337,8 @@ regAfter("v255 인재 풀 창",function(){if(S.view!=="talent")return;var as=doc
     var h3=up.querySelector(":scope > h3");if(h3){var sp=h3.querySelector('[data-act="uni-split247"]');h3.innerHTML='🔄 서류 · 파일 <span class="grow"></span>';if(sp)h3.appendChild(sp)}up.dataset.u255="file"}
   else if(up)up.dataset.u255="want";
   /* 머리 */
-  var ph=as.querySelector(":scope > .ph"),tg=ph.querySelector(".tags");var ch=document.createElement("span");ch.className="u255chips";ch.innerHTML=u255Chips(t,p);if(tg)tg.appendChild(ch);else{var h2=ph.querySelector("h2");if(h2)h2.insertAdjacentElement("afterend",ch)}
+  var ph=as.querySelector(":scope > .ph"),tg=ph.querySelector(".tags");var onm=u255OrgNm(t,p),h2o=ph.querySelector("h2");if(onm&&h2o&&!h2o.querySelector(".u255org")){var os=document.createElement("span");os.className="u255org small muted";os.style.cssText="font-weight:600;margin-left:8px";os.textContent="· "+onm;h2o.appendChild(os)}
+  var ch=document.createElement("span");ch.className="u255chips";ch.innerHTML=u255Chips(t,p);if(tg)tg.appendChild(ch);else{var h2=ph.querySelector("h2");if(h2)h2.insertAdjacentElement("afterend",ch)}
   var sy=document.createElement("div");sy.className="u255sync";sy.innerHTML=p?'🔄 <b>발굴페이지와 연결됨</b> · 포트폴리오 칸을 고치면 발굴페이지에도 바로 보여요':'🏢 <b>추천 정보만 있어요</b> · 희망 조건 탭에서 레벨 · 급여 · 파일을 넣으면 포트폴리오가 만들어져 발굴페이지에도 보여요';
   var L=u255Log(t,p),nf=p?(p.files||[]).length:0;
   var tb=document.createElement("div");tb.className="u255tabs";tb.setAttribute("role","tablist");tb.innerHTML=U255_TABS.map(function(x){var n=x[0]==="file"?nf:x[0]==="log"?L.length:0;return'<button type="button" role="tab" data-act="u255-tab" data-v="'+x[0]+'">'+x[1]+(n?' <span class="c">'+n+'</span>':"")+'</button>'}).join("");
