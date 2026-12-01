@@ -2114,6 +2114,10 @@ select.k327.rp{border-color:#DCD7F0;background:#F6F5FB;color:#4b3f99}
 /* v337 발굴 담당 보호 */
 .g337n{margin:8px 0;padding:8px 10px;border:1px solid #F3DDB5;background:#FFF6E8;border-radius:8px;font-size:13px;width:100%}
 .g337off{opacity:.5}
+/* v338 대체 매칭판 */
+.rm338t{margin:6px 0;gap:8px;align-items:center}
+[data-rm338]{cursor:default}
+.rm338o{background:#EEEDFE;color:#3C3489}
 </style>
 </head>
 <body>
@@ -19367,8 +19371,8 @@ var HELP_URL="guide/index.html";
 function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.querySelector(".helpq"))return;h1.insertAdjacentHTML("beforeend",' <a class="helpq" href="'+HELP_URL+'#'+encodeURIComponent(S.view||"menus")+'" target="_blank" rel="noopener" title="이 메뉴 도움말 (새 탭)" aria-label="도움말">?</a>')}
 regAfter("v207 도움말",helpLink);
 
-/* v337 — 발굴페이지 인재영입 담당자 보호 (이전 버전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v337";APP_VER_ON="11/30";APP_NOTE="발굴페이지 인재영입 담당자를 운영페이지가 건드리지 않게: 추천인재 직접 등록에서 소속 기관을 고르면 등록을 막고 발굴페이지로 안내(같은 기관 같은 이름이 있으면 열기 버튼) · 추천인재 · 포트폴리오의 등록자 칸은 운영페이지에서 바뀌지 않음 · 기관 소속 인재 줄은 운영페이지에서 지워지지 않음";
+/* v338 — 대체 매칭판 정리 · 지난 중도퇴사 철회 (이전 버전 기록은 src git log · 각 모듈 머리말) */
+APP_VER="v338";APP_VER_ON="12/1";APP_NOTE="대체 매칭판: 기본은 이력서를 더 보내야 하는 자리만(요청 없음 · 차수 없음 · 마지막 차수 이력서 전달 없음 · 마지막 차수 모두 불합격 · 취소) · [전체 보기] · 사람 카드 더블클릭 = 연락처 · 생년월일 입력 · 출처 배지(기관 · 계약만료자 · 추천인재 · 포트폴리오 · 요청 직접 입력) · 기관 소속 연락처는 발굴파트만 · 중도퇴사: 퇴사일이 지난 건도 관리자는 철회 · 퇴사일 변경(사유 필수)";
 
 /* ================================================================
    v208
@@ -27485,6 +27489,72 @@ function g337Guard(){var back=0;["talent","pf"].forEach(function(k){var d=(typeo
   if(back){toast("기관 소속 인재 "+back+"명은 운영페이지에서 지울 수 없어요 · 발굴파트에 요청해 주세요");if(typeof render==="function")setTimeout(render,0)}return back}
 regAfter("v337 기관 소속 복사본",function(){try{g337Shadow()}catch(e){}});
 persist=layer("persist",persist,12501,"v337 발굴 담당 보호",function(p){return function(){try{g337Guard()}catch(e){console.warn("[v337 저장 보호]",e)}return p.apply(this,arguments)}});
+
+/* ==========================================================
+   v338 대체 매칭판 정리 · 지난 중도퇴사 철회
+     ① 매칭판 기본 = '이력서 더 필요'한 자리만
+        · 채용 요청 없음 / 요청 있고 남은 인원 있음 + (차수 없음 · 마지막 차수에 이력서 전달 없음 · 마지막 차수 후보 모두 불합격 · 취소)
+        · 빠짐: 이력서 전달 후 결과 대기 · 면접 · 처우 진행 중 · 다 채움 → [전체 보기]로 다 볼 수 있음
+     ② 판의 사람 카드 더블클릭 → 인적 사항 창 (연락처 · 생년월일 · 소통 방법 · 보호자)
+        · 저장: 추천인재 · 포트폴리오 · 근로자(만료자) · 요청 직접 입력(그 요청 후보 칸) · 근로자에 연결된 인재는 근로자 연락처도 같이 (DB 보호 규칙: 인재 · 근로자 연락처 같아야 연결)
+     ③ 출처 배지: 기관 · ○○ / 계약만료자 / 계약만료자 · 추천인재 / 추천인재 / 포트폴리오 / 요청 직접 입력 (순위 · 최근 불합격 표시는 그대로)
+        · 기관 소속이면 연락처는 발굴파트(와 관리자)만 입력 · 다른 파트는 읽기 전용 안내
+     ④ 중도퇴사: 퇴사일이 지난 건도 관리자는 [퇴사 의사 철회] · [퇴사일 변경] (전산 누락 정정 · 사유 필수 · 창에 안내)
+   ========================================================== */
+/* ---------- ① 이력서 더 필요 ---------- */
+function rm338Need(s){if(!s)return false;if(s.full)return false;var r=s.rr;if(!r)return true;if(r.status==="완료"||r.status==="취소")return false;
+  var R=(typeof rrRounds==="function"?rrRounds(r.id):[]).slice().sort(function(a,b){return(+a.seq||0)-(+b.seq||0)});
+  var hired=0;R.forEach(function(x){(x.cands||[]).forEach(function(c){if(c&&c.final==="합격"&&!c.cancel)hired++})});var head=typeof rrHead==="function"?rrHead(r):(+r.headcount||0);if(head&&hired>=head)return false;
+  var last=R[R.length-1];if(!last)return true;var C=(last.cands||[]).filter(function(c){return c&&c.name});var sent=C.filter(function(c){return!!c.sent});if(!sent.length)return true;
+  return C.every(function(c){return cdClosed(c)})}
+rm9Vis=(function(o){return function(s,ctx){if(!o.apply(this,arguments))return false;if(S.rm9&&S.rm9.all338)return true;return rm338Need(s)}})(rm9Vis);
+rm9StageBar=(function(o){return function(ctx){var h=o.apply(this,arguments),F=S.rm9||{},n=ctx.slots.filter(function(s){return s.stage!=="제외"&&!rm338Need(s)}).reduce(function(a,s){return a+s.n},0);
+  var t='<div class="obt rm338t"><span class="seg sm"><button class="'+(F.all338?"":"on")+'" data-act="rm338-all" data-v="0">이력서 더 필요</button><button class="'+(F.all338?"on":"")+'" data-act="rm338-all" data-v="1">전체 보기</button></span>'+
+    '<span class="small muted">'+(F.all338?"모든 자리를 보여요":"이력서 전달 후 결과 대기 · 면접 · 처우 진행 중 · 다 채운 자리 "+n+"자리는 숨겼어요 · 마지막 차수가 모두 불합격 · 취소되거나 새 차수가 열리면 다시 나와요")+'</span></div>';
+  return h.replace(/<\/div>$/,"</div>")+t}})(rm9StageBar);
+regActs({"rm338-all":function(D0){S.rm9=S.rm9||{};S.rm9.all338=D0.v==="1";render()}});
+
+/* ---------- ③ 출처 배지 ---------- */
+function rm338Obj(c){var t=c.T||(c.kind==="tl"?(DB.talent||[]).find(function(x){return x.id===c.id}):null),p=c.kind==="pf"?(DB.pf||[]).find(function(x){return x.id===c.id}):null,w=c.wid?wk(c.wid):null;return{t:t,p:p,w:w}}
+function rm338Org(c){var O=rm338Obj(c),id=(O.t&&O.t.src_org)||(O.p&&O.p.src_org)||(O.w&&O.w.org_id)||"";return id?(oOf(id)||null):null}
+rm9SrcB=(function(o){return function(c){if(c.nmOnly)return o.apply(this,arguments);
+  var base=c.src==="만료자"?(c.T?"계약만료자 · 추천인재":"계약만료자"):c.src,rk=c.src==="만료자"?"1순위 ":c.src==="추천인재"?"2순위 ":"3순위 ",og=rm338Org(c);
+  var h=(c.rej30?'<span class="b sm warn">최근 불합격 · 우선</span>':"")+'<span class="b sm" title="어디서 들어온 사람인지">'+rk+esc(base)+(c.src==="만료자"&&c.from?" · ["+esc(rmCoNm(c.from))+"]":"")+'</span>';
+  if(og)h+='<span class="b sm p rm338o" title="기관 소속 · 연락처는 발굴파트가 등록해요">기관 · '+esc(og.short||og.name||"")+'</span>';return h}})(rm9SrcB);
+
+/* ---------- ② 더블클릭 인적 사항 ---------- */
+rm9Card=(function(o){return function(m,ctx){var h=o.apply(this,arguments),c=ctx&&ctx.cbk[m.data.c];if(!c||typeof h!=="string"||!h)return h;return h.replace('<div class="rm9c','<div data-rm338="'+esc(c.key)+'" title="더블클릭: 연락처 · 생년월일 입력" class="rm9c')}})(rm9Card);
+function rm338Can(c){var og=rm338Org(c);if(!og)return true;var me=st(S.me)||{};return me.part==="발굴파트"||S.role==="admin"}
+document.addEventListener("dblclick",function(ev){var el=ev.target.closest&&ev.target.closest("[data-rm338],[data-rm9drag]");if(!el||S.view!=="rmatch")return;if(ev.target.closest("button,input,select,textarea,a"))return;
+  var k=el.dataset.rm338||el.dataset.rm9drag,ctx=S._rm9||rmCtx(),c=ctx.cbk[k];if(!c)return;ev.preventDefault();rm338Open(c)});
+function rm338Cur(c){var O=rm338Obj(c),t=O.t,p=O.p,w=O.w;if(c.kind==="nm"){var x=(DB.rrr||[]).find(function(y){return y.id===c.rid}),cd=x&&(x.cands||[]).find(function(z){return z.name===c.nm&&!z.tal&&!z.pf&&!z.worker})||{};return{phone:cd.phone||"",birth:cd.birth||"",mc:"본인",grel:"",gphone:""}}
+  var a=t||p||{};return{phone:a.phone||(w&&w.phone)||"",birth:a.birth||(w&&w.birth)||"",mc:a.main_contact||"본인",grel:a.guardian_rel||"",gphone:a.gphone||""}}
+function rm338Open(c){var V=rm338Cur(c),og=rm338Org(c),can=rm338Can(c),dis=can?"":" disabled",full=c.kind==="tl"||c.kind==="pf";S.rm338={key:c.key};
+  var fi=function(k,l,v,type,ph){return'<label class="f"><span>'+l+'</span><input data-rm338f="'+k+'"'+(type?' type="'+type+'"':"")+' value="'+esc(v||"")+'"'+(ph?' placeholder="'+esc(ph)+'"':"")+dis+'></label>'};
+  var src=c.nmOnly?"요청 직접 입력 (그 채용 요청 후보 칸에 저장)":c.src==="만료자"?(c.T?"계약만료자 · 추천인재":"계약만료자 (근로자 DB에 저장)"):c.src;
+  $("#modal").innerHTML='<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="인적 사항" style="max-width:520px"><div class="ph"><div><div class="k">인적 사항</div><h2>'+esc(c.nm)+'</h2><div class="small muted">'+esc(src)+(og?' · 기관 · '+esc(og.short||og.name||""):"")+'</div></div><button class="close" data-act="modal-close" aria-label="닫기">×</button></div>'+
+    '<div class="ps">'+(og&&!can?'<div class="g337n"><b>🔒 기관 소속 · 연락처는 발굴파트가 등록해요</b><div class="small">발굴파트에 요청해 주세요 · 보기만 돼요</div></div>':og?'<div class="small muted" style="margin-bottom:6px">기관 소속 인재예요 · 발굴파트 담당으로 입력해요</div>':"")+
+    '<div class="fg">'+fi("phone","본인 연락처",V.phone,"","010-")+fi("birth","생년월일",V.birth,"date")+
+    (full?'<label class="f"><span>소통 방법</span><select data-rm338f="mc"'+dis+'>'+["본인","보호자","기관"].map(function(x){return'<option'+(x===V.mc?" selected":"")+(x==="기관"&&!og?" disabled":"")+'>'+x+'</option>'}).join("")+'</select></label>'+fi("grel","보호자 관계",V.grel,"","예: 모")+fi("gphone","보호자 연락처",V.gphone,"","010-"):"")+'</div></div>'+
+    '<div class="ps foot"><button class="btn" data-act="modal-close">닫기</button>'+(can?'<button class="btn pri" data-act="rm338-save">저장</button>':"")+'</div></div></div>'}
+function rm338Ph(v){return String(v||"").trim()}
+regActs({"rm338-save":function(){var M=S.rm338;if(!M)return;var ctx=S._rm9||rmCtx(),c=ctx.cbk[M.key];if(!c){toast("사람을 찾지 못했어요");return}if(!rm338Can(c)){toast("기관 소속 인재 연락처는 발굴파트가 등록해요");return}
+  var g=function(k){var e=document.querySelector('[data-rm338f="'+k+'"]');return e?String(e.value||"").trim():null},ph=g("phone"),bd=g("birth"),mc=g("mc"),gr=g("grel"),gp=g("gphone");
+  if(ph&&String(ph).replace(/\D/g,"").length<9){toast("연락처를 다시 확인해 주세요");return}
+  var O=rm338Obj(c),t=O.t,p=O.p,w=O.w,ch=[];
+  var setW=function(){if(!w)return;if(ph!=null&&ph!==(w.phone||"")){ch.push(["workers",w.id,w.name,"연락처",w.phone||"",ph]);w.phone=ph}if(bd!=null&&bd!==(w.birth||"")){ch.push(["workers",w.id,w.name,"생년월일",w.birth||"",bd]);w.birth=bd}};
+  var setX=function(x,tb){if(!x)return;var nm=x.name||c.nm;if(w){setW();if(x.phone&&ph!=null)x.phone=ph}else{if(ph!=null&&ph!==(x.phone||"")){ch.push([tb,x.id,nm,"연락처",x.phone||"",ph]);x.phone=ph}if(bd!=null&&bd!==(x.birth||"")){ch.push([tb,x.id,nm,"생년월일",x.birth||"",bd]);x.birth=bd}}
+    if(mc!=null&&mc!==(x.main_contact||"본인")){ch.push([tb,x.id,nm,"소통 방법",x.main_contact||"",mc]);x.main_contact=mc}if(gr!=null&&gr!==(x.guardian_rel||"")){x.guardian_rel=gr}if(gp!=null&&gp!==(x.gphone||"")){ch.push([tb,x.id,nm,"보호자 연락처",x.gphone||"",gp]);x.gphone=gp}};
+  if(c.kind==="nm"){var x=(DB.rrr||[]).find(function(y){return y.id===c.rid}),i=x?(x.cands||[]).findIndex(function(z){return z.name===c.nm&&!z.tal&&!z.pf&&!z.worker}):-1;if(i<0){toast("요청 후보를 찾지 못했어요");return}
+    cdPut(x.id,i,function(cd){if(ph!=null&&ph!==(cd.phone||"")){ch.push(["recruit_requests",x.req,c.nm,"후보 연락처",cd.phone||"",ph]);cd.phone=ph}if(bd!=null)cd.birth=bd},true)}
+  else if(c.kind==="tl")setX(t,"talent_picks");else if(c.kind==="pf")setX(p,"portfolios");else setW();
+  ch.forEach(function(a){try{logChange(a[0],a[1],a[2],a[3],a[4],a[5]+" (대체 매칭판)","내부")}catch(e){}});
+  S._rmCtx=null;if(typeof RM_DIRTY!=="undefined")RM_DIRTY++;S.rm338=null;$("#modal").innerHTML="";toast(ch.length?"저장했어요":"바뀐 게 없어요");if(LIVE&&READY&&typeof schedulePersist==="function")schedulePersist();render()}});
+
+/* ---------- ④ 지난 중도퇴사 철회 (관리자) ---------- */
+leaCanEdit=function(e){return!!(e&&e.end_type==="중도퇴사"&&e.end_date&&(e.end_date>=TODAY||S.role==="admin"))};
+leaModal=(function(o){return function(eid,kind){var r=o.apply(this,arguments),e=emp(eid);try{if(e&&e.end_date&&e.end_date<TODAY){var b=document.querySelector("#modal .pb")||document.querySelector("#modal .ps");if(b)b.insertAdjacentHTML("afterbegin",'<div class="g337n rm338lea"><b>퇴사일('+esc(e.end_date)+')이 지난 건이에요 · 전산 누락 정정</b><div class="small">관리자만 할 수 있어요 · 사유를 꼭 적어 주세요 · 그 사이 대체 요청 · 퇴사 서류 할 일이 움직였는지 확인해 주세요</div></div>')}}catch(x){}return r}})(leaModal);
+leaMOk=(function(o){return function(){var M=S.leaM,e=M&&emp(M.eid);if(e&&e.end_date&&e.end_date<TODAY){if(S.role!=="admin"){toast("퇴사일이 지난 건은 관리자만 고칠 수 있어요");return}var why=(($("#lm-why")||{}).value||"").trim();if(!why){toast("사유를 입력해 주세요 (지난 건 정정)");return}}return o.apply(this,arguments)}})(leaMOk);
 
 /* ============ 렌더 ============ */
 function renderMain(){
