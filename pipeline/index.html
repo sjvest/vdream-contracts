@@ -889,6 +889,7 @@ input[type=datetime-local]{-webkit-font-smoothing:antialiased;font-family:'Prete
   <div class="nav-section">관리</div>
   <button class="nav-item" id="nav-goods" onclick="nav('goods')">물품 관리</button>
   <button class="nav-item" id="nav-data" onclick="nav('data')">데이터 관리</button>
+  <button class="nav-item" id="nav-updates" onclick="nav('updates')">업데이트 소식<span class="new-badge" id="badge-updates" style="display:none;">0</span></button>
   </div>
   <div class="sidebar-bottom">
     <div onclick="openProfileModal()" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:pointer;padding:6px 8px;border-radius:8px;transition:background .15s;" onmouseover="this.style.background='rgba(255,255,255,.06)'" onmouseout="this.style.background='none'">
@@ -1945,6 +1946,13 @@ input[type=datetime-local]{-webkit-font-smoothing:antialiased;font-family:'Prete
 </div>
 
 <!-- 물품 관리 (굿즈·기념품 재고 대장) -->
+<!-- 업데이트 소식 -->
+<div id="p-updates" class="page">
+  <div class="page-header">
+    <div class="page-header-left"><div class="page-title">업데이트 소식</div><div class="page-sub">툴이 바뀐 내용을 날짜별로 모아 둔 곳이에요 · 새로 바뀐 게 있으면 왼쪽 메뉴에 숫자가 떠요</div></div>
+  </div>
+  <div id="updates-list"></div>
+</div>
 <div id="p-goods" class="page">
   <div class="page-header">
     <div class="page-header-left">
@@ -3165,6 +3173,32 @@ function toggleMobileNav(){
   sb.classList.toggle('open');
   document.getElementById('m-menu-btn').textContent=sb.classList.contains('open')?'닫기':'메뉴';
 }
+// ===== 업데이트 소식 (2026-12-01) =====
+// 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
+const VW_UPDATES=[
+ {id:'2026-12-01-1',date:'2026-12-01',tag:'새 기능',title:'업데이트 소식 메뉴가 생겼어요',body:['툴이 바뀐 내용을 날짜별로 여기에 모아 둬요','새로 바뀐 게 있으면 왼쪽 "업데이트 소식" 옆에 숫자가 떠요. 페이지를 열면 사라져요']},
+ {id:'2026-11-30-6',date:'2026-11-30',tag:'새 기능',title:'운영페이지 입사 확인 알림',body:['기관 소속 인재가 운영페이지에서 입사로 연결되면 인재 영입 화면 맨 위에 알림이 떠요','[확인 · 반영]을 눌러야 상태 · 기업명 · 입사일이 반영돼요. 다른 사람이면 [다른 사람이에요]를 눌러 연결을 풀 수 있어요','이름만 같은 사람은 자동으로 이어 붙이지 않아요 (연락처까지 같아야 해요)']},
+ {id:'2026-11-30-5',date:'2026-11-30',tag:'새 기능',title:'"같은 사람 기록 n건" 표시',body:['이름과 연락처가 모두 같은 기록이 목록에 여러 줄이면 이름 옆에 표시해요','합치거나 지우지 않고 표시만 해요. 정리가 필요하면 담당자에게 알려 주세요']},
+ {id:'2026-11-30-4',date:'2026-11-30',tag:'주의',title:'새 인재 · 포트폴리오 등록: 연락처나 생년월일 필수',body:['본인 연락처나 생년월일 중 하나는 꼭 넣어야 저장돼요 (같은 사람을 구분하는 데 써요)','같은 기관에 연락처가 같은 사람이 이미 있으면 새로 만들어지지 않아요']},
+ {id:'2026-11-30-3',date:'2026-11-30',tag:'주의',title:'인재 영입은 직접 입력한 값만 보여요',body:['상태 · 기업명 · 계약종료일은 담당자가 지원이력에서 직접 입력한 값만 나와요','운영페이지의 입사 · 계약 기록에서 자동으로 가져오지 않아요 (연결된 분 중 입력이 비어 있으면 빈 칸으로 보일 수 있어요)']},
+ {id:'2026-11-30-2',date:'2026-11-30',tag:'개선',title:'인재 상세: 단계 입력이 하나로 합쳐졌어요',body:['지원이력 탭 아래 "단계 변경 · 날짜 수정" 한 곳에서 단계를 고르고 저장해요','단계: 인재등록 · 채용지원 · 합격 · 서류불합격 · 면접불합격 · 입사 · 계약종료 (채용지원은 기업명 필수)','같은 단계를 다시 골라 날짜를 고칠 수 있어요. 추천 공고는 접힌 채 맨 아래로 내려갔어요']},
+ {id:'2026-11-30-1',date:'2026-11-30',tag:'개선',title:'인재 영입 목록: 테스트 인재가 맨 위로',body:['테스트 인재는 항상 목록 맨 위에 나와요']},
+ {id:'2026-11-27-2',date:'2026-11-27',tag:'수정',title:'동명이인이 기관 소속 인재에게 붙지 않도록 막았어요',body:['번호가 다르면 재직자 정보와 연결되지 않아요','잘못 붙어 있던 인재들은 모두 연결을 풀고 기관 소속 상태로 돌렸어요']},
+ {id:'2026-11-27-1',date:'2026-11-27',tag:'개선',title:'지원 · 합격 · 불합격 이력에 기업명이 보여요',body:['진행 이력에 "기업명 지원 / 합격 / 불합격"으로 표시돼요','지원 기록이 없는 인재도 인재 영입에서 상태를 바로 바꿀 수 있어요']},
+ {id:'2026-11-26-1',date:'2026-11-26',tag:'개선',title:'컨택 히스토리 정리',body:['메뉴 이름이 "컨택 히스토리"로 바뀌었고 "신규 기관 컨택"과 "기존 고객 상담"으로 나눠 볼 수 있어요','기관 연락처의 변경 · 삭제는 "이전 담당자"로 표시되고, 퇴사한 담당자는 기관 정보 "담당자"에서 빠져요']}
+];
+function updSeen(){try{return localStorage.getItem('vd_upd_seen')||'2026-11-29'}catch(e){return'2026-11-29'}} /* 처음 쓰는 기기는 11/30부터 새 소식으로 표시 */
+function updBadge(){const b=document.getElementById('badge-updates');if(!b)return;const seen=updSeen();const n=VW_UPDATES.filter(u=>u.id>seen).length;
+  b.textContent=n>99?'99+':n;b.style.display=n>0?'inline-block':'none'}
+function renderUpdates(){const el=document.getElementById('updates-list');if(!el)return;const seen=updSeen();
+  const tagColor={'새 기능':['#dcfce7','#166534'],'개선':['#dbeafe','#1e40af'],'수정':['#fef3c7','#92400e'],'주의':['#fee2e2','#b91c1c']};
+  const dates=[...new Set(VW_UPDATES.map(u=>u.date))];
+  el.innerHTML=dates.map(d=>`<div style="margin-bottom:22px;"><div style="font-size:13px;font-weight:800;color:var(--text2);margin-bottom:8px;">${d.replace(/-/g,'.')}</div>`+
+    VW_UPDATES.filter(u=>u.date===d).map(u=>{const c=tagColor[u.tag]||['#f1f5f9','#475569'];const isNew=seen&&u.id>seen;
+      return`<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;background:${c[0]};color:${c[1]};">${u.tag}</span><span style="font-size:14px;font-weight:800;">${u.title}</span>${isNew?'<span style="font-size:10px;font-weight:800;color:#dc2626;">NEW</span>':''}</div><ul style="margin:8px 0 0 18px;padding:0;font-size:13px;color:var(--text2);line-height:1.7;">${u.body.map(t=>`<li>${t}</li>`).join('')}</ul></div>`}).join('')+`</div>`).join('');
+  try{localStorage.setItem('vd_upd_seen',VW_UPDATES[0].id)}catch(e){}
+  updBadge()}
+setTimeout(()=>{try{updBadge()}catch(e){}},1500);
 async function nav(page, pushState=true){
   const sb=document.querySelector('.sidebar');
   if(sb.classList.contains('open')){sb.classList.remove('open');document.getElementById('m-menu-btn').textContent='메뉴';}
@@ -3176,12 +3210,14 @@ async function nav(page, pushState=true){
   document.querySelectorAll('.ng').forEach(g=>g.classList.toggle('on',!!g.querySelector('.nav-item.active')));
   if(page==='data')document.getElementById('nav-data')?.classList.add('active');
   if(page==='goods')document.getElementById('nav-goods')?.classList.add('active');
-  const r={goods:renderGoods,data:renderDataPage,dashboard:renderDashboard,pipeline:renderPipeline,orgs:renderOrgs,actions:renderActions,talent:renderTalent,team:renderTeam,events:renderEvents,jobs:renderJobs,cold:renderCold,analytics:renderAnalytics,'add-org':renderAddOrg,'team-tasks':renderTeamTasks};
+  if(page==='updates')document.getElementById('nav-updates')?.classList.add('active');
+  const r={goods:renderGoods,data:renderDataPage,dashboard:renderDashboard,pipeline:renderPipeline,orgs:renderOrgs,actions:renderActions,talent:renderTalent,team:renderTeam,events:renderEvents,jobs:renderJobs,cold:renderCold,analytics:renderAnalytics,'add-org':renderAddOrg,'team-tasks':renderTeamTasks,updates:renderUpdates};
   // 인재영입/Analytics/기관목록은 talents/applications가 필요 (기관목록은 Health Score 배지 정확도 때문)
   // 지연로딩이라 이미 로드됐으면 재조회 안 함
   if(page==='talent'||page==='analytics'||page==='orgs')await ensureTalentDataLoaded();
   if(r[page])await r[page]();
   markPageSeen(page);
+  try{updBadge()}catch(e){}
   // 브라우저 히스토리에 추가 (뒤로가기 지원)
   if(pushState){
     history.pushState({page}, '', '#'+page);
