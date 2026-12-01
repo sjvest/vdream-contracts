@@ -2118,6 +2118,16 @@ select.k327.rp{border-color:#DCD7F0;background:#F6F5FB;color:#4b3f99}
 .rm338t{margin:6px 0;gap:8px;align-items:center}
 [data-rm338]{cursor:default}
 .rm338o{background:#EEEDFE;color:#3C3489}
+/* v339 입구서 변수 · 특이 근로자 고정 */
+.in339l{display:flex;flex-wrap:wrap;gap:4px 12px;margin:4px 0}.in339l code{font-size:12px}
+.rm339s{position:sticky;top:0;z-index:6;box-shadow:0 4px 10px rgba(0,0,0,.06)}
+.rm339c{padding-top:6px;padding-bottom:6px}
+.rm339c .rm9pos{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:6px;grid-template-columns:none}
+.rm339c .rm9c{flex:0 0 auto;width:auto!important;min-height:0;padding:4px 8px}
+.rm339c .vipm,.rm339c .cdtel,.rm339c .rm9a{display:none}
+.rm339c .vipe~.vipe{display:none}
+.rm339c .vipe{min-height:0;min-width:140px;padding:6px 10px}
+.rm339t{margin-left:6px}
 </style>
 </head>
 <body>
@@ -19371,8 +19381,8 @@ var HELP_URL="guide/index.html";
 function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.querySelector(".helpq"))return;h1.insertAdjacentHTML("beforeend",' <a class="helpq" href="'+HELP_URL+'#'+encodeURIComponent(S.view||"menus")+'" target="_blank" rel="noopener" title="이 메뉴 도움말 (새 탭)" aria-label="도움말">?</a>')}
 regAfter("v207 도움말",helpLink);
 
-/* v338 — 대체 매칭판 정리 · 지난 중도퇴사 철회 (이전 버전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v338";APP_VER_ON="12/1";APP_NOTE="대체 매칭판: 기본은 이력서를 더 보내야 하는 자리만(요청 없음 · 차수 없음 · 마지막 차수 이력서 전달 없음 · 마지막 차수 모두 불합격 · 취소) · [전체 보기] · 사람 카드 더블클릭 = 연락처 · 생년월일 입력 · 출처 배지(기관 · 계약만료자 · 추천인재 · 포트폴리오 · 요청 직접 입력) · 기관 소속 연락처는 발굴파트만 · 중도퇴사: 퇴사일이 지난 건도 관리자는 철회 · 퇴사일 변경(사유 필수)";
+/* v339 — 입구서 첨부 변수 안내 · 특이 근로자 칸 고정 (Apps Script Code_v248 와 함께) (이전 버전 기록은 src git log · 각 모듈 머리말) */
+APP_VER="v339";APP_VER_ON="12/1";APP_NOTE="입구서: 서류그룹에 원본(워드 · 구글 문서)도 변수가 채워진다는 안내와 쓸 수 있는 변수(대소문자 상관없음 · 한글 이름) · 발송 로그에서 안 바뀐 변수가 있으면 성공 · 확인(노랑) · 대체 매칭판 특이 근로자 칸이 스크롤해도 위에 붙음(기본 한 줄 · 펼치기) · Apps Script Code_v248 함께 배포";
 
 /* ================================================================
    v208
@@ -27514,13 +27524,13 @@ rm9StageBar=(function(o){return function(ctx){var h=o.apply(this,arguments),F=S.
   return h.replace(/<\/div>$/,"</div>")+t}})(rm9StageBar);
 regActs({"rm338-all":function(D0){S.rm9=S.rm9||{};S.rm9.all338=D0.v==="1";render()}});
 
-/* ---------- ③ 출처 배지 ---------- */
+/* ---------- ③ 출처 배지 (기관 배지는 rm9Tags 가 이미 보여 주면 안 붙임 · v339) ---------- */
 function rm338Obj(c){var t=c.T||(c.kind==="tl"?(DB.talent||[]).find(function(x){return x.id===c.id}):null),p=c.kind==="pf"?(DB.pf||[]).find(function(x){return x.id===c.id}):null,w=c.wid?wk(c.wid):null;return{t:t,p:p,w:w}}
 function rm338Org(c){var O=rm338Obj(c),id=(O.t&&O.t.src_org)||(O.p&&O.p.src_org)||(O.w&&O.w.org_id)||"";return id?(oOf(id)||null):null}
 rm9SrcB=(function(o){return function(c){if(c.nmOnly)return o.apply(this,arguments);
   var base=c.src==="만료자"?(c.T?"계약만료자 · 추천인재":"계약만료자"):c.src,rk=c.src==="만료자"?"1순위 ":c.src==="추천인재"?"2순위 ":"3순위 ",og=rm338Org(c);
   var h=(c.rej30?'<span class="b sm warn">최근 불합격 · 우선</span>':"")+'<span class="b sm" title="어디서 들어온 사람인지">'+rk+esc(base)+(c.src==="만료자"&&c.from?" · ["+esc(rmCoNm(c.from))+"]":"")+'</span>';
-  if(og)h+='<span class="b sm p rm338o" title="기관 소속 · 연락처는 발굴파트가 등록해요">기관 · '+esc(og.short||og.name||"")+'</span>';return h}})(rm9SrcB);
+  if(og&&!c.org)h+='<span class="b sm p rm338o" title="기관 소속 · 연락처는 발굴파트가 등록해요">기관 · '+esc(og.short||og.name||"")+'</span>';return h}})(rm9SrcB);
 
 /* ---------- ② 더블클릭 인적 사항 ---------- */
 rm9Card=(function(o){return function(m,ctx){var h=o.apply(this,arguments),c=ctx&&ctx.cbk[m.data.c];if(!c||typeof h!=="string"||!h)return h;return h.replace('<div class="rm9c','<div data-rm338="'+esc(c.key)+'" title="더블클릭: 연락처 · 생년월일 입력" class="rm9c')}})(rm9Card);
@@ -27555,6 +27565,28 @@ regActs({"rm338-save":function(){var M=S.rm338;if(!M)return;var ctx=S._rm9||rmCt
 leaCanEdit=function(e){return!!(e&&e.end_type==="중도퇴사"&&e.end_date&&(e.end_date>=TODAY||S.role==="admin"))};
 leaModal=(function(o){return function(eid,kind){var r=o.apply(this,arguments),e=emp(eid);try{if(e&&e.end_date&&e.end_date<TODAY){var b=document.querySelector("#modal .pb")||document.querySelector("#modal .ps");if(b)b.insertAdjacentHTML("afterbegin",'<div class="g337n rm338lea"><b>퇴사일('+esc(e.end_date)+')이 지난 건이에요 · 전산 누락 정정</b><div class="small">관리자만 할 수 있어요 · 사유를 꼭 적어 주세요 · 그 사이 대체 요청 · 퇴사 서류 할 일이 움직였는지 확인해 주세요</div></div>')}}catch(x){}return r}})(leaModal);
 leaMOk=(function(o){return function(){var M=S.leaM,e=M&&emp(M.eid);if(e&&e.end_date&&e.end_date<TODAY){if(S.role!=="admin"){toast("퇴사일이 지난 건은 관리자만 고칠 수 있어요");return}var why=(($("#lm-why")||{}).value||"").trim();if(!why){toast("사유를 입력해 주세요 (지난 건 정정)");return}}return o.apply(this,arguments)}})(leaMOk);
+
+/* ==========================================================
+   v339 입구서 첨부 변수 · 특이 근로자 칸 고정  (Apps Script Code_v248 와 함께)
+     ① 서류그룹 안내: 원본(워드 · 구글 문서)도 변수를 바꿔 워드로 · 쓸 수 있는 변수 (대소문자 상관없음 · 한글 이름도)
+     ② 발송 로그: 성공했지만 안 바뀐 변수가 있으면 상태를 '성공 · 확인'(노랑)으로
+     ③ 대체 매칭판 '특이 근로자' 칸: 스크롤해도 위에 붙음 · 기본 한 줄(이름 · 출처만 · 가로로 넘김) · [펼치기]로 메모까지
+   ========================================================== */
+var IN339_VARS=[["{{NAME}}","이름 · {{이름}}"],["{{COMPANY}}","기업명 · {{기업명}}"],["{{CEO}}","대표 · {{대표}}"],["{{MANAGER}}","담당자 · {{담당자}}"],["{{WORK_TIME}}","근무시간 · {{근무시간}}"],
+  ["{{START_DATE}}","입사일 2026.12.08 · {{입사일}}"],["{{START_DATE_FULL}}","입사일(요일)"],["{{CONTRACT_START}}","계약 시작 · {{계약시작}}"],["{{CONTRACT_END}}","계약 종료 · {{계약종료}}"],["{{Duedate}}","제출기한(내일) · {{제출기한}}"]];
+regAfter("v339 서류그룹 안내",function(){
+  [].forEach.call(document.querySelectorAll("p.hint"),function(p){if(p.dataset.in339)return;var t=p.textContent;if(t.indexOf("원본은 그대로 붙습니다")<0)return;p.dataset.in339="1";
+    p.innerHTML="메일에는 파일이 있고 타입이 ‘미첨부’가 아닌 서류만 첨부됩니다. <b>PDF</b>는 변수를 채워 PDF로, <b>원본</b>은 워드 · 구글 문서면 변수를 채워 워드(.docx)로 (한글 · 이미지 · PDF 파일은 그대로), <b>엑셀</b>은 엑셀로 붙습니다."});
+  var tb=document.querySelector("aside.pnl-w .etbl");if(!tb||document.querySelector(".in339v"))return;var h2=document.querySelector("aside.pnl-w h2");if(!h2||h2.textContent.indexOf("서류 상세")<0)return;
+  tb.insertAdjacentHTML("afterend",'<div class="hint in339v" style="margin-top:8px"><b>문서 안에 쓸 수 있는 변수</b> · 대소문자 상관없음 ({{name}} = {{NAME}}) · 한글 이름도 돼요<div class="in339l">'+IN339_VARS.map(function(v){return'<span><code>'+esc(v[0])+'</code> '+esc(v[1])+'</span>'}).join("")+'</div><div class="small muted">안 바뀐 변수가 남으면 발송 로그에 ‘⚠ 바뀌지 않은 변수’로 남아요</div></div>')});
+regAfter("v339 발송 로그 경고",function(){if(!document.querySelector('[data-spec="13"]'))return;
+  [].forEach.call(document.querySelectorAll('[data-spec="13"] tbody tr'),function(tr){var b=tr.querySelector("span.b.ok"),td=tr.lastElementChild;if(!b||!td||b.dataset.in339)return;if(/바뀌지 않은 변수/.test(td.textContent)){b.dataset.in339="1";b.className="b warn";b.textContent="성공 · 확인";td.style.color="#8a5a00"}})});
+
+/* ③ 특이 근로자 칸 고정 */
+rm9Vip=(function(o){return function(ctx){var h=o.apply(this,arguments);if(typeof h!=="string")return h;var open=!!(S.rm9&&S.rm9.vipOpen);
+  h=h.replace('<div class="rm9co card rm9vip"','<div class="rm9co card rm9vip rm339s'+(open?"":" rm339c")+'"');
+  h=h.replace('<span class="small muted">','<button type="button" class="btn xs rm339t" data-act="rm339-vip">'+(open?"한 줄로":"펼치기")+'</button> <span class="small muted">');return h}})(rm9Vip);
+regActs({"rm339-vip":function(){S.rm9=S.rm9||{};S.rm9.vipOpen=!S.rm9.vipOpen;render()}});
 
 /* ============ 렌더 ============ */
 function renderMain(){
