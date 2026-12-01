@@ -225,8 +225,9 @@ function tlAlias(){var A=raw.talent_picks||[],B=raw.portfolios||[];if(_TA.a===A&
   var nk=function(x){var ph=String(x.phone||"").replace(/\D/g,""),nm=String(x.name||"").replace(/\s/g,"");return x.src_org_id&&nm&&ph.length>=9?x.src_org_id+"|"+nm+"|"+ph:null};
   var pf={};B.forEach(function(x){var k=nk(x);if(k&&!pf[k])pf[k]=x.id});var m={};
   A.forEach(function(t){if(t.worker_id)return;var k=nk(t);if(k&&pf[k])m[t.id]=pf[k]});
-  _TA={a:A,b:B,n:A.length+"|"+B.length,m:m};return m}
-function talOld(k,t){/* 2026-11-30: 인재영입의 상태·기업명·계약종료일은 담당자가 직접 입력한 값만 쓴다 (재직 기록에서 자동으로 가져오지 않음) */var p=plOf(t),w0=t.worker_id?rFind("workers",t.worker_id):null,w=(k==="pf"||t.name)?null:w0,e=null,st0=t.status||"";
+  var r={};Object.keys(m).forEach(function(k){r[m[k]]=k});_TA={a:A,b:B,n:A.length+"|"+B.length,m:m,r:r};return m}
+function pfCompTl(id){tlAlias();var k=_TA.r&&_TA.r[id];return k?(raw.talent_picks||[]).find(function(x){return x.id===k}):null}
+function talOld(k,t){/* 2026-11-30: 인재영입의 상태·기업명·계약종료일은 담당자가 직접 입력한 값만 쓴다 (재직 기록에서 자동으로 가져오지 않음) */var p=plOf(t);if(k==="pf"){var _c=pfCompTl(t.id);if(_c){var _cp=plOf(_c),_o=Object.assign({},_cp,p);if(!p.status&&_cp.status)_o.status=_cp.status;if((_cp.status_history||[]).length>(p.status_history||[]).length)_o.status_history=_cp.status_history;p=_o}}var w0=t.worker_id?rFind("workers",t.worker_id):null,w=(k==="pf"||t.name)?null:w0,e=null,st0=t.status||"";
   var vst=k==="pf"?{"대기":"인재등록","제안중":"채용지원","면접":"서류합격","취업완료":"최종합격","기타":"지원취소"}[st0]:{"대기":"인재등록","연계중":"채용지원","연계완료":"최종합격","종료":"지원취소","보류":"지원취소"}[st0];
   var stt=p.status||(t.close_type==="자동"?"":vst)||"인재등록"; /* 운영페이지가 입사를 보고 자동으로 닫은 건은 상태로 쓰지 않는다 */
   var jobs=k==="pf"?(t.jobs||[]):(t.wish_jobs||(t.wish_job?[t.wish_job]:[]));
@@ -3182,6 +3183,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-01-6',date:'2026-12-01',tag:'수정',title:'포트폴리오 등록: 추천 기록만 있는 사람도 등록돼요',body:['추천 기록만 있고 포트폴리오가 없는 사람은 [포트폴리오 등록]으로 바로 등록할 수 있어요','이미 포트폴리오가 있는 사람만 "새로 만들지 않았어요" 안내가 떠요','등록하면 기존 추천 기록의 상태 · 지원 기록이 한 줄로 이어져 보여요']},
  {id:'2026-12-01-5',date:'2026-12-01',tag:'주의',title:'포트폴리오 등록은 인재 영입에서만',body:['포트폴리오는 이 페이지 "인재 영입"의 [포트폴리오 등록]에서만 올려요','운영페이지에서는 포트폴리오를 올릴 수 없고, 올리려고 하면 같은 안내가 떠요']},
  {id:'2026-12-01-4',date:'2026-12-01',tag:'수정',title:'운영페이지에서 올린 포트폴리오: 같은 사람이 두 번 안 보여요',body:['운영페이지에서 기관 소속 인재의 포트폴리오를 다시 올릴 수 있어요','추천 기록과 포트폴리오가 같은 사람(같은 기관 · 이름 · 연락처)이면 인재 영입 목록에 한 줄로만 나와요','지원 기록은 그대로 따라와요. 실제 기록은 지우지 않았어요']},
  {id:'2026-12-01-3',date:'2026-12-01',tag:'수정',title:'기관 등록: 이름이 비슷하면 "안 돼요" 대신 "한 번 더 확인"',body:['이름이 완전히 같을 때만 등록이 막혀요','한두 글자만 다르면 비슷한 기관이 있다고 알려주고, 확인 후 계속 등록할 수 있어요']},
@@ -12007,8 +12009,8 @@ function pfSave(d,p){var F=pfRead(d);if(!F.name){T("이름을 넣어 주세요")
   /* 2026-11-30: 새로 등록할 때는 본인 연락처나 생년월일 중 하나는 꼭 받는다 (같은 사람 구분용). 연락처·생일이 같은 사람이 이미 있으면 새로 만들지 않는다 */
   if(!p){var _dg=function(x){return String(x||"").replace(/\D/g,"")},_ph=_dg(F.phone);
     if(_ph.length<9&&!F.birth_date){T("본인 연락처나 생년월일 중 하나는 꼭 넣어 주세요 (같은 사람을 구분하는 데 써요)");return}
-    var _same=raw("talent_picks").concat(raw("portfolios")).filter(function(x){var xo=x.src_org_id;if(F.src_org&&xo&&xo!==F.src_org)return false;var xn=String(x.name||"").replace(/\s/g,""),fn=String(F.name||"").replace(/\s/g,"");var xp=_dg(x.phone);if(_ph.length>=9&&xp===_ph&&(!xn||xn===fn))return true;return!!(F.birth_date&&x.birth_date&&String(x.birth_date).slice(0,10)===F.birth_date&&xn===fn)});
-    if(_same.length){T("이미 같은 사람이 등록돼 있어요 ("+(_same[0].name||F.name)+") · 새로 만들지 않았어요. 파일은 인재영입에서 그 분 상세에 올려 주세요");return}}
+    var _same=raw("portfolios").filter(function(x){var xo=x.src_org_id;if(F.src_org&&xo&&xo!==F.src_org)return false;var xn=String(x.name||"").replace(/\s/g,""),fn=String(F.name||"").replace(/\s/g,"");var xp=_dg(x.phone);if(_ph.length>=9&&xp===_ph&&(!xn||xn===fn))return true;return!!(F.birth_date&&x.birth_date&&String(x.birth_date).slice(0,10)===F.birth_date&&xn===fn)});
+    if(_same.length){T("이미 포트폴리오가 있는 사람이에요 ("+(_same[0].name||F.name)+") · 새로 만들지 않았어요. 파일은 인재영입에서 그 분 상세에 올려 주세요");return}}
   if(!p&&!PFM.dupOk){var D=pfDup(F.name,F.birth_date,null);if(D.length){PFM.dupOk=true;document.getElementById("vw-pfdup").innerHTML='<div class="vwsec" style="border-color:#f5d08a;background:#fff7e6;margin-top:8px"><b>⚠ 이미 있는 사람일 수 있어요</b><div class="vwmuted">'+D.map(E).join("<br>")+'</div><div class="vwmuted" style="margin-top:4px">다른 사람이면 [등록]을 한 번 더 눌러 주세요</div></div>';return}}
   var row={name:F.name,phone:F.phone||null,birth_date:F.birth_date||null,gender:F.gender||null,dis_type:F.dis_type||"",dis_level:F.dis_level||"",jobs:F.jobs?F.jobs.split(/[,·\/]/).map(function(x){return x.trim()}).filter(Boolean):[],wish_hours:F.wish_hours||"",wish_pay:F.wish_pay||"",note:F.note||"",src_org_id:F.src_org,main_contact:F.main_contact||"본인",guardian_rel:F.guardian_rel||null,guardian_phone:F.guardian_phone||null,mc_contact_id:F.mc_contact_id||null};
   var ct=F.mc_contact_id&&o&&(o.contacts||[]).find(function(c){return c.id===F.mc_contact_id});row.mc_name=ct?ct.name:null;
