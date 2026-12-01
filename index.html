@@ -21730,6 +21730,8 @@ function uniDom247(h){var d=document.createElement("div");d.innerHTML=h;return d
 function uniPost247(as,r){if(!as)return;var b=as.querySelector(".ph .tags .b");if(b&&r){b.className="b "+(UNI_GC247[r.stg]||"");b.textContent=r.stg;b.title="인재 풀 상태 (목록과 같아요)"}
   [].forEach.call(as.querySelectorAll(".stseg button"),function(x){if(x.textContent.trim()==="제안중"||x.textContent.trim()==="연계중")x.textContent="이력서 전달"})}
 function pfLink247(t,o){o=o||{};var me=(st(S.me)||{}).name||"",w=t.worker&&wk(t.worker),id=nid();
+  /* 같은 기관 · 이름 · 연락처의 포트폴리오가 이미 있으면 새로 만들지 않고 그걸 쓴다 */
+  try{var d1=String(t.phone||(w&&w.phone)||"").replace(/\D/g,""),n1=String(t.name||(w&&w.name)||"").replace(/\s/g,"");if(d1.length>=9&&n1){var ex=(DB.pf||[]).find(function(q){return q&&String(q.name||"").replace(/\s/g,"")===n1&&String(q.phone||"").replace(/\D/g,"")===d1&&(q.src_org||"")===(t.src_org||"")});if(ex)return ex}}catch(e){}
   var p={id:id,created:stamp(),by:me,worker:t.worker||"",name:t.name||(w&&w.name)||"",phone:t.phone||(w&&w.phone)||"",birth:(w&&w.birth)||t.birth||"",gender:"",dis_type:(w&&w.dis_type)||"",dis_level:(w&&w.dis_level)||"",jobs:(t.jobs||[]).slice(),job_detail:t.job_detail||"",wish_hours:t.hours_etc||(t.hrs||[]).map(function(h){return"일 "+h}).join(" / "),wish_pay:"",level:"",files:[],
     note:o.note||"인재 풀에서 같이 만듦",proposed:"",status:"대기",source:t.src_org&&typeof oOf==="function"?(oOf(t.src_org)||{}).short||t.source||"":t.source||"",source_mgr:t.mc_name||"",consent:!!o.consent,consent_on:o.consent?TODAY:"",keep_until:o.consent?addD(TODAY,365):"",src_org:t.src_org||"",main_contact:t.main_contact||"본인",guardian_rel:t.guardian_rel||"",gphone:t.gphone||"",mc_name:t.mc_name||""};
   DB.pf.push(p);logChange("portfolios",p.id,p.name,"등록","","인재 풀에서 같이 만듦 (추천 정보는 그대로)","내부");return p}
@@ -27599,7 +27601,7 @@ regActs({"rm339-vip":function(){S.rm9=S.rm9||{};S.rm9.vipOpen=!S.rm9.vipOpen;ren
      ③ 저장 안전장치: 운영페이지가 이번에 만든 기관 소속 포트폴리오(메모 '인재 풀에서 같이 만듦' · '인재 풀에서 서류 등록')는 저장 전에 뺌
    ========================================================== */
 var PF340_NOTES=["인재 풀에서 같이 만듦","인재 풀에서 서류 등록"];
-function pf340Org(t){return!!(t&&t.src_org)}
+function pf340Org(t){return false} /* 2026-12-01: 기관 소속 인재도 운영페이지에서 포트폴리오를 다시 등록할 수 있게 함 (같은 사람은 한 번만 보이게 발굴페이지에서 합쳐 보여줌) */
 function pf340Pair(t){var P=S.uniPair||{};return!!(t&&P.t===t.id&&P.p&&pfOf(P.p))}
 var PF340_MSG="기관 소속 인재의 포트폴리오(레벨 · 급여 · 성별 · 파일)는 발굴파트가 발굴페이지에서 입력해요";
 regAfter("v340 기관 포트폴리오 안내",function(){[].forEach.call(document.querySelectorAll(".uni247pf"),function(b){if(b.dataset.pf340)return;var i=b.querySelector("[data-u247]");if(!i)return;var t=(DB.talent||[]).find(function(x){return x.id===i.dataset.t});if(!pf340Org(t))return;
@@ -27608,7 +27610,7 @@ window.addEventListener("change",function(ev){var x=ev.target;if(!x||!x.dataset|
   ev.stopImmediatePropagation();try{x.value=""}catch(e){}toast(PF340_MSG)},true);
 tl2pf=layer("tl2pf",tl2pf,12631,"v340 기관 소속 서류",function(p){return function(tid,names){var t=(DB.talent||[]).find(function(x){return x.id===tid});
   if(S.view==="talent"&&pf340Org(t)&&!pf340Pair(t)){S.tlFiles=[];toast(PF340_MSG+" · 서류는 발굴파트에 전달해 주세요");render();return}return p.apply(this,arguments)}});
-function pf340Guard(){var n0=(DB.pf||[]).length,old=(typeof SNAP!=="undefined"&&SNAP.pf)||{},cut=[];
+function pf340Guard(){return 0;var n0=(DB.pf||[]).length,old=(typeof SNAP!=="undefined"&&SNAP.pf)||{},cut=[];
   DB.pf=(DB.pf||[]).filter(function(p){var drop=p&&p.src_org&&old[p.id]===undefined&&PF340_NOTES.indexOf(p.note)>=0;if(drop)cut.push(p);return!drop});
   if(cut.length){if(S.uniPair&&cut.some(function(p){return p.id===S.uniPair.p}))S.uniPair={t:S.uniPair.t,p:null};toast("기관 소속 인재 포트폴리오 "+cut.length+"건은 만들지 않았어요 · "+PF340_MSG)}return cut.length}
 persist=layer("persist",persist,12641,"v340 기관 포트폴리오 안전장치",function(p){return function(){try{pf340Guard()}catch(e){console.warn("[v340]",e)}return p.apply(this,arguments)}});

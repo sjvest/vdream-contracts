@@ -220,6 +220,12 @@ function compName(id){var c=rFind("companies",id);return c?c.name:""}
 function talKey(k,id){return k+":"+id}
 function talEmp(k,t){var eid=k==="pf"?t.hired_employment_id:t.hire_employment_id;if(eid)return rFind("employments",eid);var wid=t.worker_id;if(!wid)return null;var L=(raw.employments||[]).filter(function(e){return e.worker_id===wid&&!e.cancelled});
   var cr=String(t.created_at||"").slice(0,10);L=L.filter(function(e){var s=((raw.contract_terms||[]).find(function(x){return x.employment_id===e.id&&(x.seq||1)===1})||{}).start_date||"";return s&&s>=cr});return L.sort(function(a,b){return String(b.created_at||"").localeCompare(String(a.created_at||""))})[0]||null}
+var _TA={a:null,b:null,m:null};
+function tlAlias(){var A=raw.talent_picks||[],B=raw.portfolios||[];if(_TA.a===A&&_TA.b===B&&_TA.n===A.length+"|"+B.length&&_TA.m)return _TA.m;
+  var nk=function(x){var ph=String(x.phone||"").replace(/\D/g,""),nm=String(x.name||"").replace(/\s/g,"");return x.src_org_id&&nm&&ph.length>=9?x.src_org_id+"|"+nm+"|"+ph:null};
+  var pf={};B.forEach(function(x){var k=nk(x);if(k&&!pf[k])pf[k]=x.id});var m={};
+  A.forEach(function(t){if(t.worker_id)return;var k=nk(t);if(k&&pf[k])m[t.id]=pf[k]});
+  _TA={a:A,b:B,n:A.length+"|"+B.length,m:m};return m}
 function talOld(k,t){/* 2026-11-30: 인재영입의 상태·기업명·계약종료일은 담당자가 직접 입력한 값만 쓴다 (재직 기록에서 자동으로 가져오지 않음) */var p=plOf(t),w0=t.worker_id?rFind("workers",t.worker_id):null,w=(k==="pf"||t.name)?null:w0,e=null,st0=t.status||"";
   var vst=k==="pf"?{"대기":"인재등록","제안중":"채용지원","면접":"서류합격","취업완료":"최종합격","기타":"지원취소"}[st0]:{"대기":"인재등록","연계중":"채용지원","연계완료":"최종합격","종료":"지원취소","보류":"지원취소"}[st0];
   var stt=p.status||(t.close_type==="자동"?"":vst)||"인재등록"; /* 운영페이지가 입사를 보고 자동으로 닫은 건은 상태로 쓰지 않는다 */
@@ -250,7 +256,7 @@ function talPatch(k,t,p){var x={},pl={},has=function(kk){return kk in p};
   var extra=omit(p,["id","name","org_id","source_org_id","channel","referrer","job","member","date","status","memo","hire_company","contract_end_date","join_date","phone","birth_date","disability_type","disability_grade","created_by","created_by_name","created_at","updated_at","updated_by_name","event_id","is_test","status_history","availability_status","files"]);
   if(Object.keys(extra).length)pl.extra=Object.assign({},plOf(t).extra||{},extra);return{x:x,pl:pl}}
 VT.talents={deps:["staff","organizations","talent_picks","portfolios","workers","employments","contract_terms","companies"],
-  rows:function(){var L=[],seenW={};(raw.talent_picks||[]).forEach(function(t){if(t.worker_id)seenW[t.worker_id]=1;if(talShow("tl",t))L.push(talOld("tl",t))});(raw.portfolios||[]).forEach(function(t){if(t.worker_id)seenW[t.worker_id]=1;if(talShow("pf",t))L.push(talOld("pf",t))});
+  rows:function(){var L=[],seenW={};(raw.talent_picks||[]).forEach(function(t){if(t.worker_id)seenW[t.worker_id]=1;if(tlAlias()[t.id])return;if(talShow("tl",t))L.push(talOld("tl",t))});(raw.portfolios||[]).forEach(function(t){if(t.worker_id)seenW[t.worker_id]=1;if(talShow("pf",t))L.push(talOld("pf",t))});
     /* 기관 소속 근로자 중 입사 기록이 있는 사람 (운영페이지 근로자 DB) */
     (raw.workers||[]).forEach(function(w){if(!w.org_id||seenW[w.id]||w.merged_into)return;var E=(raw.employments||[]).filter(function(e){return e.worker_id===w.id&&!e.cancelled});if(!E.length)return;L.push(wkTal(w))});return L},
   blobs:function(sel,rows){if(!/(^|,)\s*files\s*(,|$)/.test(sel))return Promise.resolve();return blobGet(rows.map(function(r){return"tfiles:"+talKey(r._k,r._vw)}))},
@@ -293,7 +299,7 @@ function roundsOf(rid){return(raw.recruit_rounds||[]).filter(function(x){return 
 function candFind(rid,k,pid){var R0=roundsOf(rid);for(var i=0;i<R0.length;i++){var C=R0[i].cands||[];for(var j=0;j<C.length;j++){var c=C[j];if((k==="tl"&&c.tal===pid)||(k==="pf"&&c.pf===pid))return{x:R0[i],c:c}}}return null}
 function candStatus(c){var all=[c.doc,c.iv,c.final].join(" ");if(c.hired||c.final==="합격")return"최종합격";if(/취소|포기/.test(all))return"지원취소";if(c.final==="불합격"||/불합격/.test(c.iv||""))return"최종불합격";if(c.doc==="불합격")return"서류불합격";if(c.doc==="합격")return"서류합격";return"채용지원"}
 function candStep(f){if(!f)return"";var c=f.c,L=[(f.x.seq||1)+"차"];L.push("서류 "+(c.doc||"대기"));if(c.iv)L.push("면접 "+c.iv+(c.iv_on?" "+String(c.iv_on).slice(5).replace("-","/"):""));if(c.final)L.push("최종 "+c.final);if(c.hired)L.push("입사 연결");return L.join(" · ")}
-function appOld(a){var d=a.data||{};var tk=S(a.talent_key);return Object.assign({},d,{id:num("app",a.id),talent_id:tk?num("tal",tk):null,job_id:a.job_id?num("rr",a.job_id):null,org_id:a.org_id?num("org",a.org_id):null,created_at:a.created_at||null,_vw:a.id})}
+function appOld(a){var d=a.data||{};var tk=S(a.talent_key);return Object.assign({},d,{id:num("app",a.id),talent_id:tk?num("tal",(function(){var q=tk.split(":");return q[0]==="tl"&&tlAlias()[tk.slice(3)]?"pf:"+tlAlias()[tk.slice(3)]:tk})()):null,job_id:a.job_id?num("rr",a.job_id):null,org_id:a.org_id?num("org",a.org_id):null,created_at:a.created_at||null,_vw:a.id})}
 function appOldVw(a){var o=appOld(a);var tk=S(a.talent_key),k=tk.split(":")[0],pid=tk.slice(k.length+1);if(a.job_id&&(k==="tl"||k==="pf")){var f=candFind(a.job_id,k,pid);if(f){o.status_pl=o.status;var cs=candStatus(f.c),sp=o.status_pl,sat=(a.data||{}).status_at,rat=f.x&&f.x.updated_at;
     /* 상태 기준: 인재영입 페이지에서 바꾼 값(status_at)이 채용 건 진행의 마지막 변경보다 나중이면 인재영입 값을 쓰고, 아니면 채용 건 진행 값을 쓴다 (나중에 바꾼 쪽이 이김).
        status_at이 없던 예전 기록은 합격·계약종료로 처리된 것만 인재영입 값을 따른다 */
@@ -3176,6 +3182,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-01-4',date:'2026-12-01',tag:'수정',title:'운영페이지에서 올린 포트폴리오: 같은 사람이 두 번 안 보여요',body:['운영페이지에서 기관 소속 인재의 포트폴리오를 다시 올릴 수 있어요','추천 기록과 포트폴리오가 같은 사람(같은 기관 · 이름 · 연락처)이면 인재 영입 목록에 한 줄로만 나와요','지원 기록은 그대로 따라와요. 실제 기록은 지우지 않았어요']},
  {id:'2026-12-01-3',date:'2026-12-01',tag:'수정',title:'기관 등록: 이름이 비슷하면 "안 돼요" 대신 "한 번 더 확인"',body:['이름이 완전히 같을 때만 등록이 막혀요','한두 글자만 다르면 비슷한 기관이 있다고 알려주고, 확인 후 계속 등록할 수 있어요']},
  {id:'2026-12-01-2',date:'2026-12-01',tag:'수정',title:'기관 상세 창: 같은 사람 중복 표시 정리',body:['소속 인재 추천 공고 · 인재풀 / 지원 현황에서 이름과 연락처가 같은 사람이 두 번 보이던 걸 한 번만 보이게 했어요','화면에서만 정리한 거예요. 실제 기록은 지우지 않았어요']},
  {id:'2026-12-01-1',date:'2026-12-01',tag:'새 기능',title:'업데이트 소식 메뉴가 생겼어요',body:['툴이 바뀐 내용을 날짜별로 여기에 모아 둬요','새로 바뀐 게 있으면 왼쪽 "업데이트 소식" 옆에 숫자가 떠요. 페이지를 열면 사라져요']},
