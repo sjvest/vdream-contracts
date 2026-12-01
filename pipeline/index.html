@@ -237,6 +237,7 @@ function talOld(k,t){/* 2026-11-30: 인재영입의 상태·기업명·계약종
     phone:(k==="pf"?t.phone:(t.phone||(w&&w.phone)))||null,birth_date:(k==="pf"?t.birth_date:(t.birth_date||(w&&w.birth_date)))||null,disability_type:(k==="pf"?t.dis_type:(w&&w.disability_type))||p.disability_type||null,disability_grade:(k==="pf"?t.dis_level:(w&&w.disability_level))||p.disability_grade||null,
     created_by:p.created_by||null,created_by_name:t.created_by_name||"",created_at:t.created_at||null,updated_at:t.updated_at||t.created_at||null,updated_by_name:p.updated_by_name||"",event_id:p.event_id!=null?num("evt",p.event_id):null,
     is_test:!!p.is_test,status_history:p.status_history||[],availability_status:p.availability_status||null,files:BLOB["tfiles:"+talKey(k,t.id)]||(k==="pf"?(t.files||[]).filter(function(f){return f&&f.url}).map(function(f){return{name:f.name||"포트폴리오",data:f.url,size:"",type:"",url:f.url}}):[]),
+    pf_files:k==="pf"?(t.files||[]).filter(function(f){return f&&f.kind!=="link"}).map(function(f){return{name:f.name||"",at:f.at||"",by:f.by||""}}):null,pf_at:k==="pf"?(t.created_at||""):null,
     _vw:t.id,_k:k})}
 function wkTal(w){var E=(raw.employments||[]).filter(function(e){return e.worker_id===w.id&&!e.cancelled}).sort(function(a,b){return String(b.created_at||"").localeCompare(String(a.created_at||""))}),e=E[0],end=e?curEnd(e.id):null;
   var st1=((raw.contract_terms||[]).filter(function(x){return e&&x.employment_id===e.id}).sort(function(a,b){return(a.seq||0)-(b.seq||0)})[0]||{}).start_date||null;
@@ -254,7 +255,7 @@ function talPatch(k,t,p){var x={},pl={},has=function(kk){return kk in p};
   if(has("memo")){pl.memo=p.memo||"";if(k==="pf")x.note=p.memo||""}
   ["channel","referrer","member","date","hire_company","contract_end_date","join_date","status_history","updated_by_name","is_test","availability_status","created_by","disability_type","disability_grade"].forEach(function(kk){if(has(kk))pl[kk]=p[kk]});
   if(has("event_id"))pl.event_id=txt("evt",p.event_id);
-  var extra=omit(p,["id","name","org_id","source_org_id","channel","referrer","job","member","date","status","memo","hire_company","contract_end_date","join_date","phone","birth_date","disability_type","disability_grade","created_by","created_by_name","created_at","updated_at","updated_by_name","event_id","is_test","status_history","availability_status","files"]);
+  var extra=omit(p,["pf_files","pf_at","id","name","org_id","source_org_id","channel","referrer","job","member","date","status","memo","hire_company","contract_end_date","join_date","phone","birth_date","disability_type","disability_grade","created_by","created_by_name","created_at","updated_at","updated_by_name","event_id","is_test","status_history","availability_status","files"]);
   if(Object.keys(extra).length)pl.extra=Object.assign({},plOf(t).extra||{},extra);return{x:x,pl:pl}}
 VT.talents={deps:["staff","organizations","talent_picks","portfolios","workers","employments","contract_terms","companies"],
   rows:function(){var L=[],seenW={};(raw.talent_picks||[]).forEach(function(t){if(t.worker_id)seenW[t.worker_id]=1;if(tlAlias()[t.id])return;if(talShow("tl",t))L.push(talOld("tl",t))});(raw.portfolios||[]).forEach(function(t){if(t.worker_id)seenW[t.worker_id]=1;if(talShow("pf",t))L.push(talOld("pf",t))});
@@ -3183,6 +3184,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-01-9',date:'2026-12-01',tag:'새 기능',title:'포트폴리오를 올리면 인재 상세에 "올려짐" 표시',body:['인재 상세 위쪽에 "✅ 포트폴리오 올려짐 · 파일 n개"가 떠요','지원이력 탭 "시스템 기록"에도 포트폴리오 등록 · 파일 올림이 날짜와 함께 남아요']},
  {id:'2026-12-01-8',date:'2026-12-01',tag:'수정',title:'목록 위 [포트폴리오 등록] 버튼 없앰',body:['포트폴리오는 인재 상세 또는 [영입 등록] 창의 "포트폴리오로 등록"에서 올려요']},
  {id:'2026-12-01-7',date:'2026-12-01',tag:'새 기능',title:'인재 상세: 추천 기록만 있는 사람도 포트폴리오 올리기',body:['인재 영입의 모든 사람 상세에서 포트폴리오를 올릴 수 있어요 (포트폴리오가 없는 사람은 위쪽 [포트폴리오 등록 · 파일 올리기] 버튼, 있는 사람은 [+ 파일 올리기])','누르면 이름 · 연락처 · 기관이 채워진 등록 창이 열리고, 파일도 같이 올릴 수 있어요']},
  {id:'2026-12-01-6',date:'2026-12-01',tag:'수정',title:'포트폴리오 등록: 추천 기록만 있는 사람도 등록돼요',body:['추천 기록만 있고 포트폴리오가 없는 사람은 [포트폴리오 등록]으로 바로 등록할 수 있어요','이미 포트폴리오가 있는 사람만 "새로 만들지 않았어요" 안내가 떠요','등록하면 기존 추천 기록의 상태 · 지원 기록이 한 줄로 이어져 보여요']},
@@ -5373,6 +5375,7 @@ function switchDrawerTab(tab){
     // [시스템 기록] — created_at 기준 (인재 등록)
     const systemEvents=[];
     if(t.created_at)systemEvents.push({date:t.created_at,label:'인재 등록',color:'var(--text3)'});
+    if(t.pf_at){const pfs=t.pf_files||[];systemEvents.push({date:t.pf_at,label:'포트폴리오 등록'+(pfs.length?'':' (파일 없음)'),color:'var(--accent)'});pfs.forEach(f=>{const d=f.at&&!isNaN(new Date(String(f.at).replace(' ','T')))?String(f.at).replace(' ','T'):t.pf_at;systemEvents.push({date:d,label:'📎 포트폴리오 올려짐 · '+(f.name||'파일')+(f.by?' · '+f.by:''),color:'var(--green)'})});systemEvents.sort((a,b)=>new Date(a.date)-new Date(b.date))}
     const renderTimeline=(evs)=>evs.length?`<div style="position:relative;padding-left:20px;">${evs.map((ev,i)=>`<div style="position:relative;margin-bottom:${i<evs.length-1?'20':'0'}px;"><div style="position:absolute;left:-20px;top:4px;width:10px;height:10px;border-radius:50%;background:${ev.color};"></div>${i<evs.length-1?`<div style="position:absolute;left:-15px;top:14px;width:1px;height:calc(100% + 10px);background:var(--border);"></div>`:''}<div style="font-size:11px;color:var(--text3);">${formatEventDate(ev.date,ev.est,ev.fallback)}</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:2px;">${ev.label}</div></div>`).join('')}</div>`:'<div class="empty">이력 없음</div>';
     const appBlocksHtml=apps.length?apps.map((ap,idx)=>{
       const isLatest=idx===0;
@@ -12031,7 +12034,7 @@ function tconHtml(numId){var T=talRaw(numId);if(T&&T.k==="wk")return'<div class=
   var w=T.k==="tl"&&o.worker_id&&A.find("workers",o.worker_id);var self=o.phone||(w&&w.phone)||"";
   var line=mc==="보호자"?(o.guardian_rel||"보호자")+" "+(o.guardian_phone||"번호 없음"):mc==="기관"?(org?oShort(org):"기관")+" · "+(ct?ct.name+" "+(ct.mobile||ct.phone||""):"담당자 미지정"):"본인 "+(self||"번호 없음");
   var files=T.k==="pf"?(o.files||[]):[];
-  return'<div class="vwsec" style="margin:0 0 12px"><h5>📞 소통 연락처 <span class="vwchip '+(ban?"r":"x")+'">'+E(line)+'</span><span style="flex:1"></span><button class="vwbtn" data-tcon="'+numId+'">'+(T.k==="pf"?"정보 · 연락처 수정":"연락처 수정")+'</button></h5>'+(ban?'<p class="vwmuted" style="margin:0">🚫 '+E(oShort(org))+' 설정: 근로자 연락은 기관 통해서만</p>':"")+
+  return'<div class="vwsec" style="margin:0 0 12px"><h5>📞 소통 연락처 <span class="vwchip '+(ban?"r":"x")+'">'+E(line)+'</span>'+(T.k==="pf"?'<span class="vwchip g">✅ 포트폴리오 올려짐'+(files.length?' · 파일 '+files.length+'개':' · 파일 없음')+'</span>':"")+'<span style="flex:1"></span><button class="vwbtn" data-tcon="'+numId+'">'+(T.k==="pf"?"정보 · 연락처 수정":"연락처 수정")+'</button></h5>'+(ban?'<p class="vwmuted" style="margin:0">🚫 '+E(oShort(org))+' 설정: 근로자 연락은 기관 통해서만</p>':"")+
     (T.k==="pf"?'<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">'+files.map(function(f){return f.url?'<a class="vwbtn" target="_blank" rel="noopener" href="'+E(f.url)+'">📎 '+E(f.name||"파일")+'</a>':'<span class="vwchip a">📎 '+E(f.name||"파일")+' · 드라이브로 옮기는 중</span>'}).join("")+'<label class="vwbtn" style="cursor:pointer">+ 파일 올리기<input type="file" multiple style="display:none" data-pfup="'+E(o.id)+'"></label></div>':(T.k==="tl"?'<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="vwbtn" style="background:transparent" data-tpfnew="'+numId+'">📎 포트폴리오 등록 · 파일 올리기</button><span class="vwmuted">이 사람 정보가 채워진 채로 열려요</span></div>':""))+'</div>'}
 function tconPaint(){var d=document.getElementById("talent-drawer");if(!d||d.style.display==="none"||typeof currentDrawerTalentId==="undefined"||currentDrawerTalentId==null)return;var c=document.getElementById("drawer-content");if(!c)return;var x=document.getElementById("vw-tcon");if(!x){x=document.createElement("div");x.id="vw-tcon";c.parentNode.insertBefore(x,c)}x.innerHTML=tconHtml(currentDrawerTalentId)}
 var _tjp=tjobsPaint;tjobsPaint=function(){try{tconPaint()}catch(e){console.warn(e)}return _tjp.apply(this,arguments)};
