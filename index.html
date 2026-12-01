@@ -27601,19 +27601,22 @@ regActs({"rm339-vip":function(){S.rm9=S.rm9||{};S.rm9.vipOpen=!S.rm9.vipOpen;ren
      ③ 저장 안전장치: 운영페이지가 이번에 만든 기관 소속 포트폴리오(메모 '인재 풀에서 같이 만듦' · '인재 풀에서 서류 등록')는 저장 전에 뺌
    ========================================================== */
 var PF340_NOTES=["인재 풀에서 같이 만듦","인재 풀에서 서류 등록"];
-function pf340Org(t){return false} /* 2026-12-01: 기관 소속 인재도 운영페이지에서 포트폴리오를 다시 등록할 수 있게 함 (같은 사람은 한 번만 보이게 발굴페이지에서 합쳐 보여줌) */
+function pf340Disc(){try{var m=S.me&&st(S.me);return!!m&&m.part==="발굴파트"&&m.role!=="최고관리자"}catch(e){return false}}
+function pf340Org(t){return!!t&&pf340Disc()} /* 2026-12-01: 포트폴리오는 운영페이지에서 다시 올릴 수 있지만, 발굴파트 담당자는 발굴페이지(파이프라인)에서만 올린다 */
 function pf340Pair(t){var P=S.uniPair||{};return!!(t&&P.t===t.id&&P.p&&pfOf(P.p))}
-var PF340_MSG="기관 소속 인재의 포트폴리오(레벨 · 급여 · 성별 · 파일)는 발굴파트가 발굴페이지에서 입력해요";
+var PF340_MSG="발굴파트는 포트폴리오(레벨 · 급여 · 성별 · 파일)를 발굴페이지(파이프라인)에서 올려 주세요";
 regAfter("v340 기관 포트폴리오 안내",function(){[].forEach.call(document.querySelectorAll(".uni247pf"),function(b){if(b.dataset.pf340)return;var i=b.querySelector("[data-u247]");if(!i)return;var t=(DB.talent||[]).find(function(x){return x.id===i.dataset.t});if(!pf340Org(t))return;
-  b.dataset.pf340="1";b.innerHTML='<h3>📎 포트폴리오</h3><div class="g337n"><b>🔒 '+esc(PF340_MSG)+'</b><div class="small">운영페이지에서 넣으면 발굴페이지에 같은 사람이 두 번 보이고 담당자도 바뀌어 보여요</div></div>'})});
+  b.dataset.pf340="1";b.innerHTML='<h3>📎 포트폴리오</h3><div class="g337n"><b>🔒 '+esc(PF340_MSG)+'</b><div class="small">운영페이지에서 넣으면 같은 사람이 두 번 보일 수 있어요</div></div>'})});
 window.addEventListener("change",function(ev){var x=ev.target;if(!x||!x.dataset||!x.dataset.u247)return;var t=(DB.talent||[]).find(function(y){return y.id===x.dataset.t});if(!pf340Org(t)||pf340Pair(t))return;
   ev.stopImmediatePropagation();try{x.value=""}catch(e){}toast(PF340_MSG)},true);
 tl2pf=layer("tl2pf",tl2pf,12631,"v340 기관 소속 서류",function(p){return function(tid,names){var t=(DB.talent||[]).find(function(x){return x.id===tid});
   if(S.view==="talent"&&pf340Org(t)&&!pf340Pair(t)){S.tlFiles=[];toast(PF340_MSG+" · 서류는 발굴파트에 전달해 주세요");render();return}return p.apply(this,arguments)}});
-function pf340Guard(){return 0;var n0=(DB.pf||[]).length,old=(typeof SNAP!=="undefined"&&SNAP.pf)||{},cut=[];
-  DB.pf=(DB.pf||[]).filter(function(p){var drop=p&&p.src_org&&old[p.id]===undefined&&PF340_NOTES.indexOf(p.note)>=0;if(drop)cut.push(p);return!drop});
+function pf340Guard(){if(!pf340Disc())return 0;var n0=(DB.pf||[]).length,old=(typeof SNAP!=="undefined"&&SNAP.pf)||{},cut=[];
+  DB.pf=(DB.pf||[]).filter(function(p){var drop=p&&old[p.id]===undefined&&PF340_NOTES.indexOf(p.note)>=0;if(drop)cut.push(p);return!drop});
   if(cut.length){if(S.uniPair&&cut.some(function(p){return p.id===S.uniPair.p}))S.uniPair={t:S.uniPair.t,p:null};toast("기관 소속 인재 포트폴리오 "+cut.length+"건은 만들지 않았어요 · "+PF340_MSG)}return cut.length}
 persist=layer("persist",persist,12641,"v340 기관 포트폴리오 안전장치",function(p){return function(){try{pf340Guard()}catch(e){console.warn("[v340]",e)}return p.apply(this,arguments)}});
+
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest('[data-act="pf-save"],[data-act="pf-new"]');if(!b||!pf340Disc())return;if(b.dataset.act==="pf-save"&&S.pfSel!=="new")return;ev.stopImmediatePropagation();ev.preventDefault();toast(PF340_MSG)},true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
