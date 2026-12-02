@@ -19384,7 +19384,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v343";APP_VER_ON="12/2";APP_NOTE="채용 요청: 근로자 DB에 없는 대체 대상은 이름을 적고 [+ 추가] (또는 Enter) → '홍OO 자리' 줄 1명 · 이름 칩 × 로 빼기 · 요청 구분 대체 · 합격자 자리 배정도 이 줄";
+APP_VER="v344";APP_VER_ON="12/2";APP_NOTE="채용 요청: 이름으로 넣은 '홍OO 자리' 줄 배지가 '추가'로 보이던 것 → 대체 · 이름 자리 직무를 안 고르고 저장하면 안내하고 멈춤 (조용히 빠지던 것)";
 
 /* ================================================================
    v208
@@ -26923,8 +26923,8 @@ document.addEventListener("change",function(ev){var t=ev.target;if(!t||!t.datase
 
 /* ---------- ③ 요청서: 줄 구분 표시 · 대체 + 추가 ---------- */
 regAfter("v327 요청서 줄 구분",function(){var F=S.rrF;var f=document.querySelector(".rr2f");if(!F||!f)return;
-  [].forEach.call(f.querySelectorAll(".rrjl .rrjr"),function(row){var inp=row.querySelector("[data-i]");if(!inp)return;var j=(F.jobs||[])[+inp.dataset.i];if(!j)return;var k=j.repl?"대체":F.kind==="대체"?"추가":(F.kind||"신규"),old=row.querySelector(".k327b");if(old&&old.textContent===k)return;if(old)old.remove();
-    row.insertAdjacentHTML("afterbegin",'<span class="k327b '+(j.repl?"rp":"ad")+'">'+k+'</span>')});
+  [].forEach.call(f.querySelectorAll(".rrjl .rrjr"),function(row){var inp=row.querySelector("[data-i]");if(!inp)return;var j=(F.jobs||[])[+inp.dataset.i];if(!j)return;var k=(j.repl||j.rnm)?"대체":F.kind==="대체"?"추가":(F.kind||"신규")/* v344 이름 자리 = 대체 */,old=row.querySelector(".k327b");if(old&&old.textContent===k)return;if(old)old.remove();
+    row.insertAdjacentHTML("afterbegin",'<span class="k327b '+((j.repl||j.rnm)?"rp":"ad")+'">'+k+'</span>')});
   var ch=f.querySelector(".rr2chips");if(!ch)return;var tip=f.querySelector(".r327tip"),want=F.kind==="대체"?'<span class="r327tip">대체 대상 체크 = 대체 줄 · <b>+ 직무</b> = 추가 인원 줄 · 섞으면 목록에 대체 · 추가 둘 다 보여요</span>':""/* v332 [대체 대상도 함께] 뺌 → 대체 대상 칸 항상 */;
   if(tip&&tip.outerHTML===want)return;if(tip)tip.remove();if(want)ch.insertAdjacentHTML("afterend",want)});
 regActs({"r327-mix":function(){var F=S.rrF;if(!F)return;if(typeof rrFormRead==="function")rrFormRead(F);F.kind="대체";F.replaced=F.replaced||[];rrSyncRepl(F);F.headcount=rrHead(F);toast("대체 대상을 체크해 주세요 · 지금 직무 줄은 '추가'로 남아요");render()}});
@@ -27733,6 +27733,9 @@ rr327Short=layer("rr327Short",rr327Short,12671,"v343",function(p){return functio
 rr327Key=layer("rr327Key",rr327Key,12671,"v343",function(p){return function(s){if(s&&s.rnm)return"n:"+s.rnm;return p.apply(this,arguments)}});
 /* 대체 대상이 접혀 있어도 (대체 대상 고르기 n명) 이름 칸은 보이게 */
 rr332ReplRow=layer("rr332ReplRow",rr332ReplRow,12671,"v343 접힘에도 이름 칸",function(p){return function(F){var h=p.apply(this,arguments);if(typeof h!=="string"||!F||F!==S.rrF||h.indexOf("rnm343")>=0)return h;return h.replace(/<\/div><\/div>\s*$/,rnm343Box(F)+"</div></div>")}});
+/* v344 이름 자리 줄 직무 없이 저장하면 조용히 빠지던 것 → 막고 안내 */
+rrSave=layer("rrSave",rrSave,12681,"v344 이름 자리 직무",function(p){return function(){var F=S.rrF;if(F&&typeof rrFormRead==="function")rrFormRead(F);
+  var j=F&&(F.jobs||[]).find(function(x){return x&&x.rnm&&!x.job});if(j){toast(j.rnm+" 자리 직무를 골라 주세요");return}return p.apply(this,arguments)}});
 
 /* ============ 렌더 ============ */
 function renderMain(){
