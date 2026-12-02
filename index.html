@@ -2128,6 +2128,8 @@ select.k327.rp{border-color:#DCD7F0;background:#F6F5FB;color:#4b3f99}
 .rm339c .vipe~.vipe{display:none}
 .rm339c .vipe{min-height:0;min-width:140px;padding:6px 10px}
 .rm339t{margin-left:6px}
+/* v341 우선순위 */
+.star341b{cursor:pointer;border:1px dashed #d4a017;background:#fffbea;color:#8a6500}.star341b.on{border-style:solid;background:#fff3c4;font-weight:600}.star341{background:#fff3c4;color:#8a6500}.btn.star341f.on{background:#fff3c4;border-color:#d4a017;color:#8a6500}
 </style>
 </head>
 <body>
@@ -6655,7 +6657,7 @@ function jobFields(e){return'<div class="fg"><label class="f"><span>직무</span
 function jobWarn(e){return!e.cancelled&&!e.job?' <span class="tip wmark" tabindex="0" data-tip="직무 미확정">⚠</span>':""}
 function replTaken(xid,except){return DB.employments.some(function(o){return o.id!==except&&!o.cancelled&&o.replaced===xid})}
 /* 대체 대상: 같은 기업 · 종료(최근 90일) · 종료 확정 · 만료 30일 이내 · 이미 대체된 사람 제외 */
-function replCands(e){var lim=addD(TODAY,-90),lim2=S.replMore?"9999-12-31":addD(TODAY,90);
+function replCands(e){var lim=S.replOld?"0000-01-01":addD(TODAY,-90)/* v342 예전 퇴사자 더 보기 */,lim2=S.replMore?"9999-12-31":addD(TODAY,90);
   return DB.employments.filter(function(x){if(x.id===e.replaced)return true;if(x.id===e.id||x.company!==e.company||x.cancelled)return false;if(replTaken(x.id,e.id))return false;
     var xx=xOf(x.id),t=curTerm(x.id);
     if(x.end_type&&x.end_type!=="입사취소"&&x.end_date)return x.end_date>=lim&&x.end_date<=lim2;
@@ -19382,7 +19384,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v340";APP_VER_ON="12/1";APP_NOTE="인재 풀: 기관 소속 인재는 운영페이지에서 포트폴리오 줄을 새로 만들지 않아요(레벨 · 급여 · 성별 · 서류 올리기를 막고 발굴페이지 안내 · 짝 포트폴리오가 있으면 지금처럼 저장) · 발굴페이지에 같은 사람이 두 번 보이고 담당자가 채용파트로 바뀌던 원인 정리";
+APP_VER="v342";APP_VER_ON="12/2";APP_NOTE="채용 요청 대체 대상: 3개월 전보다 예전 퇴사자 더 보기 · 이름 찾기 · 목록에 없는 사람은 이름만 입력 · 입구서 완료 · 다시 올리기 파일을 하나씩 따로 올려 큰 파일도 실패하지 않게 (기다리는 시간 5분 30초)";
 
 /* ================================================================
    v208
@@ -20309,7 +20311,7 @@ function directSend(j){var P=directPaths(j.payload);
   return Promise.all([directToken()].concat(P.map(function(p){var x=DIRECT_F[p.path];if(!x)return Promise.reject(new Error("올릴 파일을 찾지 못했어요"));return directB64(x.f).then(function(b){return{key:p.path,name:x.f.name,mime:upMime(x.f.name,x.f.type)/* v319 확장자로 종류 */,b64:b}})}))).then(function(R){
     var body=JSON.stringify({token:R[0],kind:j.kind,ref:j.ref,job_id:j.id,payload:j.payload,files:R.slice(1),by:j.by||null,by_name:j.by_name||"",created:j.created});
     var F=window.__directFetch||function(u,o){return fetch(u,o).then(function(r){return r.json()})};
-    var ctl=typeof AbortController!=="undefined"?new AbortController():null,tm=ctl?setTimeout(function(){ctl.abort()},180000):null;
+    var ctl=typeof AbortController!=="undefined"?new AbortController():null,tm=ctl?setTimeout(function(){ctl.abort()},330000)/* v342 큰 파일: 3분 → 5분 30초 (Apps Script 최대 6분) */:null;
     return Promise.resolve(F(window.__DIRECT_TEST?"test":directUrl(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:body,signal:ctl?ctl.signal:undefined,redirect:"follow"})).then(function(r){if(tm)clearTimeout(tm);return r},function(e){if(tm)clearTimeout(tm);throw e})})}
 function directPut(j){var ex=(DB.jobs||[]).find(function(x){return x.id===j.id});if(ex){Object.assign(ex,j);return ex}DB.jobs.push(j);return j}
 function directFallback(j,why){var P=directPaths(j.payload);if(!P.length)return Promise.reject(new Error("파일 정보가 없어요"));var pre=(DIRECT_F[P[0].path]||{}).prefix||"direct/x";
@@ -21730,8 +21732,6 @@ function uniDom247(h){var d=document.createElement("div");d.innerHTML=h;return d
 function uniPost247(as,r){if(!as)return;var b=as.querySelector(".ph .tags .b");if(b&&r){b.className="b "+(UNI_GC247[r.stg]||"");b.textContent=r.stg;b.title="인재 풀 상태 (목록과 같아요)"}
   [].forEach.call(as.querySelectorAll(".stseg button"),function(x){if(x.textContent.trim()==="제안중"||x.textContent.trim()==="연계중")x.textContent="이력서 전달"})}
 function pfLink247(t,o){o=o||{};var me=(st(S.me)||{}).name||"",w=t.worker&&wk(t.worker),id=nid();
-  /* 같은 기관 · 이름 · 연락처의 포트폴리오가 이미 있으면 새로 만들지 않고 그걸 쓴다 */
-  try{var d1=String(t.phone||(w&&w.phone)||"").replace(/\D/g,""),n1=String(t.name||(w&&w.name)||"").replace(/\s/g,"");if(d1.length>=9&&n1){var ex=(DB.pf||[]).find(function(q){return q&&String(q.name||"").replace(/\s/g,"")===n1&&String(q.phone||"").replace(/\D/g,"")===d1&&(q.src_org||"")===(t.src_org||"")});if(ex)return ex}}catch(e){}
   var p={id:id,created:stamp(),by:me,worker:t.worker||"",name:t.name||(w&&w.name)||"",phone:t.phone||(w&&w.phone)||"",birth:(w&&w.birth)||t.birth||"",gender:"",dis_type:(w&&w.dis_type)||"",dis_level:(w&&w.dis_level)||"",jobs:(t.jobs||[]).slice(),job_detail:t.job_detail||"",wish_hours:t.hours_etc||(t.hrs||[]).map(function(h){return"일 "+h}).join(" / "),wish_pay:"",level:"",files:[],
     note:o.note||"인재 풀에서 같이 만듦",proposed:"",status:"대기",source:t.src_org&&typeof oOf==="function"?(oOf(t.src_org)||{}).short||t.source||"":t.source||"",source_mgr:t.mc_name||"",consent:!!o.consent,consent_on:o.consent?TODAY:"",keep_until:o.consent?addD(TODAY,365):"",src_org:t.src_org||"",main_contact:t.main_contact||"본인",guardian_rel:t.guardian_rel||"",gphone:t.gphone||"",mc_name:t.mc_name||""};
   DB.pf.push(p);logChange("portfolios",p.id,p.name,"등록","","인재 풀에서 같이 만듦 (추천 정보는 그대로)","내부");return p}
@@ -22291,13 +22291,12 @@ function u255Emp(w){if(!w)return null;var E=DB.employments.filter(function(e){re
 function u255Nat(x,k){try{return uniNat(x,k)}catch(e){return(x&&x.status)||""}}
 function u255Txt(v){return Array.isArray(v)?v.filter(Boolean).join(" · "):String(v==null?"":v)}
 /* ---------- 요약 · 연계 기록 ---------- */
-function u255OrgNm(t,p){try{var id=(t&&t.src_org)||(p&&p.src_org),o=id&&orgOf(id);return o?(o.name||o.short||""):""}catch(e){return""}}
 function u255Sum(t,p){var w=u255W(t,p),av={d:""};try{av=avOf(p||t)}catch(e){}
   var jobs=u255Txt((p&&p.jobs&&p.jobs.length?p.jobs:null)||(t&&t.jobs)||(t&&t.job)||""),det=(p&&p.job_detail)||(t&&t.job_etc)||"",hrs=u255Txt((p&&p.wish_hours)||(t&&(t.hrs&&t.hrs.length?t.hrs:t.hours))||""),wt=(p&&p.work_type)||"";
   var reg=(p&&p.region)||(t&&t.region)||"",pay=(p&&p.wish_pay)||"",lv=(p&&p.level)||"",ph=(w&&w.phone)||(p&&p.phone)||(t&&t.phone)||"";
   var row=function(k,v,cls){return'<dt>'+k+'</dt><dd class="'+(cls||"")+'">'+(v?v:'<span class="muted">미입력</span>')+'</dd>'};
   return'<div class="ps wide u255sum" data-u255="sum"><h3>한눈에 <span class="grow"></span><button type="button" class="linkbtn small" data-act="u255-tab" data-v="want">고치기 →</button></h3><dl class="u255kv">'+
-    (u255OrgNm(t,p)?row("소속 기관",'<b>'+esc(u255OrgNm(t,p))+'</b>'):"")+row("희망 직무",esc(jobs)+(det?' <span class="muted">· '+esc(det)+'</span>':"")+(lv?' <span class="b sm">레벨 '+esc(lv)+'</span>':""))+row("근무",esc([wt,hrs].filter(Boolean).join(" · ")))+row("지역",esc(reg))+
+    row("희망 직무",esc(jobs)+(det?' <span class="muted">· '+esc(det)+'</span>':"")+(lv?' <span class="b sm">레벨 '+esc(lv)+'</span>':""))+row("근무",esc([wt,hrs].filter(Boolean).join(" · ")))+row("지역",esc(reg))+
     row("입사 가능",av&&av.d?(av.now?"지금 가능":esc(md(av.d))+(av.est?" (예상)":"")):"")+row("희망 급여",esc(pay))+row("연락처",ph?'<button class="tel num" data-act="copy" data-v="'+esc(ph)+'" title="눌러서 복사">'+esc(ph)+'</button>':"")+
     (t&&t.reason?row("추천 사유",esc(t.reason)):"")+'</dl></div>'}
 function u255Log(t,p){var L=[],w=u255W(t,p),add=function(d,txt,src,k){if(d)L.push({d:String(d).slice(0,16),t:txt,s:src,k:k||""})};
@@ -22339,8 +22338,7 @@ regAfter("v255 인재 풀 창",function(){if(S.view!=="talent")return;var as=doc
     var h3=up.querySelector(":scope > h3");if(h3){var sp=h3.querySelector('[data-act="uni-split247"]');h3.innerHTML='🔄 서류 · 파일 <span class="grow"></span>';if(sp)h3.appendChild(sp)}up.dataset.u255="file"}
   else if(up)up.dataset.u255="want";
   /* 머리 */
-  var ph=as.querySelector(":scope > .ph"),tg=ph.querySelector(".tags");var onm=u255OrgNm(t,p),h2o=ph.querySelector("h2");if(onm&&h2o&&!h2o.querySelector(".u255org")){var os=document.createElement("span");os.className="u255org small muted";os.style.cssText="font-weight:600;margin-left:8px";os.textContent="· "+onm;h2o.appendChild(os)}
-  var ch=document.createElement("span");ch.className="u255chips";ch.innerHTML=u255Chips(t,p);if(tg)tg.appendChild(ch);else{var h2=ph.querySelector("h2");if(h2)h2.insertAdjacentElement("afterend",ch)}
+  var ph=as.querySelector(":scope > .ph"),tg=ph.querySelector(".tags");var ch=document.createElement("span");ch.className="u255chips";ch.innerHTML=u255Chips(t,p);if(tg)tg.appendChild(ch);else{var h2=ph.querySelector("h2");if(h2)h2.insertAdjacentElement("afterend",ch)}
   var sy=document.createElement("div");sy.className="u255sync";sy.innerHTML=p?'🔄 <b>발굴페이지와 연결됨</b> · 포트폴리오 칸을 고치면 발굴페이지에도 바로 보여요':'🏢 <b>추천 정보만 있어요</b> · 희망 조건 탭에서 레벨 · 급여 · 파일을 넣으면 포트폴리오가 만들어져 발굴페이지에도 보여요';
   var L=u255Log(t,p),nf=p?(p.files||[]).length:0;
   var tb=document.createElement("div");tb.className="u255tabs";tb.setAttribute("role","tablist");tb.innerHTML=U255_TABS.map(function(x){var n=x[0]==="file"?nf:x[0]==="log"?L.length:0;return'<button type="button" role="tab" data-act="u255-tab" data-v="'+x[0]+'">'+x[1]+(n?' <span class="c">'+n+'</span>':"")+'</button>'}).join("");
@@ -25001,8 +24999,8 @@ function rmPOk(c,ctx){var P=S.rm9.p,q=String(S.rm9.q||"").trim();if(q){var hay=[
   if(!any("flag",function(v){return v==="연락처 없음"?!(c.ct&&c.ct.p):v==="계약 1년"?c.oneYear:v==="메모 있음"?!!c.memo:(!c.jobs.length||!c.hrs.length)}))return false;
   if(P.fit){var u=ctx.sbi[P.fit];if(u&&!rmOk(c,u,ctx))return false}if(P.fitCo&&!P.fit&&!rmCoFit(c,P.fitCo,ctx).length)return false;return true}
 function rm9Pool(ctx){var P=S.rm9.p,base=ctx.cands.filter(function(c){return!c.nmOnly&&!rmVip(c.key)&&!c.nop&&!rmLive().some(function(m){return m.data.c===c.key})}),L=base.filter(function(c){return rmPOk(c,ctx)}),nop=ctx.cands.filter(function(c){return c.nop});
-  var so={pri:function(a,b){var p=function(c){return c.rej30?0:c.src==="만료자"?1:c.src==="추천인재"?2:3};return p(a)-p(b)||String(b.created).localeCompare(String(a.created))},new:function(a,b){return String(b.created).localeCompare(String(a.created))},nm:function(a,b){return a.nm.localeCompare(b.nm,"ko")},av:function(a,b){return String(a.availP||a.avail||"0").localeCompare(String(b.availP||b.avail||"0"))}};L.sort(so[P.sort]||so.pri);
-  if(P.fitCo&&!P.fit){var pu=P.pref&&ctx.sbi[P.pref],pk=function(c){return(pu&&pu.co===P.fitCo&&rmOk(c,pu,ctx)?0:100)+rmCoFit(c,P.fitCo,ctx)[0].f.length};L.sort(function(a,b){return pk(a)-pk(b)})}var nAll=L.length,lim=S.rm9.pMore||50;if(L.length>lim)L=L.slice(0,lim);var fu=P.fit?ctx.sbi[P.fit]:null,chips=[];if(P.fitCo&&!fu)chips.push('<span class="chip on">이 기업: ['+esc(rmCoNm(P.fitCo))+'] <button class="x" data-act="rm9-pfx" data-g="fitCo" aria-label="끄기">×</button></span>');if(fu)chips.push('<span class="chip on">이 자리: ['+esc(rmCoNm(fu.co))+'] '+esc(fu.job)+' <button class="x" data-act="rm9-pfx" data-g="fit" aria-label="끄기">×</button></span>');
+  var so={pri:function(a,b){var p=function(c){return c.rej30?0:c.src==="만료자"?1:c.src==="추천인재"?2:3};return p(a)-p(b)||String(b.created).localeCompare(String(a.created))},new:function(a,b){return String(b.created).localeCompare(String(a.created))},nm:function(a,b){return a.nm.localeCompare(b.nm,"ko")},av:function(a,b){return String(a.availP||a.avail||"0").localeCompare(String(b.availP||b.avail||"0"))}};var sf=so[P.sort]||so.pri;L.sort(function(a,b){return(typeof star341C==="function"?star341C(b)-star341C(a):0)||sf(a,b)})/* v341 ⭐ 우선 먼저 */;
+  if(P.fitCo&&!P.fit){var pu=P.pref&&ctx.sbi[P.pref],pk=function(c){return(pu&&pu.co===P.fitCo&&rmOk(c,pu,ctx)?0:100)+rmCoFit(c,P.fitCo,ctx)[0].f.length};L.sort(function(a,b){return pk(a)-pk(b)||(typeof star341C==="function"?star341C(b)-star341C(a):0)/* v341 */})}var nAll=L.length,lim=S.rm9.pMore||50;if(L.length>lim)L=L.slice(0,lim);var fu=P.fit?ctx.sbi[P.fit]:null,chips=[];if(P.fitCo&&!fu)chips.push('<span class="chip on">이 기업: ['+esc(rmCoNm(P.fitCo))+'] <button class="x" data-act="rm9-pfx" data-g="fitCo" aria-label="끄기">×</button></span>');if(fu)chips.push('<span class="chip on">이 자리: ['+esc(rmCoNm(fu.co))+'] '+esc(fu.job)+' <button class="x" data-act="rm9-pfx" data-g="fit" aria-label="끄기">×</button></span>');
   RM_PF.forEach(function(g){(P[g[0]]||[]).forEach(function(v){chips.push('<span class="chip on">'+esc(v)+' <button class="x" data-act="rm9-pfx" data-g="'+g[0]+'" data-v="'+esc(v)+'" aria-label="끄기">×</button></span>')})});
   var fl='<details class="rm9pf"'+(S.rm9.pOpen?" open":"")+'><summary class="small">필터</summary>'+RM_PF.map(function(g){var V=g[2]||TAL_JOBS;return'<div class="rm9pfr"><span class="small muted">'+g[1]+'</span>'+V.map(function(v){return'<button class="chip sm'+(rmPHas(g[0],v)?" on":"")+'" data-act="rm9-pf" data-g="'+g[0]+'" data-v="'+esc(v)+'">'+esc(v==="3"||v==="4"||v==="8"?v+"시간":v)+'</button>'}).join("")+'</div>'}).join("")+
     '<div class="rm9pfr"><span class="small muted">정렬</span><select data-rm9ps="sort">'+[["pri","우선순위"],["new","최근 등록"],["nm","이름"],["av","입사 가능일"]].map(function(x){return'<option value="'+x[0]+'"'+((P.sort||"pri")===x[0]?" selected":"")+'>'+x[1]+'</option>'}).join("")+'</select></div></details>';
@@ -27601,22 +27599,99 @@ regActs({"rm339-vip":function(){S.rm9=S.rm9||{};S.rm9.vipOpen=!S.rm9.vipOpen;ren
      ③ 저장 안전장치: 운영페이지가 이번에 만든 기관 소속 포트폴리오(메모 '인재 풀에서 같이 만듦' · '인재 풀에서 서류 등록')는 저장 전에 뺌
    ========================================================== */
 var PF340_NOTES=["인재 풀에서 같이 만듦","인재 풀에서 서류 등록"];
-function pf340Disc(){return true} /* 2026-12-01: 포트폴리오는 모두 발굴페이지 인재 영입의 [포트폴리오 등록]에서만 올린다 */
-function pf340Org(t){return!!t&&pf340Disc()} /* 2026-12-01: 포트폴리오는 운영페이지에서 다시 올릴 수 있지만, 발굴파트 담당자는 발굴페이지(파이프라인)에서만 올린다 */
+function pf340Org(t){return!!(t&&t.src_org)}
 function pf340Pair(t){var P=S.uniPair||{};return!!(t&&P.t===t.id&&P.p&&pfOf(P.p))}
-var PF340_MSG="포트폴리오는 발굴페이지 '인재 영입'의 [포트폴리오 등록]에서만 올려요";
+var PF340_MSG="기관 소속 인재의 포트폴리오(레벨 · 급여 · 성별 · 파일)는 발굴파트가 발굴페이지에서 입력해요";
 regAfter("v340 기관 포트폴리오 안내",function(){[].forEach.call(document.querySelectorAll(".uni247pf"),function(b){if(b.dataset.pf340)return;var i=b.querySelector("[data-u247]");if(!i)return;var t=(DB.talent||[]).find(function(x){return x.id===i.dataset.t});if(!pf340Org(t))return;
-  b.dataset.pf340="1";b.innerHTML='<h3>📎 포트폴리오</h3><div class="g337n"><b>🔒 '+esc(PF340_MSG)+'</b></div>'})});
+  b.dataset.pf340="1";b.innerHTML='<h3>📎 포트폴리오</h3><div class="g337n"><b>🔒 '+esc(PF340_MSG)+'</b><div class="small">운영페이지에서 넣으면 발굴페이지에 같은 사람이 두 번 보이고 담당자도 바뀌어 보여요</div></div>'})});
 window.addEventListener("change",function(ev){var x=ev.target;if(!x||!x.dataset||!x.dataset.u247)return;var t=(DB.talent||[]).find(function(y){return y.id===x.dataset.t});if(!pf340Org(t)||pf340Pair(t))return;
   ev.stopImmediatePropagation();try{x.value=""}catch(e){}toast(PF340_MSG)},true);
 tl2pf=layer("tl2pf",tl2pf,12631,"v340 기관 소속 서류",function(p){return function(tid,names){var t=(DB.talent||[]).find(function(x){return x.id===tid});
-  if(S.view==="talent"&&pf340Org(t)&&!pf340Pair(t)){S.tlFiles=[];toast(PF340_MSG+"");render();return}return p.apply(this,arguments)}});
-function pf340Guard(){if(!pf340Disc())return 0;var n0=(DB.pf||[]).length,old=(typeof SNAP!=="undefined"&&SNAP.pf)||{},cut=[];
-  DB.pf=(DB.pf||[]).filter(function(p){var drop=p&&old[p.id]===undefined&&PF340_NOTES.indexOf(p.note)>=0;if(drop)cut.push(p);return!drop});
+  if(S.view==="talent"&&pf340Org(t)&&!pf340Pair(t)){S.tlFiles=[];toast(PF340_MSG+" · 서류는 발굴파트에 전달해 주세요");render();return}return p.apply(this,arguments)}});
+function pf340Guard(){var n0=(DB.pf||[]).length,old=(typeof SNAP!=="undefined"&&SNAP.pf)||{},cut=[];
+  DB.pf=(DB.pf||[]).filter(function(p){var drop=p&&p.src_org&&old[p.id]===undefined&&PF340_NOTES.indexOf(p.note)>=0;if(drop)cut.push(p);return!drop});
   if(cut.length){if(S.uniPair&&cut.some(function(p){return p.id===S.uniPair.p}))S.uniPair={t:S.uniPair.t,p:null};toast("기관 소속 인재 포트폴리오 "+cut.length+"건은 만들지 않았어요 · "+PF340_MSG)}return cut.length}
 persist=layer("persist",persist,12641,"v340 기관 포트폴리오 안전장치",function(p){return function(){try{pf340Guard()}catch(e){console.warn("[v340]",e)}return p.apply(this,arguments)}});
 
-document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest('[data-act="pf-save"],[data-act="pf-new"]');if(!b||!pf340Disc())return;if(b.dataset.act==="pf-save"&&S.pfSel!=="new")return;ev.stopImmediatePropagation();ev.preventDefault();toast(PF340_MSG)},true);
+/* ==========================================================
+   v341 인재 풀 ⭐ 우선순위
+     ① 인재 풀 상세 머리에 [☆ 우선] 버튼 · 켤 때 사유 한 줄 · 30일 뒤 자동으로 꺼짐 (다시 누르면 30일 연장 · 끄기)
+     ② 인재 풀 목록: 이름 옆 ⭐ · [⭐ 우선만] 보기
+     ③ 채용 요청 '후보 추천' · 대체 매칭판 후보: 조건이 맞는 사람 중 ⭐ 이 맨 위 (거르는 기준은 그대로 · 그 안 순서도 그대로)
+     저장: repl_items (kind "star") · 추천인재 · 포트폴리오 표(발굴페이지와 같이 쓰는 표)는 건드리지 않음
+   ========================================================== */
+var STAR341_DAYS=30;
+function star341Me(){return(st(S.me)||{}).name||""}
+function star341Recs(){return(DB.rmi||[]).filter(function(x){return x&&x.kind==="star"&&rmOk9(x.data)&&Array.isArray(x.data.keys)})}
+var STAR341_M={k:"",m:{}};
+function star341Map(){var R=star341Recs(),k=TODAY+"|"+R.length+"|"+R.map(function(x){return x.id+(x.data.until||"")}).join(",");if(STAR341_M.k===k)return STAR341_M.m;var m={};
+  R.forEach(function(x){if(!x.data.until||x.data.until<TODAY)return;x.data.keys.forEach(function(q){if(q)m[q]=x})});STAR341_M={k:k,m:m};return m}
+function star341Keys(t,p){var K=[];if(t)K.push("tl:"+t.id);if(p)K.push("pf:"+p.id);var w=(t&&t.worker)||(p&&p.worker);if(w)K.push("wk:"+w);return K}
+function star341Of(K){var m=star341Map();for(var i=0;i<K.length;i++)if(m[K[i]])return m[K[i]];return null}
+/* 대체 매칭판 후보 c → 1/0 (0332 rm9Pool 정렬에서 부름) */
+function star341C(c){if(!c)return 0;var K=[c.key];if(c.T)K.push("tl:"+c.T.id);if(c.P)K.push("pf:"+c.P.id);if(c.wid)K.push("wk:"+c.wid);return star341Of(K)?1:0}
+function star341O(o){return o?(star341Of(o.k==="pf"?star341Keys(null,o.p):star341Keys(o.t,null))?1:0):0}
+function star341Tip(x){return x?"우선 · "+(x.data.reason||"사유 없음")+" · "+(x.data.by||"")+" · "+md(x.data.until)+"까지":""}
+function star341Badge(x){return x?' <span class="b sm star341 tip" tabindex="0" data-tip="'+esc(star341Tip(x))+'">⭐</span>':""}
+function star341Pair(){var P=S.uniPair||{},tid=P.t||S.talSel||"",pid=P.p||S.pfSel||"";var t=tid?(DB.talent||[]).find(function(x){return x.id===tid}):null,p=pid?pfOf(pid):null;return{t:t||null,p:p||null}}
+function star341Nm(t,p){return(t&&(t.name||(t.worker&&(wk(t.worker)||{}).name)))||(p&&p.name)||""}
+function star341Set(t,p,reason){var K=star341Keys(t,p);if(!K.length)return;var ex=star341Recs().find(function(x){return x.data.keys.some(function(q){return K.indexOf(q)>=0})}),nm=star341Nm(t,p),u=addD(TODAY,STAR341_DAYS);
+  if(ex){ex.data=Object.assign({},ex.data,{keys:K,until:u,reason:reason||ex.data.reason||"",by:star341Me(),at:stamp(),nm:nm})}else DB.rmi.push({id:"star:"+K[0],kind:"star",ref:K[0],data:{keys:K,until:u,reason:reason||"",by:star341Me(),at:stamp(),nm:nm},by:star341Me(),at:stamp()});
+  logChange(t?"talent_picks":"portfolios",t?t.id:p.id,nm,"우선순위","","⭐ 켬 · "+md(u)+"까지 · "+(reason||""),"내부");rmSave()}
+function star341Off(t,p){var K=star341Keys(t,p),nm=star341Nm(t,p),n0=DB.rmi.length;DB.rmi=DB.rmi.filter(function(x){return!(x&&x.kind==="star"&&x.data&&Array.isArray(x.data.keys)&&x.data.keys.some(function(q){return K.indexOf(q)>=0}))});
+  if(DB.rmi.length!==n0){logChange(t?"talent_picks":"portfolios",t?t.id:p.id,nm,"우선순위","⭐","끔","내부");rmSave()}}
+/* ① 상세 머리 버튼 */
+regAfter("v341 우선 버튼",function(){if(S.view!=="talent")return;var A=star341Pair();if(!A.t&&!A.p)return;var x=star341Of(star341Keys(A.t,A.p));
+  [].forEach.call(document.querySelectorAll("aside .ph .tags"),function(tg){if(tg.querySelector(".star341b"))return;
+    tg.insertAdjacentHTML("afterbegin",'<button type="button" class="b sm star341b'+(x?" on":"")+'" data-act="star341" title="'+esc(x?star341Tip(x)+" · 누르면 연장하거나 끌 수 있어요":"조건이 맞으면 채용 요청 · 대체 매칭판 후보 맨 위에 보여요 ("+STAR341_DAYS+"일)")+'">'+(x?"⭐ 우선 · "+md(x.data.until)+"까지":"☆ 우선")+'</button>')})});
+regActs({
+  "star341":function(){var A=star341Pair();if(!A.t&&!A.p)return true;var x=star341Of(star341Keys(A.t,A.p)),nm=star341Nm(A.t,A.p);
+    if(!x){askIn("우선순위 켜기",'<p class="small"><b>'+esc(nm)+'</b>님을 조건이 맞는 채용 요청 · 대체 매칭판 후보 맨 위에 보여요. '+STAR341_DAYS+'일 뒤 자동으로 꺼져요.</p>',"예: 기관 요청 · 재취업 급함","켜기",function(v){v=String(v||"").trim();if(!v){toast("사유를 한 줄 적어 주세요");return}star341Set(A.t,A.p,v);toast("⭐ 우선으로 표시했어요 · "+md(addD(TODAY,STAR341_DAYS))+"까지");render()});return true}
+    $("#modal").innerHTML='<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="우선순위" style="max-width:440px"><div class="ph"><div><h2>⭐ 우선순위</h2></div><button class="close" data-act="star341-x" aria-label="닫기">×</button></div><div class="ps"><p class="small"><b>'+esc(nm)+'</b> · '+esc(x.data.reason||"사유 없음")+'</p><p class="small muted">'+esc(x.data.by||"")+' · '+esc(md(x.data.until))+'까지</p></div><div class="ps foot"><button class="btn" data-act="star341-off">끄기</button><button class="btn pri" data-act="star341-ext">'+STAR341_DAYS+'일 연장</button></div></div></div>';return true},
+  "star341-x":function(){$("#modal").innerHTML="";return true},
+  "star341-off":function(){var A=star341Pair();$("#modal").innerHTML="";star341Off(A.t,A.p);toast("우선 표시를 껐어요");render();return true},
+  "star341-ext":function(){var A=star341Pair(),x=star341Of(star341Keys(A.t,A.p));$("#modal").innerHTML="";star341Set(A.t,A.p,x&&x.data.reason);toast(md(addD(TODAY,STAR341_DAYS))+"까지 연장했어요");render();return true},
+  "star341-only":function(){S.star341Only=!S.star341Only;tst("uni").page=1;render();return true}
+});
+/* ② 목록 ⭐ · 우선만 */
+regTable("uni",{id:"v341 우선",row:function(h,r){if(!r||typeof h!=="string")return h;var x=star341Of(star341Keys(r.t,r.p));if(!x)return h;return h.replace(/(<td\b[^>]*>)([\s\S]*?)(<\/td>)/,function(z,o,b,c){return o+b+star341Badge(x)+c})}});
+uniRows=layer("uniRows",uniRows,12651,"v341 우선만",function(p){return function(){var R=p.apply(this,arguments);if(!S.star341Only||S.view!=="talent")return R;return R.filter(function(r){return r._gone||star341Of(star341Keys(r.t,r.p))})}});
+regAfter("v341 우선만 버튼",function(){if(S.view!=="talent")return;var f=document.querySelector("main .fbar");if(!f||f.querySelector(".star341f"))return;var n=Object.keys(star341Map()).length?star341Recs().filter(function(x){return x.data.until>=TODAY}).length:0;
+  var sg=f.querySelector(".seg");var h='<button type="button" class="btn sm star341f'+(S.star341Only?" on":"")+'" data-act="star341-only" title="⭐ 우선으로 표시한 사람만">⭐ 우선만'+(n?" "+n:"")+'</button>';if(sg)sg.insertAdjacentHTML("afterend",h);else f.insertAdjacentHTML("afterbegin",h)});
+/* ③ 채용 요청 후보 추천: ⭐ 먼저 (그 안 순서 그대로) · 이름 옆 ⭐ */
+recAll=layer("recAll",recAll,12651,"v341 우선 먼저",function(p){return function(r){var L=p.apply(this,arguments);if(!Array.isArray(L))return L;try{var A=[],B=[];L.forEach(function(o){(star341O(o)?A:B).push(o)});return A.concat(B)}catch(e){console.warn("[v341]",e);return L}}});
+pfRecHtml=layer("pfRecHtml",pfRecHtml,12651,"v341 우선 표시",function(p){return function(r){var h=p.apply(this,arguments);if(typeof h!=="string"||!h)return h;try{
+  h=h.replace(/<tr>([\s\S]*?)<\/tr>/g,function(all,body){var m=body.match(/data-act="pf-go" data-id="([^"]+)"/),k="pf";if(!m){m=body.match(/data-act="talrec-add"[^>]*data-t="([^"]+)"/)||body.match(/data-k="t" data-id="([^"]+)"/);k="t"}if(!m)return all;
+    var x=k==="pf"?star341Of(star341Keys(null,pfOf(m[1]))):star341Of(star341Keys((DB.talent||[]).find(function(y){return y.id===m[1]}),null));if(!x)return all;return"<tr>"+body.replace(/(<\/b><\/button>)/,"$1"+star341Badge(x))+"</tr>"})}catch(e){console.warn("[v341 표시]",e)}return h}});
+/* 대체 매칭판 카드 ⭐ */
+rm9Tags=layer("rm9Tags",rm9Tags,12651,"v341 우선",function(p){return function(c){var h=p.apply(this,arguments);if(!c)return h;var K=[c.key];if(c.T)K.push("tl:"+c.T.id);if(c.P)K.push("pf:"+c.P.id);if(c.wid)K.push("wk:"+c.wid);var x=star341Of(K);return x?star341Badge(x)+(h||""):h}});
+
+/* ==========================================================
+   v342
+     ① 채용 요청 '대체 대상': 3개월 전보다 예전 퇴사자도 고르기 ([예전 퇴사자 N명 더 보기] · 이름 찾기)
+        · 근로자 DB에 없는 사람은 이름만 직접 입력 (replaced_names · DB와 연결 안 됨 안내)
+        (0053 replCands: S.replOld 이면 지난 기간 제한 없음)
+     ② 입구서 완료 · 다시 올리기: 파일 2~3개를 한 번에 보내지 않고 하나씩 따로 올림
+        (큰 파일이 섞이면 한 번에 보내는 양이 Apps Script 한도에 걸리거나 시간이 넘어 실패하던 것 · 실패해도 그 파일만 다시)
+        예전 파일 휴지통(replace_ids)은 마지막 파일 작업에서 · 0265 바로 올리기 기다리는 시간 3분 → 5분 30초
+   ========================================================== */
+function repl342Old(e){var a=S.replOld,b=S.replMore;S.replOld=false;S.replMore=true;var n0=0,n1=0;try{n0=replCands(e).length;S.replOld=true;n1=replCands(e).length}catch(x){}S.replOld=a;S.replMore=b;return Math.max(0,n1-n0)}
+replMoreBtn=layer("replMoreBtn",replMoreBtn,12661,"v342 예전 퇴사자",function(p){return function(e){var h=p.apply(this,arguments)||"";if(!e)return h;var n=S.replOld?0:repl342Old(e);
+  h+=S.replOld?' <button type="button" class="linkbtn small" data-act="repl342-old">예전 퇴사자 숨기기</button> <input type="search" class="repl342q" placeholder="이름 찾기" style="width:120px;padding:2px 6px">':(n?' <button type="button" class="linkbtn small" data-act="repl342-old">3개월 전보다 예전 퇴사자 '+n+'명 더 보기</button>':"");
+  if(e.id==="__rr"&&S.rrF){var v=String(S.rrF.replaced_names||"");h+='<div class="repl342n"><label class="small">목록에 없는 사람 (이름만) <input data-rrf="replaced_names" value="'+esc(v)+'" placeholder="예: 홍OO, 김OO" style="width:200px"></label> <span class="small muted">근로자 DB에 없는 사람만 · 이름만 저장돼 충족일 · 대체 채용 집계에는 잡히지 않아요</span></div>'}
+  return h}});
+regActs({"repl342-old":function(){if(S.rrF&&typeof rrFormRead==="function")rrFormRead(S.rrF);S.replOld=!S.replOld;if(S.replOld)S.replMore=true;render();return true}});
+document.addEventListener("input",function(ev){var t=ev.target;if(!t||!t.classList||!t.classList.contains("repl342q"))return;var q=String(t.value||"").trim(),box=t.parentNode;if(!box)return;
+  [].forEach.call(box.querySelectorAll("label.ckl"),function(l){var i=l.querySelector('input[data-ch="rr-repl"],input[type=checkbox]');l.style.display=!q||(i&&i.checked)||l.textContent.indexOf(q)>=0?"":"none"})});
+/* 창을 새로 열면 예전 퇴사자 보기는 꺼진 상태로 */
+var REPL342_F=null;regBefore("v342 예전 퇴사자 끄기",function(){if(S.rrF!==REPL342_F){REPL342_F=S.rrF||null;S.replOld=false}});
+
+/* ② 완료 파일 하나씩 */
+addJob=layer("addJob",addJob,12661,"v342 완료 파일 하나씩",function(p){return function(kind,ref,payload){var F=payload&&Array.isArray(payload.files)?payload.files:null;
+  if(kind!=="upload_complete"||!F||F.length<2)return p.apply(this,arguments);
+  var rep=payload.replace_ids||[],last=null;
+  F.forEach(function(f,i){var P=Object.assign({},payload,{files:[f],part:(i+1)+"/"+F.length});if(i<F.length-1)P.replace_ids=[];else P.replace_ids=rep;last=p.call(this,kind,ref,P)},this);
+  return last}});
 
 /* ============ 렌더 ============ */
 function renderMain(){
