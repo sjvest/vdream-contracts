@@ -19386,7 +19386,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v347";APP_VER_ON="12/3";APP_NOTE="채용조건 조율: 직무 상세만 바꿀 때 '대분류를 골라 주세요'로 막히던 것 → 대분류를 안 고르면 그 줄의 지금 대분류 · 대분류 · 상세가 지금과 같으면 안내";
+APP_VER="v348";APP_VER_ON="12/3";APP_NOTE="조율 요청 채널톡 알림: 같은 조율 요청은 방마다 한 스레드(다음 알림부터 댓글) · 처리 완료 알림 추가(완료 안 누른 쪽 방의 같은 스레드)";
 
 /* ================================================================
    v208
@@ -24140,7 +24140,7 @@ regSection("org",{id:"pt279org",order:7,transform:function(h){try{if(typeof h!==
 regActs({"pt279-orgall":function(D0){if(S.role!=="admin")return;var L=pt279Org(D0.o);if(!L.length)return;askConfirm("이 기관 모두 합치기",L.length+"쌍을 포트폴리오 하나로 합치고 추천인재 기록은 지울까요? (변경 이력에 남아요)","합치기",function(){var n=0;L.forEach(function(x){n+=pt277Merge(x.p,x.t)});toast(L.length+"쌍 합쳤어요"+(n?" · 연결 "+n+"건 옮김":""));render()})}});
 
 /* ⑤ 조율 요청 채널톡 알림 */
-SH_K.push(["tkq","조율 요청 · 채용파트로",1,"조율 요청(처우 협의 빼고) 차례가 채용파트로 넘어갈 때 · 받는 담당 태그 · 기본 채용파트 방"],["tka","조율 요청 · 운영파트로",1,"조율 요청(처우 협의 빼고) 차례가 운영파트로 넘어갈 때 · 받는 담당 태그 · 기본 운영파트 방(없으면 공통방)"]);SH_KL.tkq=SH_K[SH_K.length-2];SH_KL.tka=SH_K[SH_K.length-1];
+SH_K.push(["tkq","조율 요청 · 채용파트로",1,"조율 요청(처우 협의 빼고) 차례가 채용파트로 넘어갈 때 · 처리 완료(운영 · 관리자가 완료) · 같은 요청은 한 스레드 · 받는 담당 태그 · 기본 채용파트 방"]/* v348 */,["tka","조율 요청 · 운영파트로",1,"조율 요청(처우 협의 빼고) 차례가 운영파트로 넘어갈 때 · 처리 완료(채용이 완료) · 같은 요청은 한 스레드 · 받는 담당 태그 · 기본 운영파트 방(없으면 공통방)"]);SH_KL.tkq=SH_K[SH_K.length-2];SH_KL.tka=SH_K[SH_K.length-1];
 if(SH_KL.tk4q)SH_KL.tk4q[2]=1;if(SH_KL.tk4a)SH_KL.tk4a[2]=1;/* ⑥ 처우 협의 기본 켜짐 (직접 끈 설정은 그대로) */
 var _rmDef279=rmDef;rmDef=function(kind){if(kind==="tkq")return rmGrp("채용파트")?["채용파트"]:[ROOM_C];if(kind==="tka")return rmGrp("운영파트")?["운영파트"]:[ROOM_C];return _rmDef279(kind)};
 var TK279={};
@@ -24149,7 +24149,7 @@ function tk279Send(t,toRec){var kind=toRec?"tkq":"tka";if(!shOn(kind))return;var
   var head="[조율 요청 · "+t.kind+" · "+org+"] "+(toRec?"채용파트 차례":"운영파트 차례"),L=["["+cn+"]"+(N.length?" "+(N.length>2?N[0]+" 외 "+(N.length-1)+"명":N.join(", ")):"")];
   if(last)L.push("· 마지막 기록: "+String(last.text||"").replace(/\s+/g," ").slice(0,120));if(t.due)L.push("· 언제까지: "+md(t.due));
   var body=(tg.ch?tg.ch+" ":"")+head+"\n"+L.join("\n")+"\n작성 "+(me.ch||mn),app=(tg.app?tg.app+" ":"")+head+"\n"+L.join("\n")+"\n작성 "+mn;
-  shOut({kind:kind,cid:r.company,key:null,title:"■ 조율 요청 · "+(toRec?"채용파트로":"운영파트로")+" ["+cn+"] - ("+((st(S.me)||{}).part||"")+")",body:body,app:app,reply:null,to:[who].filter(function(x){return x&&st(x)&&x!==S.me}),wk:N.join(", ")})}
+  shOut({kind:kind,cid:r.company,key:"tk|"+t.id/* v348 같은 조율 요청 = 한 스레드 */,title:"■ 조율 요청 · "+(toRec?"채용파트로":"운영파트로")+" ["+cn+"] - ("+((st(S.me)||{}).part||"")+")",body:body,app:app,reply:body,to:[who].filter(function(x){return x&&st(x)&&x!==S.me}),wk:N.join(", ")})}
 regBefore("v279 조율 요청 차례 기억",function(){(DB.talks||[]).forEach(function(t){if(t&&t.id)TK279[t.id]=t.turn})});
 var _tkSave279;tkSave=layer("tkSave",tkSave,11991,"v279 조율 요청 알림",function(p){_tkSave279=p;return function(){try{(DB.talks||[]).forEach(function(t){if(!t||!t.id)return;var b=TK279[t.id];TK279[t.id]=t.turn;if(b==null||b===t.turn||t.st!=="진행"||t.kind==="처우 협의")return;
   var sb=b==="ops"||b==="cw"?"ops":"rec",sa=tk2Side(t);if(sb===sa||(t.turn!=="ops"&&t.turn!=="rec"))return;tk279Send(t,sa==="rec")})}catch(e){console.warn("[v279 조율 요청 알림]",e)}return _tkSave279.apply(this,arguments)}});
@@ -27920,6 +27920,30 @@ regAfter("v345 상시 표시", function () { try {
   [].forEach.call(document.querySelectorAll('input[data-rrf="due_date"]'), function (i) { if (i.value || (i.parentNode && i.parentNode.querySelector(".st345"))) return; i.insertAdjacentHTML("afterend", ' <span class="b sm st345">상시 · 수급되는 대로</span> <span class="small muted">날짜를 넣고 저장하면 상시가 풀려요</span>') });
 } catch (e) { console.warn("[v345 상시]", e) } });
 rrSave = layer("rrSave", rrSave, 12691, "v345 날짜 넣으면 상시 풀림", function (p) { return function () { var F = S.rrF; if (F && typeof rrFormRead === "function") rrFormRead(F); if (F && F.due_date && F.due_open) F.due_open = false; return p.apply(this, arguments) } });
+
+/* ================================================================
+   v348 조율 요청 채널톡 알림 · 스레드 + 처리 완료
+     · 같은 조율 요청 → 방마다 한 스레드 (키 tk|<조율 id> · 첫 알림 = 새 글 · 다음부터 댓글) — 0320 tk279Send
+     · 처리 완료(tk2Done) → 완료 안 누른 쪽 방의 같은 스레드에 댓글 (그 방에 원글이 없으면 새 글)
+       · 채용파트가 완료 → '조율 요청 · 운영파트로' 방 · 그 밖(운영 · 관리자) → '조율 요청 · 채용파트로' 방
+       · 켜고 끄기 · 방 설정도 그 알림을 따라감 · 처우 협의는 빼요 (따로 흐름)
+   ================================================================ */
+function tk348Done(t, by) {
+  if (!t || !t.id || t.kind === "처우 협의") return;
+  var me = st(by) || {}, toRec = me.part !== "채용파트", kind = toRec ? "tkq" : "tka";
+  if (typeof shOn !== "function" || !shOn(kind)) return;
+  var r = rcOf(t.rr); if (!r || !r.company) return;
+  var cn = (comp(r.company) || {}).name || "", N = tkNames(t), who = tkWho(Object.assign({}, t, { turn: toRec ? "rec" : "ops" }));
+  var tg = tag273(who, toRec ? "rec" : "ops"), mt = shCfg().tag ? tag273One(by) : { ch: "", app: "" }, mn = me.name || "";
+  var org = t.org === "고객사" ? "기업 요청" : t.org === "후보자" ? "근로자 요청" : "내부";
+  var head = "✅ [조율 완료 · " + t.kind + " · " + org + "]", L = ["[" + cn + "]" + (N.length ? " " + (N.length > 2 ? N[0] + " 외 " + (N.length - 1) + "명" : N.join(", ")) : ""), "· 결과: " + String(t.result || "완료").replace(/\s+/g, " ").slice(0, 200)];
+  var body = (tg.ch ? tg.ch + " " : "") + head + "\n" + L.join("\n") + "\n처리 " + (mt.ch || mn), app = (tg.app ? tg.app + " " : "") + head + "\n" + L.join("\n") + "\n처리 " + mn;
+  shOut({ kind: kind, cid: r.company, key: "tk|" + t.id, title: "■ 조율 요청 · 처리 완료 [" + cn + "] - (" + (me.part || "") + ")", body: body, app: app, reply: body, to: [who].filter(function (x) { return x && st(x) && x !== by }), wk: N.join(", ") })
+}
+tk2Done = layer("tk2Done", tk2Done, 12481, "v348 조율 완료 알림", function (p) { return function (t) {
+  var b = t && t.st, rv = p.apply(this, arguments);
+  try { if (t && b !== "완료" && t.st === "완료") tk348Done(t, S.me) } catch (e) { console.warn("[v348 조율 완료 알림]", e) }
+  return rv } });
 
 /* ============ 렌더 ============ */
 function renderMain(){
