@@ -19386,7 +19386,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v346";APP_VER_ON="12/3";APP_NOTE="채용조건 조율: 직무는 대분류 + 상세(비워도 됨)로 · 직무 · 인원은 어느 줄인지 고름(대체 줄 포함) · 반영하면 그 줄 · 그 줄 후보 직무 · 끝나지 않은 입구서 직무까지 바뀜 (합격 → 입구서 → 신규입사자 등록이 바뀐 직무로)";
+APP_VER="v347";APP_VER_ON="12/3";APP_NOTE="채용조건 조율: 직무 상세만 바꿀 때 '대분류를 골라 주세요'로 막히던 것 → 대분류를 안 고르면 그 줄의 지금 대분류 · 대분류 · 상세가 지금과 같으면 안내";
 
 /* ================================================================
    v208
@@ -27817,11 +27817,16 @@ tkNewForm = layer("tkNewForm", tkNewForm, 12681, "v345 채용조건 조율", fun
   h = h.split(">채용 조건</button>").join(">" + CC345_LAB + "</button>");
   try { if (S.tkNew && S.tkNew.kind === "채용 조건") { var i = h.lastIndexOf('<div class="tkfoot">'); if (i > 0) h = h.slice(0, i) + cc345NewHtml(rid) + h.slice(i) } } catch (e) { console.warn("[v345]", e) }
   return h } });
-function cc345Check(C) { if (!C || !C.keys.length) return "바꿀 조건을 하나 이상 골라 주세요";
-  for (var i = 0; i < C.keys.length; i++) { var k = C.keys[i], it = C.it[k] || {}; if (k === "job" && !(it.to || {}).job) return "직무: 대분류를 골라 주세요"; if (!cc345Txt(k, it.to)) return cc345L(k) + ": 요청할 내용을 넣어 주세요"; if (!it.why) return cc345L(k) + ": 사유를 골라 주세요" } return "" }
+function cc345Check(C, r) { if (!C || !C.keys.length) return "바꿀 조건을 하나 이상 골라 주세요";
+  for (var i = 0; i < C.keys.length; i++) { var k = C.keys[i], it = C.it[k] || (C.it[k] = { to: {}, why: "", memo: "" });
+    if (k === "job") { var o = cc345Line(r, it.to); it.to = Object.assign({}, it.to || {});/* v347 대분류를 고르지 않으면 그 줄의 지금 대분류 (상세만 바꾸는 경우) */
+      if (!it.to.job && o) it.to.job = o.j.job || ""; if (it.to.det === undefined && o) it.to.det = o.j.detail || "";
+      if (!it.to.job) return "직무: 대분류를 골라 주세요";
+      if (o && it.to.job === (o.j.job || "") && String(it.to.det || "").trim() === String(o.j.detail || "").trim()) return "직무: 지금과 같아요 · 바꿀 대분류나 상세를 넣어 주세요" }
+    if (!cc345Txt(k, it.to)) return cc345L(k) + ": 요청할 내용을 넣어 주세요"; if (!it.why) return cc345L(k) + ": 사유를 골라 주세요" } return "" }
 var CC345P = null;
 document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="tk2-create"]'); if (!b || !S.tkNew || S.tkNew.kind !== "채용 조건") return;
-  var C = cc345New(S.tkNew), m = cc345Check(C); if (m) { ev.preventDefault(); ev.stopImmediatePropagation(); toast(m); return }
+  var C = cc345New(S.tkNew), m = cc345Check(C, rcOf(b.dataset.rr)); if (m) { ev.preventDefault(); ev.stopImmediatePropagation(); toast(m); return }
   var r = rcOf(b.dataset.rr); CC345P = { rr: b.dataset.rr, items: C.keys.map(function (k) { var it = C.it[k]; if (k === "job" || k === "head") { var o = cc345Line(r, it.to); it.to = Object.assign({}, it.to || {}); if (o) it.to.line = o.i; if (k === "job" && it.to.job === undefined && o) it.to.job = o.j.job || "" } return { k: k, from: cc345Cur(r, k, it.to), to: JSON.parse(JSON.stringify(it.to || {})), why: it.why, memo: it.memo || "", res: "", got: null, applied: "" } }) } }, true);
 tkSave = layer("tkSave", tkSave, 12681, "v345 채용조건 조율 붙이기", function (p) { return function () {
   (DB.talks || []).forEach(function (x) { if (x.cc345new) { x.turn = "ops"; delete x.cc345new } });/* 등록 직후 차례는 운영파트 (등록 동작이 차례를 다시 정해도) */
