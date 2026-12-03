@@ -2130,6 +2130,8 @@ select.k327.rp{border-color:#DCD7F0;background:#F6F5FB;color:#4b3f99}
 .rm339t{margin-left:6px}
 /* v341 우선순위 */
 .star341b{cursor:pointer;border:1px dashed #d4a017;background:#fffbea;color:#8a6500}.star341b.on{border-style:solid;background:#fff3c4;font-weight:600}.star341{background:#fff3c4;color:#8a6500}.btn.star341f.on{background:#fff3c4;border-color:#d4a017;color:#8a6500}
+/* v345 채용조건 조율 */
+.cc345{border:1px solid #e3def5;border-radius:8px;padding:8px 10px;margin:6px 0 8px;background:#faf9fe}.cc345h{margin-bottom:6px}.cc345ks{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.cc345t{width:100%}.cc345t td,.cc345t th{vertical-align:middle;padding:4px 6px}.cc345t tr.cc345ok td{background:#f3faf5}.cc345x{margin-top:6px}.cc345f{margin-top:8px;display:flex;gap:8px;align-items:center}.cc345due .btn.on{background:#ece9f7;border-color:#584c9d;color:#433594}.st345{background:#ece9f7;color:#433594}.cc345k{background:#ece9f7;color:#433594}.cc345 select,.cc345 input{width:auto;display:inline-block;max-width:100%;margin:1px 0}.cc345t td:first-child{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -19384,7 +19386,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v344";APP_VER_ON="12/2";APP_NOTE="채용 요청: 이름으로 넣은 '홍OO 자리' 줄 배지가 '추가'로 보이던 것 → 대체 · 이름 자리 직무를 안 고르고 저장하면 안내하고 멈춤 (조용히 빠지던 것)";
+APP_VER="v345";APP_VER_ON="12/3";APP_NOTE="조율 요청 '채용조건 조율': 바꿀 조건(마감 · 급여 · 시간 · 근무지 · 직무 · 인원 · 장애 조건 · 기타)을 지금 → 요청 · 사유로 요청 → 운영파트가 항목마다 협의완료 · 일부 협의 · 협의불가 · 보류 → [결과 반영] 시 채용 요청에 바로 반영 · 기업 메모 [직무조건 협의] · 마감 '상시'(수급되는 대로)";
 
 /* ================================================================
    v208
@@ -27736,6 +27738,165 @@ rr332ReplRow=layer("rr332ReplRow",rr332ReplRow,12671,"v343 접힘에도 이름 �
 /* v344 이름 자리 줄 직무 없이 저장하면 조용히 빠지던 것 → 막고 안내 */
 rrSave=layer("rrSave",rrSave,12681,"v344 이름 자리 직무",function(p){return function(){var F=S.rrF;if(F&&typeof rrFormRead==="function")rrFormRead(F);
   var j=F&&(F.jobs||[]).find(function(x){return x&&x.rnm&&!x.job});if(j){toast(j.rnm+" 자리 직무를 골라 주세요");return}return p.apply(this,arguments)}});
+
+/* ==========================================================
+   v345 조율 요청 '채용조건 조율' (종류 값은 예전 그대로 "채용 조건" · 화면 이름만 바꿈)
+     ① 채용파트: 바꿀 항목(마감기한 · 급여 · 근무시간·요일 · 근무지 · 직무 · 인원 · 장애 조건 · 기타)을 고르고
+        항목마다 지금(채용 요청에서 자동) → 이렇게 요청 · 사유(필수) · 메모
+     ② 운영파트: 고객사와 협의 후 항목마다 결과 = 협의완료 · 일부 협의(합의한 값 입력) · 협의불가 · 보류
+        · 요청에 없던 변경도 추가 (예: 조건은 안 됐지만 마감만 늘어남 · 마감 빠른 버튼 상시 · +2주 · 다음 달 말 · 날짜)
+     ③ [결과 반영]: 협의완료 · 일부 협의 → 채용 요청에 바로 반영 (변경 이력 '채용조건 조율') · 협의불가 · 보류 → 조율 기록에만
+        · 모든 결과는 기업 메모에 [직무조건 협의] 한 줄 · 보류가 남으면 조율은 열린 채 7일 뒤 다시 운영 차례 · 다 정해지면 완료
+     ④ 마감 '상시' = 수급되는 대로: 채용 요청 마감일을 비우고 due_open (v345 SQL) · 요청서 · 상세에 [상시] 표시 · 마감 지남 · 마감 준수 판정에서 빠짐
+        · 요청서에서 마감일을 다시 넣고 저장하면 상시가 풀림
+     저장: recruit_talks.conf.cc (기존 칸) · recruit_requests.due_open (새 칸 · 없으면 조율 기록으로 판단)
+   ========================================================== */
+var CC345 = [["due", "마감기한"], ["pay", "급여"], ["time", "근무시간·요일"], ["place", "근무지"], ["job", "직무"], ["head", "인원"], ["dis", "장애 조건"], ["etc", "기타"]];
+var CC345_WHY = ["직무 난이도", "지역 조건", "근무조건(시간·급여)", "장애유형·요건 제한", "지원자 부족", "기타"];
+var CC345_RES = ["협의완료", "일부 협의", "협의불가", "보류"];
+var CC345_LAB = "채용조건 조율";
+function cc345L(k) { var x = CC345.find(function (c) { return c[0] === k }); return x ? x[1] : k }
+/* ---------- due_open 칸 ---------- */
+var SV345 = { ok: !LIVE, probed: false };
+function sv345Tb() { if (SV345.ok) colxAdd("rr", [["due_open", null, "bool"]]) } sv345Tb();
+loadAll = layer("loadAll", loadAll, 12681, "v345 상시 칸", function (p) { return function () { var a = arguments, self = this;
+  var pr = (!LIVE || SV345.probed || typeof sb === "undefined" || !sb) ? Promise.resolve() : (SV345.probed = true, Promise.resolve(sb.from("recruit_requests").select("due_open").limit(1)).then(function (r) { SV345.ok = !r.error }, function () { SV345.ok = false }));
+  return pr.then(function () { sv345Tb(); return p.apply(self, a) }) } });
+function rr345Open(r) { if (!r) return false; if (r.due_date) return false; if (SV345.ok && r.due_open === true) return true;
+  return (DB.talks || []).some(function (t) { return t.rr === r.id && t.conf && t.conf.cc && (t.conf.cc.items || []).some(function (it) { return it.k === "due" && it.applied && it.res !== "협의불가" && it.res !== "보류" && cc345Val(it).v === "상시" }) }) }
+/* ---------- 값 읽기 · 글자 ---------- */
+function cc345Jobs(r) { return (r.jobs || []).filter(function (j) { return j && j.job }).map(function (j) { return j.job + (j.n ? " " + j.n + "명" : "") }).join(", ") }
+function cc345Head(r) { return (r.jobs || []).reduce(function (s, j) { return s + (j && (j.job || j.repl || j.rnm) ? (+j.n || 1) : 0) }, 0) }
+function cc345Cur(r, k) { if (!r) return "";
+  if (k === "due") return rr345Open(r) ? "상시" : (r.due_date ? md(r.due_date) : "미정");
+  if (k === "pay") return r.pay_type === "최저시급" ? "최저시급" : ((r.pay_type || "") + (r.pay_amount ? " " + won(r.pay_amount) + "원" : "")).trim() || "미정";
+  if (k === "time") return [r.wk_days ? "주 " + r.wk_days + "일" : "", r.day_hours ? "하루 " + r.day_hours + "시간" : "", r.time_note || ""].filter(Boolean).join(" · ") || "미정";
+  if (k === "place") return [r.work_type || "", r.work_note || ""].filter(Boolean).join(" · ") || "미정";
+  if (k === "job") return cc345Jobs(r) || "미정";
+  if (k === "head") return cc345Head(r) + "명";
+  if (k === "dis") return [r.dis_level || "", (r.dis_require || []).length ? "필수 " + r.dis_require.join("·") : "", (r.dis_exclude || []).length ? "제외 " + r.dis_exclude.join("·") : ""].filter(Boolean).join(" · ") || "무관";
+  return "" }
+function cc345Txt(k, v) { v = v || {};
+  if (k === "due") return v.v === "상시" ? "상시 (수급되는 대로)" : v.v ? md(v.v) : "";
+  if (k === "pay") return ((v.pt || "") + (v.amt ? " " + won(v.amt) + "원" : "")).trim();
+  if (k === "time") return [v.days ? "주 " + v.days + "일" : "", v.hrs ? "하루 " + v.hrs + "시간" : "", v.note || ""].filter(Boolean).join(" · ");
+  if (k === "place") return [v.wt || "", v.note || ""].filter(Boolean).join(" · ");
+  if (k === "head") return v.n ? v.n + "명" : "";
+  return v.text || "" }
+function cc345Val(it) { return (it.res === "일부 협의" || it.res === "협의완료") && it.got && cc345Txt(it.k, it.got) ? it.got : (it.to || {}) }
+function cc345Base(r) { return r && r.due_date && r.due_date >= TODAY ? r.due_date : TODAY }
+function cc345Eom(d) { var x = pd(d), e = new Date(x.getFullYear(), x.getMonth() + 2, 0); return e.getFullYear() + "-" + ("0" + (e.getMonth() + 1)).slice(-2) + "-" + ("0" + e.getDate()).slice(-2) }
+/* ---------- 입력칸 ---------- */
+function cc345Inp(k, v, key) { v = v || {}; var a = function (f) { return ' data-cc345="' + esc(key + "|" + f) + '"' };
+  if (k === "due") return '<span class="cc345due">' + [["상시", "상시"], ["+2w", "+2주"], ["nextm", "다음 달 말"]].map(function (b) { return '<button type="button" class="btn xs' + ((b[0] === "상시" && v.v === "상시") ? " on" : "") + '" data-act="cc345-due" data-key="' + esc(key) + '" data-v="' + b[0] + '">' + b[1] + '</button>' }).join("") +
+    ' <input type="date"' + a("v") + ' value="' + esc(v.v && v.v !== "상시" ? v.v : "") + '" style="width:140px"></span>';
+  if (k === "pay") return '<select' + a("pt") + '>' + ["", "최저시급"].concat(RR_PAYT).filter(function (x, i, A) { return A.indexOf(x) === i }).map(function (x) { return '<option' + (v.pt === x ? " selected" : "") + '>' + esc(x) + '</option>' }).join("") + '</select> <input inputmode="numeric"' + a("amt") + ' value="' + esc(v.amt ? won(v.amt) : "") + '" placeholder="금액" style="width:110px">원';
+  if (k === "time") return '주 <input inputmode="numeric"' + a("days") + ' value="' + esc(v.days || "") + '" style="width:42px">일 · 하루 <input inputmode="decimal"' + a("hrs") + ' value="' + esc(v.hrs || "") + '" style="width:48px">시간 <input' + a("note") + ' value="' + esc(v.note || "") + '" placeholder="시간대 (예: 10~15시)" style="width:140px">';
+  if (k === "place") return '<select' + a("wt") + '>' + [""].concat(RR_WT).map(function (x) { return '<option' + (v.wt === x ? " selected" : "") + '>' + esc(x) + '</option>' }).join("") + '</select> <input' + a("note") + ' value="' + esc(v.note || "") + '" placeholder="지역 · 근무지 메모" style="width:180px">';
+  if (k === "head") return '<input inputmode="numeric"' + a("n") + ' value="' + esc(v.n || "") + '" style="width:52px">명';
+  return '<input' + a("text") + ' value="' + esc(v.text || "") + '" placeholder="' + (k === "job" ? "예: 사무보조 → 데이터 입력" : "내용") + '" style="width:260px">' }
+/* ---------- ① 새로 만들기 ---------- */
+function cc345New(F) { F.cc = F.cc || { keys: [], it: {} }; return F.cc }
+function cc345NewHtml(rid) { var F = S.tkNew, C = cc345New(F), r = rcOf(rid);
+  var h = '<div class="cc345 cc345n"><div class="cc345h"><b>바꿀 조건</b> <span class="small muted">여러 개 고를 수 있어요 · 지금 값은 채용 요청에서 자동 · 사유는 필수</span></div><div class="cc345ks">' +
+    CC345.map(function (c) { return '<button type="button" class="chip sm' + (C.keys.indexOf(c[0]) >= 0 ? " on" : "") + '" data-act="cc345-k" data-k="' + c[0] + '">' + c[1] + '</button>' }).join("") + '</div>';
+  if (C.keys.length) h += '<table class="mini cc345t"><thead><tr><th>항목</th><th>지금</th><th>이렇게 요청</th><th>사유</th></tr></thead><tbody>' + C.keys.map(function (k) { var it = C.it[k] || (C.it[k] = { to: {}, why: "", memo: "" });
+      return '<tr><td><b>' + esc(cc345L(k)) + '</b></td><td class="small">' + esc(cc345Cur(r, k)) + '</td><td>' + cc345Inp(k, it.to, "n|" + k + "|to") + '</td><td><select data-cc345="n|' + k + '|why"><option value="">사유 선택</option>' + CC345_WHY.map(function (w) { return '<option' + (it.why === w ? " selected" : "") + '>' + esc(w) + '</option>' }).join("") + '</select> <input data-cc345="n|' + k + '|memo" value="' + esc(it.memo || "") + '" placeholder="메모 (선택)" style="width:150px"></td></tr>' }).join("") + '</tbody></table>';
+  else h += '<p class="hint" style="margin:6px 0">바꿀 조건을 골라 주세요</p>';
+  return h + '</div>' }
+tkNewForm = layer("tkNewForm", tkNewForm, 12681, "v345 채용조건 조율", function (p) { return function (rid) { var h = p.apply(this, arguments); if (typeof h !== "string") return h;
+  h = h.split(">채용 조건</button>").join(">" + CC345_LAB + "</button>");
+  try { if (S.tkNew && S.tkNew.kind === "채용 조건") { var i = h.lastIndexOf('<div class="tkfoot">'); if (i > 0) h = h.slice(0, i) + cc345NewHtml(rid) + h.slice(i) } } catch (e) { console.warn("[v345]", e) }
+  return h } });
+function cc345Check(C) { if (!C || !C.keys.length) return "바꿀 조건을 하나 이상 골라 주세요";
+  for (var i = 0; i < C.keys.length; i++) { var k = C.keys[i], it = C.it[k] || {}; if (!cc345Txt(k, it.to)) return cc345L(k) + ": 요청할 내용을 넣어 주세요"; if (!it.why) return cc345L(k) + ": 사유를 골라 주세요" } return "" }
+var CC345P = null;
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="tk2-create"]'); if (!b || !S.tkNew || S.tkNew.kind !== "채용 조건") return;
+  var C = cc345New(S.tkNew), m = cc345Check(C); if (m) { ev.preventDefault(); ev.stopImmediatePropagation(); toast(m); return }
+  var r = rcOf(b.dataset.rr); CC345P = { rr: b.dataset.rr, items: C.keys.map(function (k) { var it = C.it[k]; return { k: k, from: cc345Cur(r, k), to: JSON.parse(JSON.stringify(it.to || {})), why: it.why, memo: it.memo || "", res: "", got: null, applied: "" } }) } }, true);
+tkSave = layer("tkSave", tkSave, 12681, "v345 채용조건 조율 붙이기", function (p) { return function () {
+  (DB.talks || []).forEach(function (x) { if (x.cc345new) { x.turn = "ops"; delete x.cc345new } });/* 등록 직후 차례는 운영파트 (등록 동작이 차례를 다시 정해도) */
+  if (CC345P) { var P = CC345P; CC345P = null;
+    var t = (DB.talks || []).slice().reverse().find(function (x) { return x.rr === P.rr && x.kind === "채용 조건" && !(x.conf && x.conf.cc) });
+    if (t) { t.conf = Object.assign({}, t.conf || {}, { cc: { items: P.items } }); t.turn = "ops"; t.cc345new = 1;
+      tkMsg(t, "내부", "채용조건 조율 요청 · " + P.items.map(function (it) { return cc345L(it.k) + " " + it.from + " → " + cc345Txt(it.k, it.to) + " (사유: " + it.why + (it.memo ? " · " + it.memo : "") + ")" }).join(" / ")) } }
+  return p.apply(this, arguments) } });
+/* ---------- ② 카드 (결과 입력) ---------- */
+function cc345Of(t) { return t && t.kind === "채용 조건" && t.conf && t.conf.cc ? t.conf.cc : null }
+function cc345Sum(it) { var v = cc345Val(it); return cc345L(it.k) + " " + (it.from || "") + " → " + (cc345Txt(it.k, it.to) || "—") + (it.res ? " " + it.res + (it.res === "일부 협의" ? "(" + cc345Txt(it.k, v) + ")" : "") : "") }
+function cc345CardHtml(t) { var C = cc345Of(t), done = t.st === "완료", r = rcOf(t.rr);
+  var h = '<div class="cc345 cc345c"><div class="cc345h"><b>' + CC345_LAB + '</b> <span class="small muted">운영파트가 고객사와 협의한 뒤 항목마다 결과를 골라 [결과 반영] · 협의완료 · 일부 협의는 채용 요청에 바로 반영돼요</span></div>' +
+    '<table class="mini cc345t"><thead><tr><th>항목</th><th>요청 때</th><th>요청</th><th>사유</th><th>결과</th><th>합의한 값</th></tr></thead><tbody>' +
+    C.items.map(function (it, i) { var key = "t|" + t.id + "|" + i, lock = !!it.applied || done;
+      return '<tr class="' + (it.applied ? "cc345ok" : "") + '"><td><b>' + esc(cc345L(it.k)) + '</b>' + (it.extra ? ' <span class="b sm">추가</span>' : "") + '</td><td class="small">' + esc(it.from || "") + '</td><td class="small">' + esc(cc345Txt(it.k, it.to) || (it.extra ? "—" : "")) + '</td><td class="small">' + esc((it.why || "") + (it.memo ? " · " + it.memo : "")) + '</td>' +
+        '<td>' + (lock ? '<span class="b sm ' + (it.res === "협의완료" ? "ok" : it.res === "일부 협의" ? "warn" : it.res === "협의불가" ? "bad" : "") + '">' + esc(it.res || "—") + '</span>' + (it.applied ? ' <span class="small muted">' + esc(String(it.applied).slice(5, 10)) + '</span>' : "") :
+          '<select data-cc345="' + key + '|res"><option value="">결과 선택</option>' + CC345_RES.map(function (x) { return '<option' + (it.res === x ? " selected" : "") + '>' + x + '</option>' }).join("") + '</select>') + '</td>' +
+        '<td>' + (lock ? '<span class="small">' + esc(it.res === "일부 협의" || it.res === "협의완료" ? cc345Txt(it.k, cc345Val(it)) : "") + '</span>' : (it.res === "일부 협의" || it.res === "협의완료" ? cc345Inp(it.k, it.got || it.to, key + "|got") : '<span class="small muted">' + (it.res === "보류" ? "다음에 다시 협의" : it.res === "협의불가" ? "기록만 남아요" : "") + '</span>')) + '</td></tr>' }).join("") + '</tbody></table>';
+  if (!done) { var used = C.items.filter(function (it) { return !it.applied }).map(function (it) { return it.k });
+    h += '<div class="cc345x"><span class="small muted">요청에 없던 변경</span> ' + CC345.filter(function (c) { return used.indexOf(c[0]) < 0 }).map(function (c) { return '<button type="button" class="linkbtn small" data-act="cc345-add" data-id="' + t.id + '" data-k="' + c[0] + '">+ ' + c[1] + '</button>' }).join(" · ") + '</div>' +
+      '<div class="cc345f"><button class="btn sm pri" data-act="cc345-apply" data-id="' + t.id + '">결과 반영</button> <span class="small muted">결과를 고른 항목만 반영 · 보류가 남으면 조율은 열린 채 7일 뒤 다시 운영 차례 · 모두 정해지면 완료</span></div>' }
+  return h + '</div>' }
+tkCard = layer("tkCard", tkCard, 12681, "v345 채용조건 조율 카드", function (p) { return function (t) { var h = p.apply(this, arguments); if (typeof h !== "string" || !t || t.kind !== "채용 조건") return h;
+  h = h.split('<span class="b sm">채용 조건</span>').join('<span class="b sm cc345k">' + CC345_LAB + '</span>');
+  var C = cc345Of(t); if (!C) return h;
+  try { var i = h.indexOf('<div class="tk2b">');
+    if (i >= 0) { i += '<div class="tk2b">'.length; h = h.slice(0, i) + cc345CardHtml(t) + h.slice(i) }
+    else { var j = h.indexOf("</div>"); if (j > 0) h = h.slice(0, j + 6) + '<div class="tklast small cc345b"><span class="muted">조건</span> ' + esc(C.items.map(cc345Sum).join(" · ").slice(0, 170)) + '</div>' + h.slice(j + 6) } } catch (e) { console.warn("[v345 카드]", e) }
+  return h } });
+/* ---------- 입력 · 동작 ---------- */
+function cc345Slot(key) { var q = key.split("|");
+  if (q[0] === "n") { var C = cc345New(S.tkNew), it = C.it[q[1]] || (C.it[q[1]] = { to: {}, why: "", memo: "" }); return { o: it, f: q[2], sub: q[3] } }
+  if (q[0] === "t") { var t = tkOf(q[1]), C2 = cc345Of(t); if (!C2) return null; var it2 = C2.items[+q[2]]; if (!it2) return null; return { o: it2, f: q[3], sub: q[4], t: t } } return null }
+function cc345Set(key, val) { var s = cc345Slot(key); if (!s) return null;
+  if (s.sub) { if (s.f === "got" && !s.o.got) s.o.got = JSON.parse(JSON.stringify(s.o.to || {})); s.o[s.f] = Object.assign({}, s.o[s.f] || {}); if (s.sub === "amt" || s.sub === "n" || s.sub === "days") val = String(val).replace(/[^\d.]/g, ""); s.o[s.f][s.sub] = val }
+  else s.o[s.f] = val;
+  return s }
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset || !el.dataset.cc345) return; var s = cc345Set(el.dataset.cc345, el.value); if (!s) return;
+  if (s.t) { if (s.f === "res" && (el.value === "일부 협의" || el.value === "협의완료") && !s.o.got) s.o.got = JSON.parse(JSON.stringify(s.o.to || {})); tkSave() }
+  if (s.f === "res" || el.tagName === "SELECT") render() });
+document.addEventListener("input", function (ev) { var el = ev.target; if (!el || !el.dataset || !el.dataset.cc345 || el.tagName === "SELECT") return; cc345Set(el.dataset.cc345, el.value) });
+regActs({
+  "cc345-k": function (D0) { var C = cc345New(S.tkNew), i = C.keys.indexOf(D0.k); if (i >= 0) C.keys.splice(i, 1); else C.keys.push(D0.k); render(); return true },
+  "cc345-due": function (D0) { var key = D0.key, s = cc345Slot(key + "|v"), q = key.split("|"), rid = q[0] === "n" ? (S.rrSel || "") : (tkOf(q[1]) || {}).rr, r = rcOf(rid), v;
+    if (D0.v === "상시") v = "상시"; else if (D0.v === "+2w") v = addD(cc345Base(r), 14); else v = cc345Eom(TODAY);
+    cc345Set(key + "|v", v); if (q[0] === "t") tkSave(); render(); return true },
+  "cc345-add": function (D0) { var t = tkOf(D0.id), C = cc345Of(t); if (!C) return true; var r = rcOf(t.rr);
+    C.items.push({ k: D0.k, from: cc345Cur(r, D0.k), to: {}, why: "", memo: "", res: "협의완료", got: {}, applied: "", extra: 1 }); tkSave(); render(); return true },
+  "cc345-apply": function (D0) { cc345Apply(tkOf(D0.id)); return true }
+});
+/* ---------- ③ 반영 ---------- */
+function cc345Put(t, it) { var r = rcOf(t.rr); if (!r) return ""; var cn = (comp(r.company) || {}).name || "", v = cc345Val(it), k = it.k, src = "내부", note = "";
+  var set = function (f, nv) { var ov = r[f]; if (String(ov == null ? "" : ov) === String(nv == null ? "" : nv)) return; r[f] = nv; logChange("recruit_requests", r.id, cn, (RR_LB && RR_LB[f] || f) + " (채용조건 조율)", ov == null ? "" : (Array.isArray(ov) ? ov.join(",") : ov), nv, src) };
+  if (k === "due") { var R = rrRounds(r.id), L = R[R.length - 1];
+    if (v.v === "상시") { set("due_date", ""); if (L) L.due = ""; if (SV345.ok) r.due_open = true; if (S._rrDue) S._rrDue[r.id] = "" }
+    else if (v.v) { set("due_date", v.v); if (L) L.due = v.v; if (SV345.ok) r.due_open = false; if (S._rrDue) S._rrDue[r.id] = v.v } }
+  else if (k === "pay") { if (v.pt) set("pay_type", v.pt); if (v.amt) set("pay_amount", +String(v.amt).replace(/[^\d]/g, "")) }
+  else if (k === "time") { if (v.days) set("wk_days", +v.days); if (v.hrs) set("day_hours", String(v.hrs)); if (v.note) set("time_note", v.note) }
+  else if (k === "place") { if (v.wt) set("work_type", v.wt); if (v.note) set("work_note", v.note) }
+  else if (k === "head") { var P = (r.jobs || []).filter(function (j) { return j && j.job && !j.repl && !j.rnm }); if (P.length === 1 && v.n) { var b = P[0].n; P[0].n = +v.n; r.jobs = r.jobs.slice(); logChange("recruit_requests", r.id, cn, "인원 (채용조건 조율)", b, v.n, src) } else note = "인원은 요청서에서 직접 고쳐 주세요" }
+  else note = cc345L(k) + "은(는) 요청서에서 직접 고쳐 주세요";
+  return note }
+function cc345Apply(t) { var C = cc345Of(t); if (!C) return; var r = rcOf(t.rr); if (!r) return;
+  var todo = C.items.filter(function (it) { return !it.applied && it.res && it.res !== "보류" });
+  var bad = todo.find(function (it) { return (it.res === "협의완료" || it.res === "일부 협의") && !cc345Txt(it.k, cc345Val(it)) });
+  if (bad) { toast(cc345L(bad.k) + ": 합의한 값을 넣어 주세요"); return }
+  if (!todo.length && !C.items.some(function (it) { return it.res === "보류" && !it.applied })) { toast("결과를 고른 항목이 없어요"); return }
+  var notes = [], now = stamp(), me = st(S.me).name || "";
+  todo.forEach(function (it) { if (it.res === "협의완료" || it.res === "일부 협의") { var n = cc345Put(t, it); if (n) notes.push(n) } it.applied = now; it.by = me });
+  var hold = C.items.filter(function (it) { return !it.applied && (!it.res || it.res === "보류") });
+  var line = todo.map(cc345Sum).join(" · ");
+  if (line) { DB.memos.push({ id: nid(), table: "companies", tid: r.company, body: "[직무조건 협의] " + md(TODAY) + " · " + line + (todo.some(function (it) { return it.why }) ? " (사유: " + todo.filter(function (it) { return it.why }).map(function (it) { return it.why }).filter(function (x, i, A) { return A.indexOf(x) === i }).join(", ") + ")" : ""), author: me, at: now });
+    tkMsg(t, "자동", "결과 반영 · " + line) }
+  if (hold.length) { t.turn = "ops"; t.due = addD(TODAY, 7); tkMsg(t, "자동", "보류 " + hold.map(function (it) { return cc345L(it.k) }).join(", ") + " · " + md(t.due) + "에 다시 운영 차례"); tkSave(); toast("반영했어요 · 보류 " + hold.length + "건은 " + md(t.due) + "에 다시 볼게요" + (notes.length ? " · " + notes[0] : "")); render(); return }
+  if (notes.length) toast(notes[0]);
+  tk2Done(t, C.items.map(cc345Sum).join(" · ").slice(0, 200)) }
+/* ---------- ④ 상시 표시 · 요청서에서 날짜를 넣으면 풀림 ---------- */
+regAfter("v345 상시 표시", function () { try {
+  var r = S.rrSel && S.rrSel !== "new" ? rcOf(S.rrSel) : null; if (!r || !rr345Open(r)) return;
+  [].forEach.call(document.querySelectorAll(".rr2dates .d1"), function (d) { if (d.querySelector(".st345")) return; d.innerHTML = '<span>이력서 전달 마감</span><b>상시</b> <span class="b sm st345">수급되는 대로</span>' });
+  [].forEach.call(document.querySelectorAll('input[data-rrf="due_date"]'), function (i) { if (i.value || (i.parentNode && i.parentNode.querySelector(".st345"))) return; i.insertAdjacentHTML("afterend", ' <span class="b sm st345">상시 · 수급되는 대로</span> <span class="small muted">날짜를 넣고 저장하면 상시가 풀려요</span>') });
+} catch (e) { console.warn("[v345 상시]", e) } });
+rrSave = layer("rrSave", rrSave, 12691, "v345 날짜 넣으면 상시 풀림", function (p) { return function () { var F = S.rrF; if (F && typeof rrFormRead === "function") rrFormRead(F); if (F && F.due_date && F.due_open) F.due_open = false; return p.apply(this, arguments) } });
 
 /* ============ 렌더 ============ */
 function renderMain(){
