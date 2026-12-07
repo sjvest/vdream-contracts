@@ -18802,7 +18802,7 @@ function logBgLoad(){if(!LOG_BG||!READY||typeof sb==="undefined"||!sb)return;LOG
   var from=new Date(Date.now()-LOG_DAYS*864e5).toISOString(),to=new Date(Date.now()-7*864e5).toISOString(),out=[];
   function page(f){return sb.from("change_logs").select("*").gte("changed_at",from).lt("changed_at",to).order("changed_at",{ascending:false}).range(f,f+999).then(function(r){if(r.error)throw r.error;out=out.concat(r.data||[]);if((r.data||[]).length===1000)return page(f+1000)})}
   page(0).then(function(){var have={};(DB.logs||[]).forEach(function(l){have[l.id]=1});var add=[],raw=[];out.forEach(function(r){if(have[r.id])return;have[r.id]=1;raw.push(r);add.push(fromRow(d,r))});
-    if(typeof RAWC!=="undefined"&&RAWC)RAWC.change_logs=(RAWC.change_logs||[]).concat(raw);DB.logs=(DB.logs||[]).concat(add);if(add.length)render()}).catch(function(e){console.warn("변경 이력 뒤에서 받기 실패",e)})}
+    if(typeof RAWC!=="undefined"&&RAWC)RAWC.change_logs=(RAWC.change_logs||[]).concat(raw);/* v350 뒤에서 받은 이력도 저장본에 표시 → 다시 넣으려다 23505 나던 것 */if(typeof SNAP!=="undefined"&&SNAP){if(!SNAP[d.k])SNAP[d.k]={};add.forEach(function(o){var r=toRow(d,o);SNAP[d.k][r.id]=JSON.stringify(r)})}DB.logs=(DB.logs||[]).concat(add);if(add.length)render()}).catch(function(e){console.warn("변경 이력 뒤에서 받기 실패",e)})}
 setInterval(function(){try{logBgLoad()}catch(e){}},2000);
 /* ④ 보류 거르기 맨 마지막 */
 var _buildTodos198;buildTodos=layer("buildTodos",buildTodos,10741,"v198 자동 정리 반복 05",function(p){_buildTodos198=p;return function(){var L=_buildTodos198.apply(this,arguments),hv=!!S.tdHoldV,seen={};
@@ -19391,7 +19391,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v349";APP_VER_ON="12/4";APP_NOTE="조율 알림 형식 정리(구분값 · 기업명 · 요청자/처리자 · 요청 내용) · 조건 협의중(마감일 전에 올린 채용조건 조율 진행 중 = 마감 판정 보류) · 채용 요청 목록 마감 판정 칸 · 집계 제외 요청 → 최고관리자 승인/반려 (SQL v349)";
+APP_VER="v350";APP_VER_ON="12/7";APP_NOTE="변경 이력 저장 오류 수정 (뒤에서 불러온 지난 이력을 다시 저장하려다 중복 오류가 나던 것)";
 
 /* ================================================================
    v208
