@@ -11478,7 +11478,7 @@ var _fetchAll102;fetchAll=layer("fetchAll",fetchAll,5051,"v102 중도퇴사 마�
 function vupTables(){var T={};TB.forEach(function(d){if(d.k==="secrets")return;var pk=colName(d.cols[0]),raw={},cur=SNAP[d.k];if(!cur)return;(RAWC[d.t]||[]).forEach(function(r){raw[r[pk]]=r});
     T[d.t]=(T[d.t]||[]).concat(Object.keys(cur).map(function(id){return Object.assign({},raw[id]||{},JSON.parse(cur[id]))}),(DB[d.k+"M"]||[]).map(function(o){var r=toRow(d,o);return Object.assign({},raw[r[pk]]||{},r)}))});
   if(RAWC.staff)T.staff=RAWC.staff;if(SNAP.meta){var rm={};(RAWC.todos||[]).forEach(function(r){rm[r.todo_key]=r});T.todos=Object.keys(SNAP.meta).map(function(k){return Object.assign({},rm[k]||{},JSON.parse(SNAP.meta[k]))})}return T}
-function idbOpen(){return new Promise(function(ok,no){try{var q=indexedDB.open("vw-vup",1);q.onupgradeneeded=function(){q.result.createObjectStore("s")};q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)}}catch(e){no(e)}})}
+function idbOpen(){return new Promise(function(ok,no){try{var q=indexedDB.open("vw-vup",1);q.onupgradeneeded=function(){q.result.createObjectStore("s")};q.onsuccess=function(){ok(q.result)};q.onerror=function(){no(q.error)};q.onblocked=function(){no(new Error("blocked"))}/* v351 다른 탭이 잡고 있으면 기다리지 않음 */}catch(e){no(e)}})}
 function idbPut(v){return idbOpen().then(function(db){return new Promise(function(ok,no){var x=db.transaction("s","readwrite");x.objectStore("s").put(v,"snap");x.oncomplete=function(){ok()};x.onerror=function(){no(x.error)}})})}
 function idbTake(){return idbOpen().then(function(db){return new Promise(function(ok){var x=db.transaction("s","readwrite"),st=x.objectStore("s"),g=st.get("snap");g.onsuccess=function(){st.delete("snap");ok(g.result||null)};g.onerror=function(){ok(null)}})}).catch(function(){return null})}
 function vupState(){var P={};Object.keys(S).forEach(function(k){var v=S[k];if(v===null||/^(string|number|boolean)$/.test(typeof v))P[k]=v});
@@ -11489,7 +11489,7 @@ function vupApply(){VUP.going=true;var b=document.querySelector("#vupbar .vupw")
   if(LIVE){try{st.tables=vupTables()}catch(e){st.tables=null}}var gone=false,g1=function(){if(!gone){gone=true;go2()}};setTimeout(g1,2500);idbPut(st).then(g1,g1)}
 /* 새로고침 뒤 */
 var VUP_BOOT=(function(){try{var f=sessionStorage.getItem("vw-vup");sessionStorage.removeItem("vw-vup");return!!f}catch(_){return false}})();
-var VUP_WAIT=(typeof indexedDB==="undefined"?Promise.resolve(null):idbTake()).then(function(st){return VUP_BOOT?st:null});
+var /* v351 저장소가 3초 안에 답이 없으면 건너뛰고 그냥 불러오기 */VUP_WAIT=(typeof indexedDB==="undefined"?Promise.resolve(null):Promise.race([idbTake(),new Promise(function(ok){setTimeout(function(){ok(null)},3000)})])).then(function(st){return VUP_BOOT?st:null});
 var _loadAll102;loadAll=layer("loadAll",loadAll,5071,"v102 중도퇴사 마지막 차수 06",function(p){_loadAll102=p;return function(){var a=arguments,self=this;return VUP_WAIT.then(function(st){VUP_WAIT=Promise.resolve(null);
     if(st&&Date.now()-st.at<120000&&st.tables)RESTORE=st;if(st&&Date.now()-st.at<120000)VUP_UI=st;
     tbFix102();return oeProbe().then(function(){return _loadAll102.apply(self,a)})}).then(function(r){RESTORE=null;
@@ -19391,7 +19391,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v350";APP_VER_ON="12/7";APP_NOTE="변경 이력 저장 오류 수정 (뒤에서 불러온 지난 이력을 다시 저장하려다 중복 오류가 나던 것)";
+APP_VER="v351";APP_VER_ON="12/7";APP_NOTE="불러오기 보호 (DB 응답이 늦어도 화면이 뜨게 · 변경 이력 · 메일 기록은 실패해도 진행) · 변경 이력 중복 저장 오류 수정";
 
 /* ================================================================
    v208
@@ -28070,6 +28070,38 @@ regTable("rreq", { id: "v349", cols: function (C) { if (C.some(function (c) { re
   row: function (h, r) { if (typeof h !== "string" || /data-dj349/.test(h) || !r || !r.id) return h; var j = kx349On(r) ? "집계 제외" : rr349Judge(r), l = kx349Lab(r), x = kx349Of(r);
     var cj = j === "준수" ? "ok" : j === "미준수" ? "bad" : j === "조건 협의중" ? "warn" : "";
     return hp(h, /<\/tr>\s*$/, '<td class="small" data-dj349="1"><span class="b sm ' + cj + '">' + esc(j === "조건 협의중" ? j + " " + rr349Days(r) + "일째" : j) + '</span></td><td class="small" data-kx349="1">' + (l ? '<span class="b sm' + (x && x.st === "승인" ? " kx349on" : x && x.st === "요청" ? " warn" : "") + '" title="' + esc(l) + '">' + esc(l.length > 24 ? l.slice(0, 24) + "…" : l) + '</span>' : "") + '</td></tr>', "9300-v349#1") } });
+
+/* ==========================================================================
+   v351 불러오기 보호
+   - DB 쿼리가 시간 제한(statement timeout)에 걸려도 화면은 뜨게
+   - 꼭 필요하지 않은 기록 표(변경 이력 · 메일 발송 기록 · 병합 기록)는
+     불러오기에 실패하면 빈 목록으로 두고 계속 진행 → 화면이 뜬 뒤 안내
+   - 핵심 표(기업 · 근로자 · 채용 요청 등)는 지금처럼 실패하면 멈춤 (잘못된 저장 방지)
+   - 느린 원인은 DB 색인으로 해결 (v351_불러오기_색인.sql)
+   ========================================================================== */
+var V351_SOFT = { change_logs: "변경 이력", mail_logs: "메일 발송 기록", merge_logs: "병합 기록" };
+var V351_FAIL = [];
+fetchAll = layer("fetchAll", fetchAll, 12701, "v351 기록 표 불러오기 실패해도 진행", function (p) {
+  return function (t) {
+    var r = p.apply(this, arguments);
+    if (!V351_SOFT[t]) return r;
+    return Promise.resolve(r).catch(function (e) {
+      console.warn("[v351] " + t + " 불러오기 실패 → 빈 목록으로 진행", e);
+      if (V351_FAIL.indexOf(V351_SOFT[t]) < 0) V351_FAIL.push(V351_SOFT[t]);
+      try { if (typeof saveErrLog === "function") saveErrLog(t, "", [], e) } catch (x) {}
+      return [];
+    });
+  };
+});
+(function v351Notice() {
+  var n = 0, h = setInterval(function () {
+    if (++n > 600) { clearInterval(h); return }
+    if (typeof READY === "undefined" || !READY) return;
+    clearInterval(h);
+    if (V351_FAIL.length && typeof toast === "function")
+      toast(V351_FAIL.join(" · ") + "을(를) 불러오지 못했어요 (DB 응답 지연). 다른 화면은 그대로 쓸 수 있어요.");
+  }, 1000);
+})();
 
 /* ============ 렌더 ============ */
 function renderMain(){
