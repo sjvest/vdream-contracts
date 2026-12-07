@@ -2211,6 +2211,18 @@ textarea.v352det{width:260px;min-height:44px;vertical-align:top;display:inline-b
 .v355h{cursor:grab;color:var(--ink-3,#999);font-size:16px;user-select:none}
 .v355n{flex:0 0 22px;height:22px;line-height:22px;border-radius:11px;text-align:center;background:#ece9f7;color:#433594;font-size:12px;font-weight:700}
 .v355b{flex:1;min-width:0}.v355a{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
+
+/* v356 근무시간 입력 · 범위 경고 */
+.v356tp{display:inline-flex;align-items:center;border:1px solid var(--line,#d9d9e3);border-radius:7px;background:#fff;overflow:hidden}
+.v356tp input.v356t{width:64px;border:0;padding:5px 6px;font-variant-numeric:tabular-nums;outline:none;background:transparent}
+.v356tp:focus-within{border-color:#584c9d;box-shadow:0 0 0 2px #ece9f7}
+.v356dd{border:0;background:#f5f4fa;padding:5px 7px;cursor:pointer;color:var(--ink-2)}
+.v356list{position:fixed;z-index:3000;max-height:220px;overflow:auto;background:#fff;border:1px solid #d9d4f0;border-radius:8px;box-shadow:0 8px 24px rgba(30,20,80,.14);padding:3px}
+.v356o{padding:5px 10px;border-radius:5px;cursor:pointer;font-variant-numeric:tabular-nums;font-size:13px}
+.v356o:hover,.v356o.hi{background:#f0edfa}.v356o.on{font-weight:700;color:#433594}
+.v356sl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.v356seg{margin-bottom:2px}.v356hint{margin-top:6px}
+.v356warn{margin-top:4px;padding:3px 8px;border-radius:6px;background:#fff6db;color:#8a5a00;font-size:12px;display:inline-block}
 </style>
 </head>
 <body>
@@ -19466,7 +19478,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v355";APP_VER_ON="12/7";APP_NOTE="채용 담당 배정: 업무 분장 탭 · 끌어서 바꾸는 카드 순서 · 부재여도 배정 (비활성만 뺌) · 등록 창 규칙 보기";
+APP_VER="v356";APP_VER_ON="12/7";APP_NOTE="근무시간 입력 (하루 근무 → 휴게 → 무관 · 범위 안 협의 · 고정 시간 · 시작이나 끝만 넣으면 자동 · 30분 목록) · 범위 밖 경고 · 입구서 진행 중 차수 안 접힘";
 
 /* ================================================================
    v208
@@ -28818,6 +28830,128 @@ regAct("v355-tab", function (D0) { S.dutyTab = D0.v; try { localStorage.setItem(
 /* ④ 등록 창 문구 */
 regAfter("v355 등록 창 배정 문구", function () { try { if (S.rrSel !== "new") return; [].forEach.call(document.querySelectorAll(".rr2foot .small.muted"), function (s) { if (s.dataset.v355 || !/채용 담당은 채용파트 관리자가 배정해요/.test(s.textContent)) return; s.dataset.v355 = 1;
   s.innerHTML = "채용 담당을 비워 두면 등록할 때 배정 규칙대로 정해져요" + (S.role === "admin" ? ' <button type="button" class="linkbtn small" data-act="v355-rules">규칙 보기</button>' : "") + " · Ctrl+S로도 등록" }) } catch (e) {} });
+
+/* ==========================================================
+   v356
+     ① 채용 요청 근무 조건 입력 순서: 하루 근무(먼저) → 휴게(근무시간 보고 자동 추천 · 직접 고르면 그대로) → 시간대 [무관 · 범위 안 협의 · 고정 시간]
+        · 고정 시간: 시작이나 끝 하나만 넣으면 나머지 자동 (근무 + 휴게) · [09:00 시작] · 시간대 여러 개(택 1)
+        · 범위 안 협의: 기본 09:00~18:00 · 저장 값 "협의 범위 09:00부터 18:00까지" (시간대 칸을 읽는 곳이 고정 시간으로 잘못 읽지 않게 '~' 안 씀)
+          · 범위가 근무 + 휴게보다 짧으면 경고만
+        · 시각 고르기: 30분 단위 목록 (07:00~22:00) · 값이 있어도 전체 목록 · 지금 값 위치로 · ↑↓ Enter Esc · 직접 타이핑도
+     ② 범위 안 협의 요청: 후보 근무시간(계약 정보 칩 · 근무 조건 변경 · 처우 협의 · 입구서)이 범위 밖이거나 근무 + 휴게 길이와 다르면 노란 경고 한 줄 (막지 않음)
+        · 후보 표 이름 옆 ⚠
+     ③ 차수 자동 접기: 합격자는 입사 등록 + 입구서 완료까지 끝나야 '끝남' · 접힌 차수 머리에 '입구서 진행 중 N명'
+   ========================================================== */
+/* ---------- 공통 ---------- */
+function v356M(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(t || "")); return m ? +m[1] * 60 + +m[2] : null }
+function v356T(m) { m = ((m % 1440) + 1440) % 1440; return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + (m % 60)).slice(-2) }
+function v356N(s) { return typeof tNorm232 === "function" ? tNorm232(s) : String(s || "").trim() }
+var V356_RE = /^협의 범위 (\d{1,2}:\d{2})부터 (\d{1,2}:\d{2})까지$/;
+function v356Rng(note) { var m = V356_RE.exec(String(note || "").trim()); return m ? { s: m[1], e: m[2] } : null }
+function v356RngTxt(s, e) { return "협의 범위 " + s + "부터 " + e + "까지" }
+function v356Len(F) { return Math.round((+F.day_hours || 0) * 60) + (+F.break_min || 0) }
+function v356HL(min) { var h = Math.floor(min / 60), m = min % 60; return h + "시간" + (m ? " " + m + "분" : "") }
+/* 보기 글자: 범위는 "09:00~18:00 안 협의" */
+var _rr2TimeTxt356 = rr2TimeTxt;
+rr2TimeTxt = function (r) { var g = r && v356Rng(r.time_note); if (g) return g.s + "~" + g.e + " 안 협의"; return _rr2TimeTxt356.apply(this, arguments) };
+/* ---------- 폼 상태 ---------- */
+function v356Mode(F) { if (F._tany) return "any"; if (v356Rng(F._traw || F.time_note)) return "range"; return "fixed" }
+function v356Fix(F) { var L = v356Len(F); if (!L) return; (F._sl || []).forEach(function (x) { var a = v356M(x.s), b = v356M(x.e);
+  if (x.k === "e" && b != null) x.s = v356T(b - L); else if (a != null) x.e = v356T(a + L); else if (b != null) x.s = v356T(b - L) }) }
+function v356Go(F) { if (v356Mode(F) === "fixed") v356Fix(F); rr2Apply(F); render() }
+function v356AutoBrk(F) { if (F._brkUser) return; var h = +F.day_hours || 0; F.break_min = h >= 8 ? 60 : h >= 4 ? 30 : 0 }
+/* ---------- 시각 고르기 ---------- */
+function v356TP(key, val, lab) { return '<span class="v356tp"><input type="text" class="v356t" data-v356="' + key + '" value="' + esc(val || "") + '" placeholder="09:00" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="' + esc(lab) + ' (예: 09:30)"><button type="button" class="v356dd" data-v356dd="' + key + '" tabindex="-1" aria-label="' + esc(lab) + ' 목록">▾</button></span>' }
+var V356_L = null;
+function v356Close() { if (V356_L) { V356_L.el.remove(); V356_L = null } }
+function v356Open(inp) { v356Close(); var cur = v356N(inp.value), A = []; for (var m = 420; m <= 1320; m += 30) A.push(v356T(m));
+  var el = document.createElement("div"); el.className = "v356list"; el.setAttribute("role", "listbox");
+  el.innerHTML = A.map(function (v) { return '<div class="v356o' + (v === cur ? " on" : "") + '" role="option" data-v="' + v + '">' + v + '</div>' }).join("");
+  document.body.appendChild(el); var r = inp.getBoundingClientRect(), below = window.innerHeight - r.bottom;
+  el.style.left = r.left + "px"; el.style.minWidth = Math.max(r.width + 26, 92) + "px"; if (below < 230 && r.top > below) el.style.bottom = (window.innerHeight - r.top + 2) + "px"; else el.style.top = (r.bottom + 2) + "px";
+  var focus = el.querySelector(".v356o.on") || el.querySelector('[data-v="' + (cur && v356M(cur) != null ? v356T(Math.round(v356M(cur) / 30) * 30) : "09:00") + '"]');
+  if (focus) { focus.classList.add("hi"); el.scrollTop = focus.offsetTop - el.clientHeight / 2 + focus.offsetHeight / 2 }
+  V356_L = { el: el, inp: inp } }
+function v356Pick(v) { var L = V356_L; if (!L) return; var k = L.inp.dataset.v356; L.inp.value = v; v356Close(); v356Set(k, v) }
+document.addEventListener("mousedown", function (ev) { var o = ev.target && ev.target.closest && ev.target.closest(".v356o"); if (o) { ev.preventDefault(); v356Pick(o.dataset.v); return }
+  var d = ev.target && ev.target.closest && ev.target.closest("[data-v356dd]"); if (d) { ev.preventDefault(); var i = d.parentNode.querySelector("input.v356t"); if (V356_L && V356_L.inp === i) { v356Close(); return } i.focus(); v356Open(i); return }
+  if (V356_L && !(ev.target.closest && ev.target.closest(".v356list"))) v356Close() }, true);
+document.addEventListener("focusin", function (ev) { var i = ev.target; if (i && i.classList && i.classList.contains("v356t") && (!V356_L || V356_L.inp !== i)) v356Open(i) });
+document.addEventListener("keydown", function (ev) { var i = ev.target; if (!i || !i.classList || !i.classList.contains("v356t")) return;
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); if (!V356_L || V356_L.inp !== i) v356Open(i); var O = [].slice.call(V356_L.el.querySelectorAll(".v356o")), h = V356_L.el.querySelector(".v356o.hi"), n = Math.max(0, Math.min(O.length - 1, O.indexOf(h) + (ev.key === "ArrowDown" ? 1 : -1)));
+    if (h) h.classList.remove("hi"); O[n].classList.add("hi"); O[n].scrollIntoView({ block: "nearest" }); return }
+  if (ev.key === "Enter") { ev.preventDefault(); var hi = V356_L && V356_L.inp === i && V356_L.el.querySelector(".v356o.hi"), typed = v356N(i.value);
+    if (hi && i.value === (i.dataset.v0 || "")) { v356Pick(hi.dataset.v); return }/* 그대로면 목록에서 고른 값 */
+    v356Close(); if (String(i.value).trim() === "" || (typed && v356M(typed) != null)) { i.value = typed || ""; i.dataset.v0 = i.value; v356Set(i.dataset.v356, typed || "") } return }
+  if (ev.key === "Escape") { v356Close() } });
+document.addEventListener("focusout", function (ev) { var i = ev.target; if (!i || !i.classList || !i.classList.contains("v356t")) return; setTimeout(function () { if (!document.body.contains(i)) return; var v = v356N(i.value), k = i.dataset.v356;
+  if (V356_L && V356_L.inp === i) v356Close(); if (String(i.value).trim() === "" || (v && v356M(v) != null && v !== (i.dataset.v0 || ""))) { i.value = v || ""; v356Set(k, v || "") } }, 120) });
+document.addEventListener("focusin", function (ev) { var i = ev.target; if (i && i.classList && i.classList.contains("v356t")) i.dataset.v0 = i.value });
+/* ---------- 값 넣기 ---------- */
+function v356Set(key, v) { var F = rr2F(); if (!F) return; var q = String(key).split("|");
+  if (q[0] === "rs" || q[0] === "re") { var g = v356Rng(F._traw) || { s: "09:00", e: "18:00" }; if (q[0] === "rs") g.s = v || "09:00"; else g.e = v || "18:00"; F._traw = v356RngTxt(g.s, g.e); F.time_note = F._traw; F._sl = []; F._tany = false; rr2Apply(F); render(); return }
+  var x = (F._sl || [])[+q[1]]; if (!x) return; if (q[0] === "s") { x.s = v; x.k = "s"; if (!v) x.e = "" } else { x.e = v; x.k = "e"; if (!v) x.s = "" } v356Go(F) }
+regActs({
+  "v356-h": function (D0) { var F = rr2F(); if (!F) return true; F.day_hours = +D0.v; v356AutoBrk(F); v356Go(F); return true },
+  "v356-b": function (D0) { var F = rr2F(); if (!F) return true; if (D0.v === "c") { F._brkC = true; render(); return true } F.break_min = +D0.v; F._brkUser = true; F._brkC = false; F.break_set = true; v356Go(F); return true },
+  "v356-tm": function (D0) { var F = rr2F(); if (!F) return true;
+    if (D0.v === "any") { F._tany = true; F._traw = "" }
+    else if (D0.v === "range") { F._tany = false; var g = v356Rng(F._traw); F._traw = g ? F._traw : v356RngTxt("09:00", "18:00"); F.time_note = F._traw; F._sl = [] }
+    else { F._tany = false; F._traw = ""; F.time_note = ""; if (!(F._sl || []).length) F._sl = [{ s: "", e: "" }] }
+    v356Go(F); return true },
+  "v356-9": function (D0) { var F = rr2F(); if (!F) return true; var x = (F._sl || [])[+D0.i]; if (!x) return true; x.s = "09:00"; x.k = "s"; v356Go(F); return true },
+  "v356-add": function () { var F = rr2F(); if (!F) return true; var l = (F._sl || []).slice(-1)[0], b = l && v356M(l.e); F._sl = (F._sl || []).concat([{ s: b != null ? l.e : "", e: "", k: "s" }]); v356Go(F); return true },
+  "v356-rm": function (D0) { var F = rr2F(); if (!F) return true; F._sl.splice(+D0.i, 1); if (!F._sl.length) F._sl = [{ s: "", e: "" }]; v356Go(F); return true }
+});
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset || !el.dataset.v356n) return; var F = rr2F(); if (!F) return; var v = +String(el.value).replace(/[^\d.]/g, "");
+  if (el.dataset.v356n === "h") { if (!v) return; F.day_hours = v; v356AutoBrk(F) } else { F.break_min = v || 0; F._brkUser = true; F.break_set = true } v356Go(F) });
+/* ---------- 근무 조건 칸 (펼친 상태) ---------- */
+function v356Rows(F) { var mode = v356Mode(F), h = +F.day_hours || 0, b = +F.break_min || 0, H = [2, 3, 4, 5, 6, 8], hc = h && H.indexOf(h) < 0, bc = !!F._brkC || [0, 30, 60].indexOf(b) < 0;
+  var chip = function (act, v, lab, on) { return '<button type="button" class="chip' + (on ? " on" : "") + '" data-act="' + act + '" data-v="' + v + '">' + lab + '</button>' };
+  var out = rr2Row("하루 근무", H.map(function (x) { return chip("v356-h", x, x + "시간", h === x) }).join("") + '<span class="direct">직접 <input type="text" inputmode="decimal" data-v356n="h" value="' + esc(hc ? h : "") + '" class="mini-n" aria-label="하루 근무 직접 (시간)"></span>시간', 1);
+  out += rr2Row("휴게", chip("v356-b", 0, "없음", !bc && b === 0) + chip("v356-b", 30, "30분", !bc && b === 30) + chip("v356-b", 60, "60분", !bc && b === 60) + chip("v356-b", "c", "직접", bc) + (bc ? '<input type="text" inputmode="numeric" maxlength="3" data-v356n="b" value="' + esc(b || "") + '" class="mini-n" aria-label="휴게 (분)">분' : "") + '<span class="small muted">' + (F._brkUser ? "직접 고른 값" : "근무시간 보고 자동 (4시간 이상 30분 · 8시간 이상 60분)") + '</span>');
+  var seg = '<span class="seg sm v356seg">' + [["any", "무관"], ["range", "범위 안 협의"], ["fixed", "고정 시간"]].map(function (m) { return '<button type="button" class="' + (mode === m[0] ? "on" : "") + '" data-act="v356-tm" data-v="' + m[0] + '">' + m[1] + '</button>' }).join("") + '</span>', body = "", L = v356Len(F);
+  if (mode === "any") body = '<div class="small muted v356hint">시간대 상관없이 하루 ' + (h ? v356HL(Math.round(h * 60)) : "?시간") + (b ? " (휴게 " + b + "분)" : "") + '</div>';
+  else if (mode === "range") { var g = v356Rng(F._traw) || { s: "09:00", e: "18:00" }, w = v356M(g.e) - v356M(g.s);
+    body = '<div class="v356sl">' + v356TP("rs", g.s, "범위 시작") + ' ~ ' + v356TP("re", g.e, "범위 끝") + ' <span class="small">안에서 하루 ' + (h ? v356HL(Math.round(h * 60)) : "?시간") + (b ? " + 휴게 " + b + "분" : "") + ' 협의</span></div>' +
+      (L && w < L ? '<div class="v356warn">범위가 ' + v356HL(L) + '(근무 + 휴게)보다 짧아요</div>' : "") + '<div class="small muted v356hint">최종 합격 뒤 근무시간(휴게 포함)이 이 범위 안인지 확인해요 · 벗어나면 경고만</div>' }
+  else { body = (F._sl || []).map(function (x, i) { return '<div class="v356sl">' + v356TP("s|" + i, x.s, "시작") + ' ~ ' + v356TP("e|" + i, x.e, "끝") + ' <button type="button" class="chip xs" data-act="v356-9" data-i="' + i + '">09:00 시작</button>' + ((F._sl || []).length > 1 ? ' <button type="button" class="x" data-act="v356-rm" data-i="' + i + '" aria-label="이 시간대 빼기">×</button>' : "") + '</div>' }).join("") +
+      '<div class="v356sl"><button type="button" class="linkbtn small" data-act="v356-add">+ 시간대 추가</button> <span class="small muted">' + (L ? "시작이나 끝 하나만 넣으면 나머지는 자동 (근무 " + v356HL(Math.round(h * 60)) + (b ? " + 휴게 " + b + "분" : "") + ")" : "하루 근무를 먼저 골라 주세요") + ((F._sl || []).length > 1 ? " · 근로자가 이 중 하나를 골라요" : "") + '</span></div>' }
+  return out + rr2Row("시간", seg + body, 0) }
+rr2Work = layer("rr2Work", rr2Work, 12751, "v356 근무시간 입력 순서", function (p) { return function (F, open) { var h = p.apply(this, arguments); if (!open || typeof h !== "string" || !F) return h;
+  try { var i = h.indexOf('<span class="rr2l">시간'), j = h.indexOf('<span class="rr2l">휴게'); if (i < 0 || j < 0) return h;
+    var a = h.lastIndexOf('<div class="rr2r', i), z = h.indexOf('<div class="rr2r', j + 10); if (a < 0) return h; if (z < 0) z = h.indexOf('</div>', j);
+    if (v356Mode(F) === "fixed") v356Fix(F);
+    return h.slice(0, a) + v356Rows(F) + h.slice(z) } catch (e) { console.warn("[v356 근무시간]", e); return h } } });
+/* 다른 화면 기준과 맞추기: 수정 창 묶음 · 대체 빈칸 */
+if (typeof V354_GRP !== "undefined") V354_GRP.time = ["자주 쓰는 조합", "주 근무일", "하루 근무", "휴게", "시간", "", "주휴"];
+
+/* ---------- ② 범위 밖 경고 ---------- */
+function v356Chk(r, txt) { var g = r && v356Rng(r.time_note); if (!g) return ""; var m = /(\d{1,2}:\d{2})\s*~\s*(\d{1,2}:\d{2})/.exec(String(txt || "")); if (!m) return "";
+  var a = v356M(v356N(m[1])), b = v356M(v356N(m[2])), ws = v356M(g.s), we = v356M(g.e), W = []; if (a == null || b == null) return "";
+  if (a < ws || b > we) W.push("요청 범위 " + g.s + "~" + g.e + "을 벗어나요");
+  var L = v356Len(r); if (L && b - a !== L) W.push("요청은 하루 " + v356HL(Math.round((+r.day_hours || 0) * 60)) + (+r.break_min ? " + 휴게 " + r.break_min + "분" : "") + "이에요 (지금 " + v356HL(b - a) + ")");
+  return W.join(" · ") }
+function v356Warn(el, msg) { var n = el.nextElementSibling; if (n && n.classList && n.classList.contains("v356warn")) { if (!msg) n.remove(); else n.textContent = "⚠ " + msg; return } if (msg) el.insertAdjacentHTML("afterend", '<div class="v356warn">⚠ ' + esc(msg) + '</div>') }
+function v356RrOf(el) { var ir = el.dataset && el.dataset.ir; if (ir) { var a = (DB.intake || []).find(function (x) { return x.id === ir.split(":")[0] }); if (a) return rcOf(a.rr) }
+  var tk = el.dataset && (el.dataset.tkw || el.dataset.tk4i || el.dataset.tk4c); if (tk) { var t = tkOf(String(tk).split("|")[0]); if (t) return rcOf(t.rr) } return S.rrSel && S.rrSel !== "new" ? rcOf(S.rrSel) : null }
+var V356_SEL = '[data-tkw],[data-ir$=":wh"],[data-tk4i$="|val"],[data-tk4i$="|opts"],.cichips + input,.cichips input';
+function v356Scan() { [].forEach.call(document.querySelectorAll(V356_SEL), function (el) { if (el.tagName !== "INPUT") return; var r = v356RrOf(el); v356Warn(el, r ? v356Chk(r, el.value) : "") });
+  [].forEach.call(document.querySelectorAll(".cichips"), function (c) { var on = c.querySelector('[data-act="ci-wh"].on'), r = v356RrOf(c); var msg = on && r ? v356Chk(r, on.dataset.v) : ""; v356Warn(c, msg) }) }
+document.addEventListener("input", function (ev) { var el = ev.target; if (el && el.matches && el.matches(V356_SEL)) { var r = v356RrOf(el); v356Warn(el, r ? v356Chk(r, el.value) : "") } }, true);
+regAfter("v356 범위 밖 경고", function () { try { v356Scan();
+  var r = S.rrSel && S.rrSel !== "new" ? rcOf(S.rrSel) : null; if (!r || !v356Rng(r.time_note)) return;
+  rrRounds(r.id).forEach(function (x) { (x.cands || []).forEach(function (c) { var w = c && c.ci && c.ci.wh, msg = w ? v356Chk(r, w) : ""; if (!msg || !c.name) return;
+    [].forEach.call(document.querySelectorAll("aside.pnl input"), function (i) { if (i.value !== c.name || i.dataset.v356w) return; i.dataset.v356w = 1; i.insertAdjacentHTML("afterend", ' <span class="b sm warn tip v356cw" tabindex="0" data-tip="' + esc("근무시간 " + w + " · " + msg) + '">⚠ 시간</span>') }) }) })
+} catch (e) { console.warn("[v356 경고]", e) } });
+
+/* ---------- ③ 차수 접기 ---------- */
+function v356InOpen(x) { var n = 0; (x && x.cands || []).forEach(function (c, i) { if (!c || c.final !== "합격") return; if ((DB.intake || []).some(function (a) { return a.rrr === x.id && a.rri === i && !a.completed && !a.cancelled })) n++ }); return n }
+var _rdDone356 = rdDone243;
+rdDone243 = function (x) { if (!_rdDone356.apply(this, arguments)) return false; return v356InOpen(x) === 0 };
+regAfter("v356 접힌 차수 입구서", function () { try { if (!S.rrSel || S.rrSel === "new") return;
+  rrRounds(S.rrSel).forEach(function (x) { if (!rrFolded(x)) return; var n = v356InOpen(x); if (!n) return; var b = document.querySelector('[data-act="rr-fold"][data-id="' + x.id + '"]'); var hd = b && (b.closest(".rdh,.rdhead,header,div") || b.parentNode); if (!hd || hd.querySelector(".v356in")) return;
+    hd.insertAdjacentHTML("beforeend", ' <span class="b sm warn v356in">입구서 진행 중 ' + n + '명</span>') }) } catch (e) {} });
 
 /* ============ 렌더 ============ */
 function renderMain(){
