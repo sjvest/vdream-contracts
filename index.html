@@ -2183,6 +2183,22 @@ textarea.v352det{width:260px;min-height:44px;vertical-align:top;display:inline-b
 .v353d b{position:absolute;right:3px;bottom:2px;font-size:11px;min-width:16px;height:16px;line-height:16px;border-radius:8px;text-align:center;color:#fff;background:#584c9d}
 .v353d.over b{background:#d92d20}.v353d.has,.v353d.over{cursor:pointer}.v353d.on{outline:2px solid #584c9d;background:#f0edfa}
 .v353lh{margin-bottom:6px}.v353row{cursor:pointer}.v353row:hover td{background:#f7f6fb}
+
+/* v354 채용 담당 자동 배정 · 수정 창 */
+.v354card{margin-top:12px}.v354hd{margin-bottom:8px}
+.v354main,.v354rules,.v354try{margin-top:10px;padding-top:10px;border-top:1px solid var(--line,#eee)}
+.v354r{display:flex;gap:8px;align-items:flex-start;margin:6px 0}.v354r>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.v354l{flex:0 0 88px;font-size:12px;color:var(--ink-2);padding-top:4px}
+.v354rh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.v354t tr.v354off td{opacity:.55}
+.v354ed{margin:10px 0;padding:10px 12px;border:1px solid #d9d4f0;border-radius:9px;background:#faf9fe}
+.v354ef{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+.v354try select{width:auto;display:inline-block;margin:2px}
+.v354res{margin-top:6px;padding:8px 10px;border-radius:7px;background:#f5f3fc}
+.v354past{margin-top:6px}.v354b{background:#ece9f7;color:#433594}
+.rr2acc245 .v354hide{display:none !important}
+.v354allk{margin-right:auto}
+.v354t th{white-space:nowrap}.v354t td:nth-child(3){min-width:110px}
 </style>
 </head>
 <body>
@@ -19438,7 +19454,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v353";APP_VER_ON="12/7";APP_NOTE="조율 받는 사람 (만든 쪽으로 돌아오면 만든 사람) · 알림 답변 표시 · 채용 요청 근무시간 · 근무형태 필터 · ④ 분석 관리자만 · 마감 현황 달력";
+APP_VER="v354";APP_VER_ON="12/7";APP_NOTE="채용 담당 자동 배정 (메인 규칙 · 배정 규칙 · 시험해 보기) · 요청 정보 수정 창 (누른 줄 아래 · 그 칸만 · 위치 고정)";
 
 /* ================================================================
    v208
@@ -28348,7 +28364,7 @@ regAfter("v352 수정 버튼", function () { try {
       if (!to) return; if (!b && S.rrSel && S.rrSel !== "new") { td.innerHTML = '<button type="button" class="btn xs rr2ed" data-act="rr-edit" data-id="' + esc(S.rrSel) + '" data-sec="work">✏️ 수정</button>'; b = td.querySelector(".rr2ed") } if (b) b.dataset.to = to }) });
   if (S.v352To && document.querySelector(".rr2acc245, .rr2foot")) { var to = S.v352To; S.v352To = null; var F = S.rrF;
     if ((to === "pay" || to === "term" || to === "time") && F && !(F._open && F._open.work) && document.querySelector(".rr2sum")) { F._open = Object.assign({}, F._open || {}, { work: 1 }); S.v352To = to; render(); return }
-    setTimeout(function () { var row = v352Row(V352_TO[to]) || (to === "date" ? v352Row("이력서 전달 마감") : null); if (!row) return; try { row.scrollIntoView({ block: "center" }) } catch (e) {} row.classList.add("v352fl"); setTimeout(function () { row.classList.remove("v352fl") }, 1600) }, 80) }
+    setTimeout(function () { var row = v352Row(V352_TO[to]) || (to === "date" ? v352Row("이력서 전달 마감") : null); if (!row) return; /* v354 가운데로 이동은 뺌 · 보던 위치 고정은 v354 */ row.classList.add("v352fl"); setTimeout(function () { row.classList.remove("v352fl") }, 1600) }, 80) }
 } catch (e) { console.warn("[v352 수정 버튼]", e) } });
 document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="rr-edit"]'); if (b) S.v352To = b.dataset.to || null }, true);
 
@@ -28506,6 +28522,196 @@ regActs({
   "v353-clr": function () { var X = v353St(); X.b = ""; X.day = ""; X.g = ""; render(); return true },
   "v353-open": function (D0) { openPanel("rr", D0.id); return true }
 });
+
+/* ==========================================================
+   v354
+     ① 채용 담당 자동 배정 (채용 요청 '등록'할 때 한 번만 · 담당을 직접 넣었으면 그대로)
+        · 메인 규칙(배정 규칙보다 먼저): 같은 기업 최근 담당 유지(켜기 · 3/6/12개월 · 기간 무관) · 여러 명일 때 방식(진행 중 건수 적은 사람 / 돌아가며)
+        · 배정 규칙: 기간(상시 / 특정 기간) · 우선순위 숫자 · 조건(구분 · 대체 사유 · 기업 · 직무 · 근무시간 · 근무형태 · 장애정도) · 받는 사람(한 명 / 여러 명 / 미배정)
+        · 순서: 특정 기간 → 순위 숫자 작은 것 → 조건이 더 많이 맞는 것 · 맞는 규칙이 없으면 미배정
+        · 부재 · 비활성이면 같은 규칙의 다른 사람 · 없으면 미배정 · 기간 끝난 규칙은 '지난 규칙'
+        · 관리자 › 설정 · 관리자 누구나 · 시험해 보기 · 규칙 변경과 배정은 변경 이력에
+        · 저장: app_settings 'rr_assign' (기존 칸 · SQL 없음)
+     ② 요청 정보 수정 창: 누른 줄 바로 아래 · 그 줄 칸만(전체 칸 보기) · 누른 줄이 화면에서 있던 높이 그대로 · 한 번에 하나(고친 값 있으면 물음)
+   ========================================================== */
+/* ---------- ① 설정 값 ---------- */
+var V354_K = "rr_assign";
+function v354Cfg() { var c = appSet(V354_K, null) || {}; return { main: Object.assign({ same: false, months: 6, multi: "load" }, c.main || {}), rules: Array.isArray(c.rules) ? c.rules : [], ptr: c.ptr || {} } }
+function v354Sv() { try { if (typeof LIVE !== "undefined" && LIVE && typeof READY !== "undefined" && READY && typeof schedulePersist === "function") schedulePersist() } catch (e) {} }
+function v354Put(c, field, before, after) { appSetPut(V354_K, JSON.parse(JSON.stringify(c))); v354Sv(); if (field) logChange("app_settings", V354_K, "채용 담당 자동 배정", field, before || "", after || "", "내부") }
+function v354Can() { var s = st(S.me) || {}; return S.role === "admin" || s.role === "관리자" || s.role === "최고관리자" }
+var V354_C = [["kind", "구분"], ["rsn", "대체 사유"], ["co", "기업"], ["job", "직무"], ["wk", "근무시간"], ["wt", "근무형태"], ["dis", "장애정도"]];
+function v354Staff() { return DB.staff.filter(function (s) { return s.active !== false && /채용/.test(s.part || "") }) }
+function v354Ok(id) { var s = id && DB.staff.find(function (x) { return x.id === id }); return !!(s && s.active !== false && !absentNow(id)) }
+function v354State(R) { if (R.off) return "off"; if (R.period !== "range") return "on"; if (R.to && R.to < TODAY) return "past"; if (R.from && R.from > TODAY) return "soon"; return "on" }
+/* ---------- 요청 → 조건 값 ---------- */
+function v354Wk(r) { return +r.wk_days && +r.day_hours ? "주" + (+r.wk_days) + " · " + (+r.day_hours) + "h" : "" }
+function v354Of(r) { var rs = []; if (r.kind === "대체") (r.replaced || []).forEach(function (id) { var e = emp(id); if (e) rs.push(/중도/.test(e.end_type || "") ? "중도퇴사" : "계약만료") });
+  return { kind: [r.kind || ""], rsn: rs, co: [r.company || ""], job: (r.jobs || []).map(function (j) { return j && j.job }).filter(Boolean), wk: [v354Wk(r)], wt: [r.work_type || ""], dis: [r.dis_level || ""] } }
+function v354Hit(R, V) { var n = 0; for (var i = 0; i < V354_C.length; i++) { var k = V354_C[i][0], need = (R.cond || {})[k] || []; if (!need.length) continue; if (!(V[k] || []).some(function (v) { return need.indexOf(v) >= 0 })) return -1; n++ } return n }
+function v354Load(id) { return DB.rr.filter(function (r) { var t = rrTabOf(r); return r.recruiter === id && t !== "완료" && t !== "보류" }).length }
+/* 고르기 · 실제 배정이 아니면 돌아가며 순번은 바꾸지 않음 */
+function v354Pick(r, real) { var c = v354Cfg(), V = v354Of(r), M = c.main;
+  if (M.same && r.company) { var lim = +M.months ? addD(TODAY, -Math.round(+M.months * 30.44)) : "";
+    var L = DB.rr.filter(function (x) { return x.id !== r.id && x.company === r.company && x.recruiter && (!lim || String(x.requested || x.created || "").slice(0, 10) >= lim) }).sort(function (a, b) { return String(b.requested || b.created || "").localeCompare(String(a.requested || a.created || "")) });
+    if (L[0] && v354Ok(L[0].recruiter)) return { who: L[0].recruiter, why: "같은 기업 최근 담당", step: "메인" } }
+  var C = c.rules.map(function (R, i) { return { R: R, i: i, n: v354State(R) === "on" ? v354Hit(R, V) : -1 } }).filter(function (o) { return o.n >= 0 });
+  C.sort(function (a, b) { var pa = a.R.period === "range" ? 0 : 1, pb = b.R.period === "range" ? 0 : 1; if (pa !== pb) return pa - pb; var qa = +a.R.pri || 999, qb = +b.R.pri || 999; if (qa !== qb) return qa - qb; if (a.n !== b.n) return b.n - a.n; return a.i - b.i });
+  var o = C[0]; if (!o) return { who: "", why: "맞는 규칙 없음", step: "" };
+  var R = o.R, nm = R.name || ("규칙 " + (o.i + 1)), T = R.who || {};
+  if (T.mode === "none") return { who: "", why: nm + " (미배정)", step: nm, rule: R.id };
+  var P = (T.staff || []).filter(v354Ok); if (!P.length) return { who: "", why: nm + " · 받을 사람이 모두 부재 · 비활성", step: nm, rule: R.id };
+  if (P.length === 1 || T.mode === "one") return { who: P[0], why: nm, step: nm, rule: R.id };
+  if (M.multi === "turn") { var all = T.staff || [], last = c.ptr[R.id], i0 = all.indexOf(last), w = "";
+    for (var k = 1; k <= all.length; k++) { var cand = all[(i0 + k + all.length) % all.length]; if (P.indexOf(cand) >= 0) { w = cand; break } }
+    if (real && w) { c.ptr[R.id] = w; appSetPut(V354_K, JSON.parse(JSON.stringify(c))) } return { who: w, why: nm + " · 돌아가며", step: nm, rule: R.id } }
+  var best = P.slice().sort(function (a, b) { return v354Load(a) - v354Load(b) || st(a).name.localeCompare(st(b).name, "ko") })[0];
+  return { who: best, why: nm + " · 진행 중 건수 적은 사람", step: nm, rule: R.id } }
+/* ---------- 등록할 때 배정 ---------- */
+function v354Auto(ids) { ids.forEach(function (id) { var r = rcOf(id); if (!r || r.recruiter) return; var o; try { o = v354Pick(r, true) } catch (e) { console.warn("[v354 배정]", e); return }
+  var cn = (comp(r.company) || {}).name || r.company_label || "";
+  if (o.who) { r.recruiter = o.who; logChange("recruit_requests", r.id, cn, "채용 담당 (자동 배정)", "", st(o.who).name + " · " + o.why, "내부"); toast("채용 담당 자동 배정 · " + st(o.who).name + " (" + o.why + ")") }
+  else if (o.step) logChange("recruit_requests", r.id, cn, "채용 담당 (자동 배정)", "", "미배정 · " + o.why, "내부") }) }
+function v354Wrap(p) { return function () { var b = {}; (DB.rr || []).forEach(function (r) { b[r.id] = 1 }); var out = p.apply(this, arguments);
+  try { var n = (DB.rr || []).filter(function (r) { return !b[r.id] }).map(function (r) { return r.id }); if (n.length) { v354Auto(n); v354Sv(); render() } } catch (e) { console.warn("[v354]", e) } return out } }
+rrSave = layer("rrSave", rrSave, 12741, "v354 등록할 때 채용 담당 자동 배정", v354Wrap);
+if (typeof rrBulk === "function") rrBulk = layer("rrBulk", rrBulk, 12741, "v354 등록할 때 채용 담당 자동 배정", v354Wrap);
+/* 요청 창: 자동 배정 표시 */
+regAfter("v354 자동 배정 표시", function () { try { if (!S.rrSel || S.rrSel === "new") return; var r = rcOf(S.rrSel); if (!r) return;
+  var l = (DB.logs || []).find(function (x) { return x.row === r.id && x.field === "채용 담당 (자동 배정)" }); if (!l) return;
+  var tg = document.querySelector("aside.pnl .ph .tags, aside.pnl .ph"); if (!tg || tg.querySelector(".v354b")) return;
+  var cur = r.recruiter ? st(r.recruiter).name : "", hit = cur && String(l.after).indexOf(cur + " · ") === 0;
+  tg.insertAdjacentHTML("beforeend", ' <span class="b sm v354b tip" tabindex="0" data-tip="' + esc("등록할 때 " + l.after) + '">' + (hit ? "자동 배정 · " + esc(String(l.after).split(" · ").slice(1).join(" · ")) : String(l.after).indexOf("미배정") === 0 ? "자동 배정 · 미배정" : "자동 배정 뒤 담당 바뀜") + '</span>') } catch (e) {} });
+
+/* ---------- 설정 화면 ---------- */
+function v354Sum(R) { var c = R.cond || {}, L = V354_C.filter(function (x) { return (c[x[0]] || []).length }).map(function (x) { var v = c[x[0]]; if (x[0] === "co") v = v.map(function (id) { return coShort((comp(id) || {}).name || id) }); return x[1] + " " + v.join("·") }); return L.length ? L.join(" / ") : "전부" }
+function v354Who(R) { var T = R.who || {}; if (T.mode === "none") return "미배정"; var N = (T.staff || []).map(function (id) { return st(id).name }); return N.length ? N.join(", ") + (N.length > 1 ? " (" + (v354Cfg().main.multi === "turn" ? "돌아가며" : "건수 적은 사람") + ")" : "") : "—" }
+function v354Per(R) { return R.period === "range" ? "특정 " + (R.from ? md(R.from) : "?") + "~" + (R.to ? md(R.to) : "?") : "상시" }
+function v354Opts() { var wk = {}; DB.rr.forEach(function (r) { var w = v354Wk(r); if (w) wk[w] = 1 }); ["주5 · 4h", "주5 · 3h", "주4 · 4h", "주5 · 8h"].forEach(function (w) { wk[w] = 1 });
+  return { kind: ["신규", "추가", "대체"], rsn: ["계약만료", "중도퇴사"], job: (typeof JOBS !== "undefined" ? JOBS : STD_JOBS).slice(), wk: Object.keys(wk).sort(function (a, b) { var x = a.match(/\d+/g), y = b.match(/\d+/g); return +y[0] - +x[0] || +x[1] - +y[1] }), wt: RR_WT.slice(), dis: ["중증", "경증", "무관"] } }
+function v354Chips(k, sel, act, extra) { var O = v354Opts()[k] || []; return O.map(function (v) { return '<button type="button" class="chip xs' + (sel.indexOf(v) >= 0 ? " on" : "") + '" data-act="' + act + '" data-k="' + k + '" data-v="' + esc(v) + '"' + (extra || "") + '>' + esc(v) + '</button>' }).join("") }
+function v354CoSel(sel, act) { var C = (DB.companies || []).filter(function (c) { return c && c.name && sel.indexOf(c.id) < 0 }).sort(function (a, b) { return a.name.localeCompare(b.name, "ko") });
+  return sel.map(function (id) { return '<button type="button" class="chip xs on" data-act="' + act + '" data-k="co" data-v="' + esc(id) + '">' + esc(coShort((comp(id) || {}).name || id)) + ' ×</button>' }).join("") + '<select data-v354co="' + act + '"><option value="">+ 기업 추가</option>' + C.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>' }).join("") + '</select>' }
+function v354EdHtml() { var R = S.v354Ed; if (!R) return ""; var c = R.cond || (R.cond = {}), T = R.who || (R.who = { mode: "one", staff: [] });
+  var row = function (l, b) { return '<div class="v354r"><span class="v354l">' + l + '</span><div>' + b + '</div></div>' };
+  return '<div class="v354ed"><div class="v354eh"><b>' + (R._new ? "새 배정 규칙" : "배정 규칙 고치기") + '</b></div>' +
+    row("이름", '<input data-v354f="name" value="' + esc(R.name || "") + '" placeholder="예: 연말 계약만료 대체" style="width:260px">') +
+    row("기간", '<span class="seg sm"><button type="button" class="' + (R.period !== "range" ? "on" : "") + '" data-act="v354-per" data-v="always">상시</button><button type="button" class="' + (R.period === "range" ? "on" : "") + '" data-act="v354-per" data-v="range">특정 기간</button></span>' + (R.period === "range" ? ' <input type="date" data-v354f="from" value="' + esc(R.from || "") + '"> ~ <input type="date" data-v354f="to" value="' + esc(R.to || "") + '">' : "") + ' <span class="small muted">특정 기간 규칙이 상시보다 먼저예요</span>') +
+    row("우선순위", '<input inputmode="numeric" data-v354f="pri" value="' + esc(R.pri || "") + '" style="width:60px"> <span class="small muted">작을수록 먼저 (1 → 2 → …) · 비우면 맨 뒤</span>') +
+    V354_C.map(function (x) { return row(x[1], x[0] === "co" ? v354CoSel(c.co || [], "v354-c") : v354Chips(x[0], c[x[0]] || [], "v354-c")) }).join("") +
+    '<p class="hint" style="margin:2px 0 8px 96px">고르지 않은 조건은 \'전부\' · 같은 조건 안에서는 하나라도 맞으면 · 조건끼리는 모두 맞아야 · 등록할 때 요청서에 있는 값만</p>' +
+    row("받는 사람", '<span class="seg sm">' + [["one", "한 명"], ["many", "여러 명"], ["none", "미배정"]].map(function (m) { return '<button type="button" class="' + (T.mode === m[0] ? "on" : "") + '" data-act="v354-mode" data-v="' + m[0] + '">' + m[1] + '</button>' }).join("") + '</span> ' +
+      (T.mode === "none" ? '<span class="small muted">관리자가 직접 배정해요</span>' : v354Staff().map(function (s) { return '<button type="button" class="chip xs' + ((T.staff || []).indexOf(s.id) >= 0 ? " on" : "") + '" data-act="v354-who" data-v="' + esc(s.id) + '">' + esc(s.name) + '</button>' }).join(""))) +
+    '<div class="v354ef"><button type="button" class="btn sm" data-act="v354-edx">취소</button> <button type="button" class="btn sm pri" data-act="v354-save">저장</button></div></div>' }
+function v354TryHtml() { var Q = S.v354Q || (S.v354Q = { kind: "", rsn: "", co: "", job: "", wk: "", wt: "", dis: "" }), O = v354Opts();
+  var sel = function (k, L) { return '<select data-v354q="' + k + '"><option value="">' + ({ kind: "구분", rsn: "대체 사유", co: "기업", job: "직무", wk: "근무시간", wt: "근무형태", dis: "장애정도" }[k]) + '</option>' + L.map(function (o) { o = Array.isArray(o) ? o : [o, o]; return '<option value="' + esc(o[0]) + '"' + (Q[k] === o[0] ? " selected" : "") + '>' + esc(o[1]) + '</option>' }).join("") + '</select>' };
+  var r = { id: "_try", kind: Q.kind, company: Q.co, jobs: Q.job ? [{ job: Q.job }] : [], work_type: Q.wt, dis_level: Q.dis, replaced: [] }, m = /주(\d+) · ([\d.]+)h/.exec(Q.wk || ""); if (m) { r.wk_days = +m[1]; r.day_hours = +m[2] }
+  var o0 = v354Pick(r, false); if (Q.rsn && Q.kind === "대체") { var V0 = v354Of; v354Of = function (x) { var v = V0(x); if (x.id === "_try") v.rsn = [Q.rsn]; return v }; try { o0 = v354Pick(r, false) } finally { v354Of = V0 } }
+  var co = (DB.companies || []).filter(function (c) { return c && c.name }).sort(function (a, b) { return a.name.localeCompare(b.name, "ko") }).map(function (c) { return [c.id, c.name] });
+  return '<div class="v354try"><b class="small">시험해 보기</b> ' + sel("kind", O.kind) + sel("rsn", O.rsn) + sel("co", co) + sel("job", O.job) + sel("wk", O.wk) + sel("wt", O.wt) + sel("dis", O.dis) +
+    '<div class="v354res">→ ' + (o0.who ? '<b>' + esc(st(o0.who).name) + '</b>' : '<b>미배정</b>') + ' <span class="small muted">' + esc(o0.why) + (o0.step === "메인" ? " (메인 규칙)" : "") + '</span>' + (Q.co && v354Cfg().main.same ? ' <span class="small muted">· 같은 기업 최근 담당은 실제 요청 기록으로 판단해요</span>' : "") + '</div></div>' }
+function v354Html() { var c = v354Cfg(), M = c.main, ed = v354Can();
+  var on = c.rules.map(function (R, i) { return { R: R, i: i, s: v354State(R) } }), cur = on.filter(function (o) { return o.s !== "past" }), past = on.filter(function (o) { return o.s === "past" });
+  cur.sort(function (a, b) { var pa = a.R.period === "range" ? 0 : 1, pb = b.R.period === "range" ? 0 : 1; if (pa !== pb) return pa - pb; return (+a.R.pri || 999) - (+b.R.pri || 999) || a.i - b.i });
+  var tr = function (o) { var R = o.R; return '<tr class="' + (o.s !== "on" ? "v354off" : "") + '"><td class="nowrap">' + esc(v354Per(R)) + (o.s === "soon" ? ' <span class="b sm">예정</span>' : o.s === "off" ? ' <span class="b sm">꺼짐</span>' : o.s === "past" ? ' <span class="b sm">끝남</span>' : "") + '</td><td class="r num">' + esc(R.pri || "—") + '</td><td><b>' + esc(R.name || "이름 없음") + '</b></td><td class="small">' + esc(v354Sum(R)) + '</td><td class="small">' + esc(v354Who(R)) + '</td><td class="nowrap">' +
+    (ed ? '<button class="btn xs" data-act="v354-ed" data-id="' + esc(R.id) + '">고치기</button> <button class="btn xs" data-act="v354-off" data-id="' + esc(R.id) + '">' + (R.off ? "켜기" : "끄기") + '</button> <button class="btn xs" data-act="v354-del" data-id="' + esc(R.id) + '">삭제</button>' : "") + '</td></tr>' };
+  var h = '<div class="card v354card"><div class="v354hd"><b>채용 담당 자동 배정</b> <span class="small muted">채용 요청을 등록할 때 한 번만 · 담당을 직접 넣으면 그대로 · 관리자 누구나 고칠 수 있어요</span></div>' +
+    '<div class="v354main"><b class="small">메인 규칙</b> <span class="small muted">배정 규칙보다 먼저</span><div class="v354r"><span class="v354l">같은 기업</span><div><label class="ckl"><input type="checkbox" data-v354m="same"' + (M.same ? " checked" : "") + (ed ? "" : " disabled") + '> 최근 담당 유지</label> <select data-v354m="months"' + (ed ? "" : " disabled") + '>' + [[3, "최근 3개월"], [6, "최근 6개월"], [12, "최근 12개월"], [0, "기간 무관"]].map(function (x) { return '<option value="' + x[0] + '"' + (+M.months === x[0] ? " selected" : "") + '>' + x[1] + '</option>' }).join("") + '</select> <span class="small muted">그 담당이 부재 · 비활성이면 배정 규칙으로</span></div></div>' +
+    '<div class="v354r"><span class="v354l">여러 명일 때</span><div><span class="seg sm">' + [["load", "진행 중 건수 적은 사람"], ["turn", "돌아가며 한 번씩"]].map(function (x) { return '<button type="button" class="' + (M.multi === x[0] ? "on" : "") + '" data-act="v354-multi" data-v="' + x[0] + '"' + (ed ? "" : " disabled") + '>' + x[1] + '</button>' }).join("") + '</span></div></div></div>' +
+    '<div class="v354rules"><div class="v354rh"><b class="small">배정 규칙</b> <span class="small muted">특정 기간 → 순위 숫자 작은 것 → 조건이 더 많이 맞는 것 · 맞는 규칙이 없으면 미배정</span>' + (ed && !S.v354Ed ? ' <button class="btn xs pri" data-act="v354-new">+ 규칙 추가</button>' : "") + '</div>' +
+    (cur.length ? '<table class="mini v354t"><thead><tr><th>기간</th><th class="r">순위</th><th>이름</th><th>조건</th><th>받는 사람</th><th></th></tr></thead><tbody>' + cur.map(tr).join("") + '</tbody></table>' : '<p class="hint">아직 규칙이 없어요 · 지금은 모두 미배정으로 들어와요</p>') +
+    (S.v354Ed ? v354EdHtml() : "") +
+    (past.length ? '<details class="v354past"><summary class="small">지난 규칙 ' + past.length + '개 (기간 끝남 · 적용 안 됨)</summary><table class="mini v354t"><tbody>' + past.map(tr).join("") + '</tbody></table></details>' : "") + '</div>' + v354TryHtml() + '</div>';
+  return h }
+vSet = layer("vSet", vSet, 12741, "v354 채용 담당 자동 배정 설정", function (p) { return function () { var h = p.apply(this, arguments); if (S.role !== "admin" || typeof h !== "string") return h; try { return h + v354Html() } catch (e) { console.warn("[v354 설정]", e); return h } } });
+function v354Dup(R, L) { return L.find(function (x) { if (x.id === R.id || x.off || v354State(x) === "past" || !R.pri || String(x.pri) !== String(R.pri) || (x.period === "range") !== (R.period === "range")) return false; if (R.period !== "range") return true; return !(R.to < x.from || x.to < R.from) }) }
+regActs({
+  "v354-new": function () { S.v354Ed = { id: nid(), _new: 1, name: "", period: "always", pri: "", cond: {}, who: { mode: "one", staff: [] } }; render(); return true },
+  "v354-ed": function (D0) { var R = v354Cfg().rules.find(function (x) { return x.id === D0.id }); if (R) { S.v354Ed = JSON.parse(JSON.stringify(R)); render() } return true },
+  "v354-edx": function () { S.v354Ed = null; render(); return true },
+  "v354-per": function (D0) { if (S.v354Ed) { S.v354Ed.period = D0.v; if (D0.v === "range" && !S.v354Ed.from) { S.v354Ed.from = TODAY; S.v354Ed.to = addD(TODAY, 30) } } render(); return true },
+  "v354-c": function (D0) { var R = S.v354Ed; if (!R) return true; var L = R.cond[D0.k] = (R.cond[D0.k] || []).slice(), i = L.indexOf(D0.v); if (i >= 0) L.splice(i, 1); else L.push(D0.v); render(); return true },
+  "v354-mode": function (D0) { var R = S.v354Ed; if (!R) return true; R.who.mode = D0.v; if (D0.v === "one" && R.who.staff.length > 1) R.who.staff = R.who.staff.slice(0, 1); render(); return true },
+  "v354-who": function (D0) { var R = S.v354Ed; if (!R) return true; var L = R.who.staff = (R.who.staff || []).slice(), i = L.indexOf(D0.v); if (i >= 0) L.splice(i, 1); else if (R.who.mode === "one") R.who.staff = [D0.v]; else L.push(D0.v); render(); return true },
+  "v354-save": function () { var R = S.v354Ed; if (!R) return true; if (!v354Can()) { toast("관리자만 고칠 수 있어요"); return true }
+    if (!String(R.name || "").trim()) { toast("규칙 이름을 넣어 주세요"); return true }
+    if (R.period === "range" && (!R.from || !R.to || R.to < R.from)) { toast("특정 기간: 시작일 · 끝일을 맞게 넣어 주세요"); return true }
+    if (R.who.mode !== "none" && !(R.who.staff || []).length) { toast("받는 사람을 골라 주세요 (또는 미배정)"); return true }
+    if (R.who.mode === "many" && R.who.staff.length < 2) R.who.mode = "one";
+    var c = v354Cfg(), i = c.rules.findIndex(function (x) { return x.id === R.id }), b = i >= 0 ? c.rules[i] : null, nr = JSON.parse(JSON.stringify(R)); delete nr._new; nr.pri = String(nr.pri || "").replace(/[^\d]/g, "");
+    var d = v354Dup(nr, c.rules); if (i >= 0) c.rules[i] = nr; else c.rules.push(nr);
+    var line = function (x) { return x ? v354Per(x) + " · 순위 " + (x.pri || "—") + " · " + v354Sum(x) + " → " + v354Who(x) : "" };
+    v354Put(c, "배정 규칙 " + (b ? "고침" : "추가") + " · " + nr.name, line(b), line(nr)); S.v354Ed = null; toast(d ? "저장했어요 · '" + (d.name || "") + "' 규칙과 순위가 같아요 (조건이 더 많이 맞는 쪽이 먼저)" : "저장했어요"); render(); return true },
+  "v354-off": function (D0) { if (!v354Can()) return true; var c = v354Cfg(), R = c.rules.find(function (x) { return x.id === D0.id }); if (!R) return true; R.off = !R.off; v354Put(c, "배정 규칙 " + (R.off ? "끔" : "켬") + " · " + (R.name || ""), R.off ? "켜짐" : "꺼짐", R.off ? "꺼짐" : "켜짐"); render(); return true },
+  "v354-del": function (D0) { if (!v354Can()) return true; var c = v354Cfg(), R = c.rules.find(function (x) { return x.id === D0.id }); if (!R) return true;
+    askConfirm("배정 규칙 삭제", "'" + (R.name || "") + "' 규칙을 지울까요? 이미 배정된 요청의 담당은 그대로예요.", "삭제", function () { var c2 = v354Cfg(); c2.rules = c2.rules.filter(function (x) { return x.id !== D0.id }); v354Put(c2, "배정 규칙 삭제 · " + (R.name || ""), v354Per(R) + " · " + v354Sum(R) + " → " + v354Who(R), ""); render() }); return true },
+  "v354-multi": function (D0) { if (!v354Can()) return true; var c = v354Cfg(), b = c.main.multi; c.main.multi = D0.v; v354Put(c, "여러 명일 때", b === "turn" ? "돌아가며" : "건수 적은 사람", D0.v === "turn" ? "돌아가며" : "건수 적은 사람"); render(); return true }
+});
+document.addEventListener("input", function (ev) { var el = ev.target; if (!el || !el.dataset) return; if (el.dataset.v354f && S.v354Ed) S.v354Ed[el.dataset.v354f] = el.value });
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset) return;
+  if (el.dataset.v354f && S.v354Ed) { S.v354Ed[el.dataset.v354f] = el.value; if (el.type === "date") render() }
+  if (el.dataset.v354co && S.v354Ed && el.value) { var L = S.v354Ed.cond.co = (S.v354Ed.cond.co || []).slice(); if (L.indexOf(el.value) < 0) L.push(el.value); render() }
+  if (el.dataset.v354q) { S.v354Q = S.v354Q || {}; S.v354Q[el.dataset.v354q] = el.value; render() }
+  if (el.dataset.v354m) { if (!v354Can()) { render(); return } var c = v354Cfg(), k = el.dataset.v354m, b = c.main[k]; c.main[k] = k === "same" ? el.checked : +el.value;
+    v354Put(c, k === "same" ? "같은 기업 최근 담당 유지" : "같은 기업 최근 담당 기간", k === "same" ? (b ? "켜짐" : "꺼짐") : (+b ? b + "개월" : "기간 무관"), k === "same" ? (el.checked ? "켜짐" : "꺼짐") : (+el.value ? el.value + "개월" : "기간 무관")); render() } });
+
+/* ---------- ② 요청 정보 수정 창 ---------- */
+var V354_GRP = {
+  date: ["입사 시기", "이력서 전달 마감"],
+  job: ["대체 대상", "직무 · 인원"],
+  time: ["자주 쓰는 조합", "주 근무일", "시간", "휴게", "", "주휴"],
+  pay: ["급여", "근무형태"],
+  term: ["계약"] };
+var V354_ROW = { date: "", job: "직무 · 인원", time: "근무", pay: "급여 · 형태", term: "계약" };
+function v354Lab(e) { var l = e && e.querySelector(":scope > .rr2l"); return l ? l.textContent.replace(/\*/g, "").replace(/빈칸 \d+/, "").trim() : null }
+function v354Scroller() { return typeof rrScroller245 === "function" ? rrScroller245() : document.querySelector("aside.pnl") }
+function v354ViewRow(to) { var v = document.querySelector("aside.pnl .rr2v"); if (!v) return null; if (to === "date") return v.querySelector(".rr2dates");
+  return [].slice.call(v.querySelectorAll("table.rr2t tr")).find(function (tr) { var th = tr.querySelector(":scope > th"); return th && th.textContent.trim() === V354_ROW[to] }) || null }
+/* 누를 때: 누른 줄이 화면 어디에 있었는지 · 고친 값이 있으면 먼저 물음 */
+var V354_A = null, V354_DIRTY = false, V354_GO = null;
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="rr-edit"]'); if (!b) return;
+  var to = b.dataset.to || "", F = S.rrF;
+  if (V354_GO !== b && S.rrEdit && S.rrEdit === S.rrSel && V354_DIRTY && document.querySelector(".rr2acc245")) { ev.preventDefault(); ev.stopImmediatePropagation(); v354Ask(b); return }
+  if (S.rrEdit === S.rrSel && F && !V354_DIRTY) S.rrF = null;/* 고친 값 없으면 새로 (다른 줄의 이전 값 섞이지 않게) */
+  var row = b.closest("tr") || b.closest(".rr2dates"), sc = v354Scroller();
+  V354_A = row && sc ? { to: to, top: row.getBoundingClientRect().top, sc: true } : null; V354_DIRTY = false; S.v354All = false;
+  if ((to === "pay" || to === "term" || to === "time") && S.rrSel) { setTimeout(function () { var G = S.rrF; if (G) { G._open = Object.assign({}, G._open || {}, { work: 1 }) } }, 0) } }, true);
+/* 저장 · 취소로 닫을 때도 그 줄 기준 */
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('.rr2acc245 [data-act="rr-save"],.rr2acc245 [data-act="rr-ecancel"]'); if (!b) return;
+  var acc = document.querySelector("tr.rr2acc245"), prev = acc && acc.previousElementSibling, to = acc && acc.dataset.v354to || "";
+  if (prev) V354_A = { to: to, top: prev.getBoundingClientRect().top, sc: true, close: 1 }; V354_DIRTY = false }, true);
+document.addEventListener("input", function (ev) { if (ev.target && ev.target.closest && ev.target.closest(".rr2acc245")) V354_DIRTY = true }, true);
+document.addEventListener("change", function (ev) { if (ev.target && ev.target.closest && ev.target.closest(".rr2acc245")) V354_DIRTY = true }, true);
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest(".rr2acc245 [data-act]"); if (b && !/^(rr-save|rr-ecancel|v354-all)$/.test(b.dataset.act)) V354_DIRTY = true }, true);
+function v354Ask(b) { V354_GO = b;
+  $("#modal").innerHTML = '<div class="ov"><div class="dlg" role="alertdialog" aria-modal="true" aria-label="저장하지 않은 값" style="max-width:440px"><div class="ph"><div><h2>저장하지 않은 값이 있어요</h2></div><button class="close" data-act="v354-askx" aria-label="닫기">×</button></div><div class="ps"><p style="margin:0">지금 고치던 칸을 저장하고 다른 줄을 열까요?</p></div><div class="ps foot"><button class="btn" data-act="v354-askx">취소</button><button class="btn" data-act="v354-ask" data-v="drop">버리고 열기</button><button class="btn pri" data-act="v354-ask" data-v="save">저장하고 열기</button></div></div></div>' }
+regActs({
+  "v354-askx": function () { $("#modal").innerHTML = ""; V354_GO = null; return true },
+  "v354-ask": function (D0) { var b = V354_GO, to = b && b.dataset.to, sec = b && b.dataset.sec; $("#modal").innerHTML = "";
+    if (D0.v === "save") { rrSave(); if (S.rrEdit === S.rrSel && document.querySelector(".rr2acc245")) { V354_GO = null; return true } }/* 빠진 값 등으로 저장이 안 되면 그대로 */
+    else { S.rrEdit = null; S.rrF = null; render() }
+    V354_DIRTY = false; V354_GO = null;
+    setTimeout(function () { var nb = to ? document.querySelector('.rr2v .rr2ed[data-to="' + to + '"]') : document.querySelector('.rr2v .rr2ed[data-sec="' + sec + '"]'); if (nb) { V354_GO = nb; nb.click(); V354_GO = null } }, 30); return true },
+  "v354-all": function () { S.v354All = !S.v354All; render(); return true }
+});
+/* 그린 뒤: 수정 창을 누른 줄 아래로 · 그 줄 칸만 · 누른 줄 높이 그대로 */
+regAfter("v354 수정 창 자리", function () { try {
+  var acc = document.querySelector("tr.rr2acc245"), A = V354_A, to = (A && A.to) || (acc && acc.dataset.v354to) || "";
+  if (acc && to) { acc.dataset.v354to = to; var row = v354ViewRow(to);
+    if (row && row.tagName === "TR" && acc.previousElementSibling !== row) row.parentNode.insertBefore(acc, row.nextSibling);
+    if (row && row.tagName !== "TR") { var tb = document.querySelector("aside.pnl .rr2v table.rr2t tbody, aside.pnl .rr2v table.rr2t"); if (tb && tb.firstElementChild !== acc) tb.insertBefore(acc, tb.firstElementChild) }
+    [].forEach.call(document.querySelectorAll(".rr2v table.rr2t .rr2ed"), function (x) { x.classList.toggle("on", x.dataset.to === to) });
+    var G = V354_GRP[to];
+    if (G && !S.v354All) { var R = [].slice.call(acc.querySelectorAll(".rr2r")), keep = [];
+      R.forEach(function (e) { if (G.indexOf(v354Lab(e)) >= 0) keep.push(e) });
+      if (keep.length) { R.forEach(function (e) { var k = keep.some(function (x) { return x === e || e.contains(x) || x.contains(e) }); e.classList.toggle("v354hide", !k) });
+        [].forEach.call(acc.querySelectorAll(".rr2sum"), function (s) { s.classList.add("v354hide") });
+        if (!acc.querySelector(".v354allk")) { var ft = acc.querySelector(".rr2foot"); if (ft) ft.insertAdjacentHTML("afterbegin", '<button type="button" class="linkbtn small v354allk" data-act="v354-all">전체 칸 보기</button>') } } }
+    else if (G && S.v354All && !acc.querySelector(".v354allk")) { var ft2 = acc.querySelector(".rr2foot"); if (ft2) ft2.insertAdjacentHTML("afterbegin", '<button type="button" class="linkbtn small v354allk" data-act="v354-all">이 줄 칸만 보기</button>') } }
+  if (A && (acc || A.close) && !(acc && acc.querySelector(".rr2sum:not(.v354hide)") && (to === "pay" || to === "term" || to === "time") && !(S.rrF && S.rrF._open && S.rrF._open.work))) {
+    var fix = function () { var r2 = v354ViewRow(A.to) || (acc && acc.previousElementSibling), sc = v354Scroller(); if (!r2 || !sc) return; var d = r2.getBoundingClientRect().top - A.top; if (Math.abs(d) > 1) sc.scrollTop += d };
+    fix(); requestAnimationFrame(function () { fix(); setTimeout(fix, 60) }); if (A.close || acc) V354_A = A.close ? null : V354_A; if (acc) setTimeout(function () { V354_A = null }, 200) }
+} catch (e) { console.warn("[v354 수정 창]", e) } });
 
 /* ============ 렌더 ============ */
 function renderMain(){
