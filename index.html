@@ -2199,6 +2199,18 @@ textarea.v352det{width:260px;min-height:44px;vertical-align:top;display:inline-b
 .rr2acc245 .v354hide{display:none !important}
 .v354allk{margin-right:auto}
 .v354t th{white-space:nowrap}.v354t td:nth-child(3){min-width:110px}
+
+/* v355 채용 담당 배정 카드 순서 · 탭 */
+.v355tabs{display:flex;gap:4px;margin:4px 0 12px;border-bottom:1px solid var(--line,#e6e6ee)}
+.v355tabs button{padding:8px 14px;border:0;background:none;font-weight:600;color:var(--ink-2);border-bottom:2px solid transparent;cursor:pointer}
+.v355tabs button.on{color:#433594;border-bottom-color:#584c9d}
+.v355grp{margin:8px 0 10px}.v355gh{margin-bottom:4px}
+.v355c{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:4px 0;border:1px solid var(--line,#e2e2ea);border-radius:9px;background:#fff}
+.v355c.off{opacity:.55}.v355c.drag{opacity:.4}
+.v355c.over-t{box-shadow:inset 0 3px 0 #584c9d}.v355c.over-b{box-shadow:inset 0 -3px 0 #584c9d}
+.v355h{cursor:grab;color:var(--ink-3,#999);font-size:16px;user-select:none}
+.v355n{flex:0 0 22px;height:22px;line-height:22px;border-radius:11px;text-align:center;background:#ece9f7;color:#433594;font-size:12px;font-weight:700}
+.v355b{flex:1;min-width:0}.v355a{display:flex;gap:3px;align-items:center;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -19454,7 +19466,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v354";APP_VER_ON="12/7";APP_NOTE="채용 담당 자동 배정 (메인 규칙 · 배정 규칙 · 시험해 보기) · 요청 정보 수정 창 (누른 줄 아래 · 그 칸만 · 위치 고정)";
+APP_VER="v355";APP_VER_ON="12/7";APP_NOTE="채용 담당 배정: 업무 분장 탭 · 끌어서 바꾸는 카드 순서 · 부재여도 배정 (비활성만 뺌) · 등록 창 규칙 보기";
 
 /* ================================================================
    v208
@@ -28712,6 +28724,100 @@ regAfter("v354 수정 창 자리", function () { try {
     var fix = function () { var r2 = v354ViewRow(A.to) || (acc && acc.previousElementSibling), sc = v354Scroller(); if (!r2 || !sc) return; var d = r2.getBoundingClientRect().top - A.top; if (Math.abs(d) > 1) sc.scrollTop += d };
     fix(); requestAnimationFrame(function () { fix(); setTimeout(fix, 60) }); if (A.close || acc) V354_A = A.close ? null : V354_A; if (acc) setTimeout(function () { V354_A = null }, 200) }
 } catch (e) { console.warn("[v354 수정 창]", e) } });
+
+/* ==========================================================
+   v355 채용 담당 배정 다듬기
+     ① 관리자 › 업무 분장 안에 탭 [업무 분장 | 채용 담당 배정] · 기본 설정 맨 아래 카드는 뺌
+     ② 메인 규칙 · 배정 규칙 모두 부재는 보지 않고 비활성만 뺌 (부재를 생각해서 짠 규칙이라)
+     ③ 배정 규칙 순서 = 끌어서 바꾸는 카드 (특정 기간 묶음 → 상시 묶음 · 묶음 안에서만 · ↑↓ 버튼) · 우선순위 숫자 칸 없앰
+        · 위에서부터 차례로 보고 처음 맞는 카드 · 기간을 바꾸면 그 묶음 맨 아래 · 예전 숫자 순위는 한 번 순서로 옮김
+     ④ 채용 요청 등록 창 문구 "채용 담당을 비워 두면 등록할 때 배정 규칙대로" · 관리자에게 [규칙 보기]
+   ========================================================== */
+/* ② 비활성만 뺌 */
+v354Ok = function (id) { var s = id && DB.staff.find(function (x) { return x.id === id }); return !!(s && s.active !== false) };
+/* ③ 순서 */
+function v355G(R) { return R.period === "range" ? 0 : 1 }
+function v355Ord(rules) { return rules.map(function (R, i) { return { R: R, i: i } }).sort(function (a, b) { return v355G(a.R) - v355G(b.R) || a.i - b.i }) }
+function v355Mig(c) { if (!c.rules.some(function (R) { return R.pri !== undefined && R.pri !== "" })) return false;
+  c.rules = c.rules.map(function (R, i) { return { R: R, i: i } }).sort(function (a, b) { return v355G(a.R) - v355G(b.R) || (+a.R.pri || 999) - (+b.R.pri || 999) || a.i - b.i }).map(function (o) { var R = Object.assign({}, o.R); delete R.pri; return R }); return true }
+var _v354Pick355 = v354Pick;
+v354Pick = function (r, real) { var c = v354Cfg(), V = v354Of(r), M = c.main;
+  if (M.same && r.company) { var lim = +M.months ? addD(TODAY, -Math.round(+M.months * 30.44)) : "";
+    var L = DB.rr.filter(function (x) { return x.id !== r.id && x.company === r.company && x.recruiter && (!lim || String(x.requested || x.created || "").slice(0, 10) >= lim) }).sort(function (a, b) { return String(b.requested || b.created || "").localeCompare(String(a.requested || a.created || "")) });
+    if (L[0] && v354Ok(L[0].recruiter)) return { who: L[0].recruiter, why: "같은 기업 최근 담당", step: "메인" } }
+  var c2 = JSON.parse(JSON.stringify(c)); v355Mig(c2);
+  var O = v355Ord(c2.rules).filter(function (o) { return v354State(o.R) === "on" && v354Hit(o.R, V) >= 0 })[0];
+  if (!O) return { who: "", why: "맞는 규칙 없음", step: "" };
+  var R = O.R, nm = R.name || "이름 없는 규칙", T = R.who || {};
+  if (T.mode === "none") return { who: "", why: nm + " (미배정)", step: nm, rule: R.id };
+  var P = (T.staff || []).filter(v354Ok); if (!P.length) return { who: "", why: nm + " · 받을 사람이 모두 비활성", step: nm, rule: R.id };
+  if (P.length === 1 || T.mode === "one") return { who: P[0], why: nm, step: nm, rule: R.id };
+  if (M.multi === "turn") { var all = T.staff || [], last = c.ptr[R.id], i0 = all.indexOf(last), w = "";
+    for (var k = 1; k <= all.length; k++) { var cand = all[(i0 + k + all.length) % all.length]; if (P.indexOf(cand) >= 0) { w = cand; break } }
+    if (real && w) { c.ptr[R.id] = w; appSetPut(V354_K, JSON.parse(JSON.stringify(c))); v354Sv() } return { who: w, why: nm + " · 돌아가며", step: nm, rule: R.id } }
+  var best = P.slice().sort(function (a, b) { return v354Load(a) - v354Load(b) || st(a).name.localeCompare(st(b).name, "ko") })[0];
+  return { who: best, why: nm + " · 진행 중 건수 적은 사람", step: nm, rule: R.id } };
+/* 편집 창: 순위 칸 빼기 */
+var _v354EdHtml355 = v354EdHtml;
+v354EdHtml = function () { var h = _v354EdHtml355.apply(this, arguments); return h.replace(/<div class="v354r"><span class="v354l">우선순위<\/span>[\s\S]*?<\/div><\/div>/, "").replace("특정 기간 규칙이 상시보다 먼저예요", "특정 기간 묶음이 상시 묶음보다 먼저 · 순서는 카드를 끌어서") };
+/* 저장: 새 규칙 · 기간이 바뀐 규칙은 그 묶음 맨 아래 */
+var _v354Save355 = REG().act["v354-save"];
+REG().act["v354-save"] = function (D0, el, a) { var R = S.v354Ed; if (!R) return true; delete R.pri;
+  var c0 = v354Cfg(), b = c0.rules.find(function (x) { return x.id === R.id }), moved = b && v355G(b) !== v355G(R);
+  var r = _v354Save355.apply(this, arguments);
+  if (!S.v354Ed && moved) { var c = v354Cfg(), i = c.rules.findIndex(function (x) { return x.id === R.id }); if (i >= 0) { var x = c.rules.splice(i, 1)[0]; c.rules.push(x); appSetPut(V354_K, c); v354Sv(); render() } }
+  return r };
+/* 카드 화면 */
+function v355Card(o, n, ed) { var R = o.R, s = v354State(R);
+  return '<div class="v355c' + (s !== "on" ? " off" : "") + '" data-v355id="' + esc(R.id) + '" data-v355g="' + v355G(R) + '"' + (ed ? ' draggable="true"' : "") + '>' +
+    (ed ? '<span class="v355h" title="끌어서 순서 바꾸기" aria-hidden="true">⠿</span>' : "") + '<span class="v355n">' + n + '</span>' +
+    '<div class="v355b"><div><b>' + esc(R.name || "이름 없음") + '</b> <span class="small muted">' + esc(v354Per(R)) + '</span>' + (s === "soon" ? ' <span class="b sm">예정</span>' : s === "off" ? ' <span class="b sm">꺼짐</span>' : "") + '</div>' +
+    '<div class="small">' + esc(v354Sum(R)) + ' → <b>' + esc(v354Who(R)) + '</b></div></div>' +
+    (ed ? '<span class="v355a"><button class="btn xs" data-act="v355-mv" data-id="' + esc(R.id) + '" data-v="-1" aria-label="위로">↑</button><button class="btn xs" data-act="v355-mv" data-id="' + esc(R.id) + '" data-v="1" aria-label="아래로">↓</button> <button class="btn xs" data-act="v354-ed" data-id="' + esc(R.id) + '">고치기</button> <button class="btn xs" data-act="v354-off" data-id="' + esc(R.id) + '">' + (R.off ? "켜기" : "끄기") + '</button> <button class="btn xs" data-act="v354-del" data-id="' + esc(R.id) + '">삭제</button></span>' : "") + '</div>' }
+v354Html = function () { var c = v354Cfg(), M = c.main, ed = v354Can();
+  if (ed && v355Mig(c)) { appSetPut(V354_K, c); v354Sv(); logChange("app_settings", V354_K, "채용 담당 자동 배정", "순서 정리 (숫자 순위 → 카드 순서)", "", c.rules.map(function (R) { return R.name }).join(" > "), "내부") }
+  var O = v355Ord(c.rules), cur = O.filter(function (o) { return v354State(o.R) !== "past" }), past = O.filter(function (o) { return v354State(o.R) === "past" });
+  var grp = function (g, lab, sub) { var L = cur.filter(function (o) { return v355G(o.R) === g }); return '<div class="v355grp" data-v355g="' + g + '"><div class="v355gh"><b class="small">' + lab + '</b> <span class="small muted">' + sub + '</span></div>' + (L.length ? L.map(function (o, i) { return v355Card(o, i + 1, ed) }).join("") : '<p class="hint" style="margin:4px 0">없음</p>') + '</div>' };
+  return '<div class="card v354card v355card"><div class="v354hd"><b>채용 담당 자동 배정</b> <span class="small muted">채용 요청을 등록할 때 한 번만 · 담당을 직접 넣으면 그대로 · 관리자 누구나 고칠 수 있어요</span></div>' +
+    '<div class="v354main"><b class="small">메인 규칙</b> <span class="small muted">배정 규칙보다 먼저</span><div class="v354r"><span class="v354l">같은 기업</span><div><label class="ckl"><input type="checkbox" data-v354m="same"' + (M.same ? " checked" : "") + (ed ? "" : " disabled") + '> 최근 담당 유지</label> <select data-v354m="months"' + (ed ? "" : " disabled") + '>' + [[3, "최근 3개월"], [6, "최근 6개월"], [12, "최근 12개월"], [0, "기간 무관"]].map(function (x) { return '<option value="' + x[0] + '"' + (+M.months === x[0] ? " selected" : "") + '>' + x[1] + '</option>' }).join("") + '</select> <span class="small muted">부재여도 그 담당 · 비활성이면 배정 규칙으로</span></div></div>' +
+    '<div class="v354r"><span class="v354l">여러 명일 때</span><div><span class="seg sm">' + [["load", "진행 중 건수 적은 사람"], ["turn", "돌아가며 한 번씩"]].map(function (x) { return '<button type="button" class="' + (M.multi === x[0] ? "on" : "") + '" data-act="v354-multi" data-v="' + x[0] + '"' + (ed ? "" : " disabled") + '>' + x[1] + '</button>' }).join("") + '</span></div></div></div>' +
+    '<div class="v354rules"><div class="v354rh"><b class="small">배정 규칙</b> <span class="small muted">위에서부터 차례로 보고 처음 맞는 카드 · 카드를 끌어서 순서 바꾸기 · 비활성인 사람은 빼요 (부재는 그대로 배정) · 맞는 카드가 없으면 미배정</span>' + (ed && !S.v354Ed ? ' <button class="btn xs pri" data-act="v354-new">+ 규칙 추가</button>' : "") + '</div>' +
+    grp(0, "특정 기간", "상시보다 먼저") + grp(1, "상시", "") + (S.v354Ed ? v354EdHtml() : "") +
+    (past.length ? '<details class="v354past"><summary class="small">지난 규칙 ' + past.length + '개 (기간 끝남 · 적용 안 됨)</summary>' + past.map(function (o, i) { return v355Card(o, "–", ed) }).join("") + '</details>' : "") + '</div>' + v354TryHtml() + '</div>' };
+/* 시험해 보기: 결과 설명에서 순위 숫자 말 빼기 */
+function v355Move(id, toIdx) { var c = v354Cfg(), O = v355Ord(c.rules), R = c.rules.find(function (x) { return x.id === id }); if (!R) return; var g = v355G(R);
+  var L = O.filter(function (o) { return v355G(o.R) === g && v354State(o.R) !== "past" }).map(function (o) { return o.R }), from = L.indexOf(R); if (from < 0 || toIdx < 0 || toIdx >= L.length || toIdx === from) return;
+  L.splice(from, 1); L.splice(toIdx, 0, R);
+  var rest = c.rules.filter(function (x) { return L.indexOf(x) < 0 }), A = g === 0 ? L.concat(rest) : rest.filter(function (x) { return v355G(x) === 0 }).concat(L, rest.filter(function (x) { return v355G(x) !== 0 }));
+  c.rules = A; v354Put(c, "순서 · " + (R.name || ""), String(from + 1), String(toIdx + 1)); render() }
+regActs({
+  "v355-mv": function (D0) { if (!v354Can()) return true; var c = v354Cfg(), R = c.rules.find(function (x) { return x.id === D0.id }); if (!R) return true; var g = v355G(R);
+    var L = v355Ord(c.rules).filter(function (o) { return v355G(o.R) === g && v354State(o.R) !== "past" }).map(function (o) { return o.R.id }); v355Move(D0.id, L.indexOf(D0.id) + (+D0.v)); return true },
+  "v355-rules": function () { S.rrSel = null; S.rrF = null; go("duty"); S.dutyTab = "assign"; render(); return true }
+});
+/* 끌어서 놓기 */
+var V355_DRAG = null;
+document.addEventListener("dragstart", function (ev) { var c = ev.target && ev.target.closest && ev.target.closest(".v355c[draggable]"); if (!c) return; V355_DRAG = { id: c.dataset.v355id, g: c.dataset.v355g }; c.classList.add("drag"); try { ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", c.dataset.v355id) } catch (e) {} });
+document.addEventListener("dragend", function (ev) { var c = ev.target && ev.target.closest && ev.target.closest(".v355c"); if (c) c.classList.remove("drag"); [].forEach.call(document.querySelectorAll(".v355c.over-t,.v355c.over-b"), function (x) { x.classList.remove("over-t", "over-b") }); V355_DRAG = null });
+document.addEventListener("dragover", function (ev) { if (!V355_DRAG) return; var c = ev.target && ev.target.closest && ev.target.closest(".v355c"); if (!c || c.dataset.v355g !== V355_DRAG.g || c.dataset.v355id === V355_DRAG.id) return; ev.preventDefault();
+  var r = c.getBoundingClientRect(), top = ev.clientY < r.top + r.height / 2; [].forEach.call(document.querySelectorAll(".v355c.over-t,.v355c.over-b"), function (x) { if (x !== c) x.classList.remove("over-t", "over-b") }); c.classList.toggle("over-t", top); c.classList.toggle("over-b", !top) });
+document.addEventListener("drop", function (ev) { if (!V355_DRAG) return; var c = ev.target && ev.target.closest && ev.target.closest(".v355c"); if (!c || c.dataset.v355g !== V355_DRAG.g) return; ev.preventDefault(); if (!v354Can()) return;
+  var cfg = v354Cfg(), g = +V355_DRAG.g, L = v355Ord(cfg.rules).filter(function (o) { return v355G(o.R) === g && v354State(o.R) !== "past" }).map(function (o) { return o.R.id });
+  var from = L.indexOf(V355_DRAG.id), t = L.indexOf(c.dataset.v355id), r = c.getBoundingClientRect(), after = ev.clientY >= r.top + r.height / 2; if (from < 0 || t < 0) return;
+  var to = t + (after ? 1 : 0); if (from < to) to--; var id = V355_DRAG.id; V355_DRAG = null; v355Move(id, to) });
+/* ① 탭 */
+vSet = layer("vSet", vSet, 12741, "v355 채용 담당 배정은 업무 분장 탭으로 (기본 설정에서 뺌)", function (p) { return p });
+var _vDuty355 = vDuty;
+vDuty = function () { var h = _vDuty355.apply(this, arguments); if (S.role !== "admin" || typeof h !== "string") return h; var tab = S.dutyTab === "assign" ? "assign" : "duty";
+  var tabs = '<div class="tabs v355tabs" role="tablist"><button class="' + (tab === "duty" ? "on" : "") + '" data-act="v355-tab" data-v="duty" role="tab">업무 분장</button><button class="' + (tab === "assign" ? "on" : "") + '" data-act="v355-tab" data-v="assign" role="tab">채용 담당 배정</button></div>';
+  var i = h.indexOf("</div></div>"), head = i >= 0 ? h.slice(0, i + 12) : "", body = i >= 0 ? h.slice(i + 12) : h;
+  if (tab === "assign") { var a = ""; try { a = v354Html() } catch (e) { console.warn("[v355]", e) } return head.replace(/<p>[^<]*<\/p>/, "<p>채용 요청을 등록할 때 채용 담당을 정하는 규칙 · 관리자 누구나 고칠 수 있어요</p>") + tabs + a }
+  return head + tabs + body };
+regAct("v355-tab", function (D0) { S.dutyTab = D0.v; try { localStorage.setItem("v355dutyTab", D0.v) } catch (e) {} render(); return true });
+(function () { try { var v = localStorage.getItem("v355dutyTab"); if (v) S.dutyTab = v } catch (e) {} })();
+/* ④ 등록 창 문구 */
+regAfter("v355 등록 창 배정 문구", function () { try { if (S.rrSel !== "new") return; [].forEach.call(document.querySelectorAll(".rr2foot .small.muted"), function (s) { if (s.dataset.v355 || !/채용 담당은 채용파트 관리자가 배정해요/.test(s.textContent)) return; s.dataset.v355 = 1;
+  s.innerHTML = "채용 담당을 비워 두면 등록할 때 배정 규칙대로 정해져요" + (S.role === "admin" ? ' <button type="button" class="linkbtn small" data-act="v355-rules">규칙 보기</button>' : "") + " · Ctrl+S로도 등록" }) } catch (e) {} });
 
 /* ============ 렌더 ============ */
 function renderMain(){
