@@ -2315,6 +2315,10 @@ textarea.v359ta{width:100%;min-width:200px;min-height:48px;resize:vertical;displ
 .v363new{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#E5484D;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.3px;vertical-align:middle}
 /* v366 담당자 계정: 보고 제외 줄 · 칩 숨김 */
 body.v366na .rrex233,body.v366na .rrexseg236,body.v366na .rrexsep236,body.v366na .rrexnote236,body.v366na .ex233{display:none!important}
+/* v368 종결 안내 */
+.v368all,.v368adm{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;border-radius:10px}
+.v368all{background:#ECFDF3;border:1px solid #ABEFC6;color:#067647;font-size:13px;font-weight:600}
+.v368adm{background:#F8F7FC;border:1px dashed #CFCBE3}
 </style>
 </head>
 <body>
@@ -19570,7 +19574,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v367";APP_VER_ON="12/9";APP_NOTE="조율 등록 알림이 예전 건까지 나가던 것 고침 (내가 방금 쓴 건만) · 채널톡 알림에서 완료 안내 줄 뺌";
+APP_VER="v368";APP_VER_ON="12/9";APP_NOTE="관리자는 모든 조율 요청 종결 · 후보 결과가 모두 나오면 종결 안내";
 
 /* ================================================================
    v208
@@ -29710,6 +29714,35 @@ function v366Adm() { return S.role === "admin" }
 regTable("rreq", { id: "v366", cols: function (C) { return v366Adm() ? C : C.filter(function (c) { return !V366_K[c.k] }) },
   row: function (h, r) { if (typeof h !== "string" || v366Adm()) return h; return h.replace(/<td[^>]*data-(ex233|dj349|kx349)="1"[^>]*>[\s\S]*?<\/td>/g, "") } });
 regAfter("v366 관리자만", function () { try { document.body.classList.toggle("v366na", !v366Adm()) } catch (e) {} });
+
+/* ==========================================================
+   v368 조율 요청 종결
+     ① 관리자 · 최고관리자는 모든 조율 요청을 완료(종결)할 수 있음 (쓴 파트 · 차례와 상관없이) · 담당자는 예전처럼 쓴 파트만
+     ② 관리자가 상대 파트 건을 닫을 땐 [관리자 종결] → 사유 한 줄(선택) → 기존 완료와 같게 (완료 알림 1개 · 묶음은 대표 건) · 변경 이력 '관리자 종결'
+     ③ 대상 후보가 모두 결과(합격 · 불합격 · 취소 등 = 대상에서 빠짐)면 카드 위에 '후보 결과가 모두 나왔어요 · 종결할까요?' + [종결]
+   ========================================================== */
+function v368Adm() { var s = st(S.me) || {}; return S.role === "admin" || s.role === "최고관리자" || s.role === "관리자" }
+var _v359Can368 = v359Can;
+function v368Own(t) { return _v359Can368(t) }
+v359Can = function (t) { return v368Adm() || _v359Can368.apply(this, arguments) };
+function v368AllOut(t) { try { var R = (t.ck || []).map(function (k) { return tkCand(t.rr, k) }).filter(Boolean); return R.length > 0 && R.every(function (o) { var c = o.c || {}; return cdClosed(c) || c.final === "합격" || (t.kind === "면접 일정" && (c.iv === "합격" || c.iv === "불합격")) }) } catch (e) { return false } }
+tkCard = layer("tkCard", tkCard, 12811, "v368 관리자 종결", function (p) { return function (t) { var h = p.apply(this, arguments);
+  try { if (typeof h !== "string" || !t || v359Done(t)) return h; var other = v368Adm() && !v368Own(t), all = v368AllOut(t), add = "";
+    if (all) add += '<div class="v368all"><span>후보 결과가 모두 나왔어요 · 종결할까요?</span><span class="grow"></span>' + (v359Can(t) ? '<button class="btn xs pri" data-act="v368-fin" data-id="' + esc(t.id) + '">종결</button>' : '<span class="small muted">' + esc(v359P(v359Wr(t)) || "쓴 파트") + '에서 종결해요</span>') + '</div>';
+    if (other && !all) add += '<div class="v368adm"><span class="small muted">관리자는 상대 파트 건도 닫을 수 있어요</span><span class="grow"></span><button class="btn xs" data-act="v368-fin" data-id="' + esc(t.id) + '">관리자 종결</button></div>';
+    if (!add) return h; var m = /(<div class="tkhd"[\s\S]*?<\/div>)/.exec(h); if (m) return h.slice(0, m.index + m[0].length) + add + h.slice(m.index + m[0].length); return add + h } catch (e) { return h } } });
+function v368Ask(t) { var r = rcOf(t.rr), cn = (comp(r && r.company) || {}).name || "";
+  $("#modal").innerHTML = '<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="조율 종결" style="width:min(460px,calc(100vw - 32px))"><div class="ph"><div><div class="k">' + esc(cn) + ' · ' + esc(t.kind || "") + '</div><h2>이 조율 요청을 종결할까요?</h2></div><button class="close" data-act="modal-close" aria-label="닫기">×</button></div>' +
+    '<div class="ps"><label class="small muted" for="v368why">사유 (선택)</label><input id="v368why" class="input" style="width:100%;margin-top:4px" placeholder="예: 면접 · 합격까지 완료" maxlength="80">' + (v368AllOut(t) ? '<div class="small muted" style="margin-top:6px">대상 후보 결과가 모두 나왔어요</div>' : "") + '</div>' +
+    '<div class="ps foot"><button class="btn" data-act="modal-close">취소</button><span class="grow"></span><button class="btn pri" data-act="v368-go" data-id="' + esc(t.id) + '">종결</button></div></div></div>';
+  setTimeout(function () { var i = $("#v368why"); if (i) i.focus() }, 0) }
+regActs({
+  "v368-fin": function (D0) { var t = tkOf(D0.id); if (!t || v359Done(t)) return; if (!v359Can(t)) { toast("종결은 " + (v359P(v359Wr(t)) || "쓴 파트") + "에서 해요"); return } v368Ask(t) },
+  "v368-go": function (D0) { var t = tkOf(D0.id); if (!t || v359Done(t)) { $("#modal").innerHTML = ""; return } var why = String(($("#v368why") || {}).value || "").trim(), adm = v368Adm() && !v368Own(t), r = rcOf(t.rr);
+    $("#modal").innerHTML = ""; tk2Done(t, adm ? "관리자 종결" + (why ? " · " + why : "") : (why || "완료"));
+    if (adm) logChange("recruit_requests", t.rr || "", (comp(r && r.company) || {}).name || "", "조율 요청 관리자 종결 · " + (t.kind || ""), "", ((st(S.me) || {}).name || "") + (why ? " · " + why : ""), "내부");
+    tkSave(); render(); toast("종결했어요") }
+});
 
 /* ============ 렌더 ============ */
 function renderMain(){
