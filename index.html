@@ -2290,6 +2290,12 @@ textarea.v359ta{width:100%;min-width:200px;min-height:48px;resize:vertical;displ
 .v360gb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;margin-bottom:8px;border-radius:8px;background:#f3f1fb;font-size:12.5px}
 .v360solo{margin-left:auto}.v360solo.on{background:#fff3c4;border-color:#d97706;color:#92400e;font-weight:700}
 .v361tot{font-size:12.5px;color:#433594}
+/* v362 대체 악기 고르기 */
+.v362{margin-top:10px;padding:10px 12px;border:1px solid #E4E1F2;border-radius:10px;background:#FAF9FE;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.v362l{font-size:12.5px;font-weight:700;color:#433594;width:100%}
+.v362 .seg button[disabled]{opacity:.45;cursor:not-allowed}
+.v362i{flex:1;min-width:160px;height:32px;padding:0 10px;border:1px solid #CFCBE3;border-radius:8px;font:inherit}
+.v362h{width:100%;color:#77758A;font-size:11.5px}
 </style>
 </head>
 <body>
@@ -19545,7 +19551,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v361";APP_VER_ON="12/8";APP_NOTE="마감 현황: 후보 이력서 전달 완료도 전달로 · TO 기준 · 같은 직무 합치기";
+APP_VER="v362";APP_VER_ON="12/8";APP_NOTE="음악 대체 요청 때 악기 고르기 (같은 악기 · 다른 악기 · 무관) · 마감 현황 문구 정리";
 
 /* ================================================================
    v208
@@ -29104,7 +29110,7 @@ v353Html = function () { var X = v358St(), A = v353Act(), F = A.filter(function 
   var old = L.filter(function (r) { return v358Bk(r.due_date) === "old" }), cur = L.filter(function (r) { return v358Bk(r.due_date) !== "old" });
   var row = function (r) { var c = comp(r.company) || {}, ov = r.due_date < TODAY; return '<tr class="v353row" data-act="v353-open" data-id="' + esc(r.id) + '"><td class="nowrap' + (ov ? " v353red" : "") + '">' + esc(v358Date(r.due_date)) + (ov ? ' <span class="b sm bad">' + v358Ago(r.due_date) + '</span>' : "") + '</td><td>' + esc(coShort(c.name || r.company_label || "")) + (typeof deptName === "function" && deptName(c) ? ' <span class="small muted">' + esc(deptName(c)) + '</span>' : "") + '</td><td class="nowrap">' + (r._seq ? r._seq + '차' : '') + (r._none ? ' <span class="small muted">(차수 없음)</span>' : '') + (r._sent ? ' <span class="b sm">전달함</span>' : '') + '</td><td>' + esc((r.jobs || []).map(function (j) { return j && j.job }).filter(Boolean).join(", ") || "—") + '</td><td class="nowrap">' + esc(v353Wk(r)) + (r.work_type ? ' <span class="small muted">' + esc(r.work_type) + '</span>' : "") + '</td><td class="r num">' + v353Unf(r) + '</td><td class="nowrap">' + esc(r.recruiter ? st(r.recruiter).name : "미배정") + '</td></tr>' };
   var head = '<thead><tr><th>마감</th><th>기업</th><th>차수</th><th>직무</th><th>근무 조건</th><th class="r">미충원</th><th>담당</th></tr></thead>';
-  var list = '<div class="v353list"><div class="v353lh"><b>' + (X.day ? esc(v358Date(X.day)) + " 마감" : any ? "거른 결과" : "진행 중 마감 전체") + '</b> <span class="small muted">' + L.length + '건</span>' + (any ? ' <button type="button" class="linkbtn small" data-act="v358-clr">조건 모두 풀기</button>' : "") + '</div>' +
+  var list = '<div class="v353list"><div class="v353lh"><b>' + (X.day ? esc(v358Date(X.day)) + " 마감" : any ? "조건에 맞는 차수" : "전달 전 차수") + '</b> <span class="small muted">' + L.length + '건</span>' + (any ? ' <button type="button" class="linkbtn small" data-act="v358-clr">조건 모두 풀기</button>' : "") + '</div>' +
     '<table class="mini rd2tb v353lt">' + head + '<tbody>' + (cur.length ? cur.slice(0, 80).map(row).join("") + (cur.length > 80 ? '<tr><td colspan="7" class="muted small">외 ' + (cur.length - 80) + '건 · 조건을 좁혀 보세요</td></tr>' : "") : '<tr><td colspan="7" class="muted">해당하는 요청이 없어요</td></tr>') + '</tbody></table>' +
     (old.length ? '<details class="v358old"' + (X.f.due.indexOf("old") >= 0 ? " open" : "") + '><summary><b class="v353red">오래 방치 ' + old.length + '건</b> <span class="small muted">마감이 30일 넘게 지났는데 진행 중 · 완료 · 취소 처리가 빠졌는지 확인해 주세요</span></summary><table class="mini rd2tb v353lt">' + head + '<tbody>' + old.map(row).join("") + '</tbody></table></details>' : "") + '</div>';
   return '<div class="v353 v358"><div class="v353hd"><b>마감 현황</b> <span class="small muted">진행 중 요청 · 상시 · 보류 · 완료 빼고 · 왼쪽에서 겹쳐 고르면 달력 · 목록이 바로 바뀌어요</span></div>' +
@@ -29434,13 +29440,67 @@ var _v353Html361 = v353Html;
 v353Html = function () { var h = _v353Html361.apply(this, arguments);
   try { h = h.replace(/<em>미충원 (\d+)명<\/em>/g, "<em>TO $1명</em>").split('<th class="r">미충원</th>').join('<th class="r">TO</th>');
     var F = v353Act().filter(function (r) { return v358Pass(r) }), X = v358St(), L = F.filter(function (r) { return !X.day || r.due_date === X.day });
-    var tot = '<span class="v361tot">거른 결과 <b>' + L.length + '</b>건 · TO <b>' + L.reduce(function (s, r) { return s + rrHead(r) }, 0) + '</b>명</span>';
+    var tot = '<span class="v361tot"><b>' + L.length + '</b>건 · TO <b>' + L.reduce(function (s, r) { return s + rrHead(r) }, 0) + '</b>명</span>';
     h = h.replace(/(<div class="v353lh"><b>[^<]*<\/b> <span class="small muted">)\d+건(<\/span>)/, "$1$2" + tot);
     /* 직무 합치기: 목록 각 줄 */
     var byId = {}; L.forEach(function (r) { byId[r.id] = v361Jobs(r) });
     h = h.replace(/(<tr class="v353row[^"]*" data-act="v353-open" data-id="([^"]+)">(?:<td[^>]*>.*?<\/td>){3})<td>[^<]*<\/td>/g, function (m, a, id) { var r = rcOf(id); return a + '<td>' + esc(r ? v361Jobs(r) || "—" : "—") + '</td>' });
   } catch (e) { console.warn("[v361]", e) }
   return h };
+
+/* ==========================================================
+   v362 대체 채용 요청 · 음악 직무 악기 고르기
+     ① 계약만료 ② 고객사 결정 '종료 · 대체 채용 예' 때 (나가는 사람 직무가 음악이면) 같은 악기 / 다른 악기(입력) / 무관
+        → 고르기 전에는 [저장 · 다음] 막음 (한꺼번에 처리는 예전대로)
+     ② 중도퇴사 [대체 채용 요청] 누를 때 같은 3가지를 먼저 묻고 요청서를 엶
+     ③ 고른 값은 그 사람 '자리' 줄 상세직무로: 같은 악기 = 지금 악기 · 다른 악기 = 입력값 · 무관 = '악기 무관'
+        (rrSyncRepl 뒤에서 한 번만 넣고 지움 · 그 뒤 요청서에서 고친 값은 건드리지 않음)
+   ========================================================== */
+var V362 = {};
+function v362Need(eid) { var e = emp(eid); return !!(e && e.job === "음악") }
+function v362Cur(eid) { var e = emp(eid); return String((e && e.job_detail) || "").trim() }
+function v362Val(eid, c) { if (!c || !c.m) return null; if (c.m === "same") return v362Cur(eid) || null; if (c.m === "other") return String(c.v || "").trim() || null; if (c.m === "any") return "악기 무관"; return null }
+function v362Seg(eid, c, pre) { c = c || {}; var cur = v362Cur(eid);
+  return '<div class="v362"><span class="v362l">악기 (음악 대체)</span><div class="seg" role="group" aria-label="악기">' +
+    [["same", "같은 악기" + (cur ? " (" + cur + ")" : "")], ["other", "다른 악기"], ["any", "무관"]].map(function (o) {
+      var dis = o[0] === "same" && !cur; return '<button type="button" data-act="v362-m" data-p="' + pre + '" data-e="' + esc(eid) + '" data-v="' + o[0] + '" class="' + (c.m === o[0] ? "on" : "") + '"' + (dis ? ' disabled title="지금 악기가 입력돼 있지 않아요"' : "") + '>' + esc(o[1]) + '</button>' }).join("") + '</div>' +
+    (c.m === "other" ? '<input class="v362i" data-v362i="' + pre + '" data-e="' + esc(eid) + '" value="' + esc(c.v || "") + '" placeholder="악기 (예: 첼로)">' : "") +
+    '<small class="v362h">고른 값이 대체 요청의 상세직무로 들어가요</small></div>' }
+/* ---------- ① 계약만료 ② 고객사 결정 ---------- */
+xmBody = layer("xmBody", xmBody, 12781, "v362 악기", function (p) { return function (eid, x, e, c, t, i) { var R = p.apply(this, arguments);
+  try { if (i === 1 && Array.isArray(R) && (S.xcorp || (x && x.corp)) === "종료" && S.xmRepl === "예" && v362Need(eid) && !v362Has(eid)) R[0] = (R[0] || "") + v362Seg(eid, S.v362x, "x") } catch (er) { console.warn("[v362]", er) }
+  return R } });
+function v362Has(eid) { return (DB.rr || []).some(function (r) { return (r.replaced || []).indexOf(eid) >= 0 && rrState(r) !== "완료" }) }
+saveCorp = layer("saveCorp", saveCorp, 12781, "v362 악기", function (p) { return function (eid, bulk) {
+  try { var v = ($("#x-corp") && $("#x-corp").value) || S.xcorp;
+    if (!bulk && v === "종료" && S.xmRepl === "예" && v362Need(eid) && !v362Has(eid)) {
+      var val = v362Val(eid, S.v362x); if (!val) { toast(S.v362x && S.v362x.m === "other" ? "다른 악기를 입력해 주세요" : "대체할 악기를 골라 주세요 (같은 악기 · 다른 악기 · 무관)"); return }
+      V362[eid] = { m: S.v362x.m, v: val } } } catch (er) { console.warn("[v362]", er) }
+  var r = p.apply(this, arguments); return r } });
+var _xmOpen362 = xmOpen; xmOpen = function (eid) { S.v362x = null; return _xmOpen362.apply(this, arguments) };
+/* ---------- ② 중도퇴사 ---------- */
+leaRROpen = layer("leaRROpen", leaRROpen, 12781, "v362 악기", function (p) { return function (eid, force) { var self = this, a = arguments;
+  if (v362Need(eid) && !V362[eid] && !S._v362go) { v362Ask(eid, function () { S._v362go = 1; try { p.apply(self, a) } finally { S._v362go = 0 } }); return }
+  return p.apply(this, arguments) } });
+var V362_GO = null;
+function v362Ask(eid, go) { var e = emp(eid), w = wk(e.worker) || {}; V362_GO = go; S.v362a = S.v362a && S.v362a.e === eid ? S.v362a : { e: eid };
+  $("#modal").innerHTML = '<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="대체할 악기" style="width:min(480px,calc(100vw - 32px))"><div class="ph"><div><div class="k">중도퇴사 대체 · ' + esc((comp(e.company) || {}).name || "") + '</div><h2>어떤 악기로 대체할까요?</h2></div><button class="close" data-act="modal-close" aria-label="닫기">×</button></div>' +
+    '<div class="ps"><p style="margin:0 0 8px;font-size:13.5px"><b>' + esc(w.name || "") + '</b> 자리 · 음악' + (v362Cur(eid) ? " (" + esc(v362Cur(eid)) + ")" : "") + '</p>' + v362Seg(eid, S.v362a, "a") + '</div>' +
+    '<div class="ps foot"><button class="btn" data-act="modal-close">취소</button><span class="grow"></span><button class="btn pri" data-act="v362-go" data-e="' + esc(eid) + '">요청서 열기</button></div></div></div>' }
+regActs({
+  "v362-m": function (D0) { if (D0.p === "x") { S.v362x = { m: D0.v, v: (S.v362x && S.v362x.v) || "" }; xmPaint() } else { S.v362a = { e: D0.e, m: D0.v, v: (S.v362a && S.v362a.v) || "" }; v362Ask(D0.e, V362_GO) }
+    setTimeout(function () { var i = document.querySelector('[data-v362i="' + D0.p + '"]'); if (i) i.focus() }, 0) },
+  "v362-go": function (D0) { var c = S.v362a || {}, val = v362Val(D0.e, c); if (!val) { toast(c.m === "other" ? "다른 악기를 입력해 주세요" : "대체할 악기를 골라 주세요"); return }
+    V362[D0.e] = { m: c.m, v: val }; S.v362a = null; $("#modal").innerHTML = ""; var g = V362_GO; V362_GO = null; if (g) g() }
+});
+document.addEventListener("input", function (ev) { var el = ev.target; if (!el || !el.dataset || !("v362i" in el.dataset)) return;
+  if (el.dataset.v362i === "x") S.v362x = Object.assign({}, S.v362x || {}, { v: el.value }); else S.v362a = Object.assign({}, S.v362a || {}, { v: el.value }) });
+/* ---------- ③ 자리 줄에 넣기 ---------- */
+var _rrSyncRepl362 = rrSyncRepl;
+rrSyncRepl = function (F) { var r = _rrSyncRepl362.apply(this, arguments);
+  try { (F && F.jobs || []).forEach(function (j) { var c = j && j.repl && V362[j.repl]; if (!c) return; j.detail = c.v; j.inst = c.m; delete V362[j.repl];
+    var e = emp(j.repl), w = e && wk(e.worker); if (F.id && DB.rr.indexOf(F) >= 0) logChange("recruit_requests", F.id, (comp(F.company) || {}).name || "", "대체 악기", "", ((w && w.name) || "") + " 자리 · " + (c.m === "same" ? "같은 악기 " : c.m === "other" ? "다른 악기 " : "") + c.v, "내부") }) } catch (er) { console.warn("[v362 악기]", er) }
+  return r };
 
 /* ============ 렌더 ============ */
 function renderMain(){
