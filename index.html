@@ -2289,6 +2289,7 @@ textarea.v359ta{width:100%;min-width:200px;min-height:48px;resize:vertical;displ
 .v360tg{margin:10px 0;padding:10px 12px;border:1px solid #d9d4f0;border-radius:9px;background:#faf9fe}
 .v360gb{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 10px;margin-bottom:8px;border-radius:8px;background:#f3f1fb;font-size:12.5px}
 .v360solo{margin-left:auto}.v360solo.on{background:#fff3c4;border-color:#d97706;color:#92400e;font-weight:700}
+.v361tot{font-size:12.5px;color:#433594}
 </style>
 </head>
 <body>
@@ -19544,7 +19545,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v360";APP_VER_ON="12/8";APP_NOTE="마감 현황 전달 전 차수만 · 채용조건 조율 완료 기업 메모 · 수급 요청 건별 인원 · 조율 만들기 요청 내용 한 곳 · 사유 칸 고정";
+APP_VER="v361";APP_VER_ON="12/8";APP_NOTE="마감 현황: 후보 이력서 전달 완료도 전달로 · TO 기준 · 같은 직무 합치기";
 
 /* ================================================================
    v208
@@ -29413,6 +29414,33 @@ regActs({
   "v360-solo": function (D0) { S.v360solo = S.v360solo || {}; S.v360solo[D0.id] = !S.v360solo[D0.id]; render(); return true },
   "v360-go": function (D0) { S.rrSel = D0.id; S.rrF = null; S.rrEdit = null; render(); return true }
 });
+
+/* ==========================================================
+   v361 채용 대시보드 마감 현황 고침
+     ① '전달 완료' 기준: 차수의 운영 전달 기록 또는 후보 한 명이라도 '이력서 전달 완료'(c.sent) · 결과가 있는 후보가 있으면 전달한 것으로
+     ② 미충원 대신 TO (카드 · 목록 · 거른 결과 합계)
+     ③ 직무는 같은 직무끼리 합쳐 '뉴스스크랩 2명 · 사무행정 1명'
+   ========================================================== */
+function v361Sent(x) { return !!(x && (x.ho_on || (x.cands || []).some(function (c) { return c && (c.sent || c.ho_on || c.doc || c.iv || c.final) }))) }
+v353Act = function () { var X = typeof v358St === "function" ? v358St() : {}, out = [];
+  DB.rr.forEach(function (r) { var t = rrTabOf(r); if (t === "완료" || t === "보류" || !qcOK(r.company) || (typeof rr345Open === "function" && rr345Open(r))) return;
+    var R = rrRounds(r.id) || [];
+    if (!R.length) { if (r.due_date) out.push(v360Proxy(r, { seq: 1, none: true, due: r.due_date })); return }
+    R.forEach(function (x, i) { var sent = v361Sent(x); if (sent && !X.sent) return; var d = x.due || r.due_date; if (!d) return; out.push(v360Proxy(r, { seq: x.seq || i + 1, due: d, sent: sent, x: x })) }) });
+  return out };
+v353Unf = function (r) { return rrHead(r) };/* v361 마감 현황은 TO 기준 */
+function v361Jobs(r) { var M = {}, O = []; (r.jobs || []).forEach(function (j) { if (!j || !j.job) return; if (!(j.job in M)) { M[j.job] = 0; O.push(j.job) } M[j.job] += +j.n || 1 }); return O.map(function (k) { return k + " " + M[k] + "명" }).join(" · ") }
+var _v353Html361 = v353Html;
+v353Html = function () { var h = _v353Html361.apply(this, arguments);
+  try { h = h.replace(/<em>미충원 (\d+)명<\/em>/g, "<em>TO $1명</em>").split('<th class="r">미충원</th>').join('<th class="r">TO</th>');
+    var F = v353Act().filter(function (r) { return v358Pass(r) }), X = v358St(), L = F.filter(function (r) { return !X.day || r.due_date === X.day });
+    var tot = '<span class="v361tot">거른 결과 <b>' + L.length + '</b>건 · TO <b>' + L.reduce(function (s, r) { return s + rrHead(r) }, 0) + '</b>명</span>';
+    h = h.replace(/(<div class="v353lh"><b>[^<]*<\/b> <span class="small muted">)\d+건(<\/span>)/, "$1$2" + tot);
+    /* 직무 합치기: 목록 각 줄 */
+    var byId = {}; L.forEach(function (r) { byId[r.id] = v361Jobs(r) });
+    h = h.replace(/(<tr class="v353row[^"]*" data-act="v353-open" data-id="([^"]+)">(?:<td[^>]*>.*?<\/td>){3})<td>[^<]*<\/td>/g, function (m, a, id) { var r = rcOf(id); return a + '<td>' + esc(r ? v361Jobs(r) || "—" : "—") + '</td>' });
+  } catch (e) { console.warn("[v361]", e) }
+  return h };
 
 /* ============ 렌더 ============ */
 function renderMain(){
