@@ -2313,6 +2313,8 @@ textarea.v359ta{width:100%;min-width:200px;min-height:48px;resize:vertical;displ
 .v363tag{margin-right:6px}
 .v363me{margin:2px 0 6px}
 .v363new{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#E5484D;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.3px;vertical-align:middle}
+/* v366 담당자 계정: 보고 제외 줄 · 칩 숨김 */
+body.v366na .rrex233,body.v366na .rrexseg236,body.v366na .rrexsep236,body.v366na .rrexnote236,body.v366na .ex233{display:none!important}
 </style>
 </head>
 <body>
@@ -19568,7 +19570,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v365";APP_VER_ON="12/8";APP_NOTE="조율 요청 등록 알림 · 받는 파트 방 기본 · 두 방 스레드에 핑퐁 모두 · 같은 글 답변 빼기";
+APP_VER="v366";APP_VER_ON="12/8";APP_NOTE="보고 제외 · 마감 판정 · 집계 제외는 관리자만 보기";
 
 /* ================================================================
    v208
@@ -29690,6 +29692,18 @@ function v365N(s) { return String(s || "").replace(/\s+/g, " ").replace(/[.。!?
 var _tkMsg365 = tkMsg;
 tkMsg = function (t, who, text) { try { var M = (t && t.msgs) || [], last = M[M.length - 1], me = (st(S.me) || {}).name || ""; if (last && last.who === who && (last.by || "") === me && v365N(last.text) && v365N(last.text) === v365N(text)) return } catch (e) {}
   return _tkMsg365.apply(this, arguments) };
+
+/* ==========================================================
+   v366 '보고 제외' · '마감 판정' · '집계 제외'는 관리자만 보기
+     · 채용 요청 목록: 담당자 계정은 세 칸 숨김 (헤더 · 필터 · 엑셀 다운로드에서도 빠짐)
+     · 채용 요청 창: 보고 제외 버튼 줄 · 제목 아래 '제외' 칩 숨김
+     · 숫자 계산(대시보드에서 빠지는 것)은 그대로 · 관리자 · 최고관리자 화면은 그대로
+   ========================================================== */
+var V366_K = { ex233: 1, dj349: 1, kx349: 1 };
+function v366Adm() { return S.role === "admin" }
+regTable("rreq", { id: "v366", cols: function (C) { return v366Adm() ? C : C.filter(function (c) { return !V366_K[c.k] }) },
+  row: function (h, r) { if (typeof h !== "string" || v366Adm()) return h; return h.replace(/<td[^>]*data-(ex233|dj349|kx349)="1"[^>]*>[\s\S]*?<\/td>/g, "") } });
+regAfter("v366 관리자만", function () { try { document.body.classList.toggle("v366na", !v366Adm()) } catch (e) {} });
 
 /* ============ 렌더 ============ */
 function renderMain(){
