@@ -19570,7 +19570,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v366";APP_VER_ON="12/8";APP_NOTE="보고 제외 · 마감 판정 · 집계 제외는 관리자만 보기";
+APP_VER="v367";APP_VER_ON="12/9";APP_NOTE="조율 등록 알림이 예전 건까지 나가던 것 고침 (내가 방금 쓴 건만) · 채널톡 알림에서 완료 안내 줄 뺌";
 
 /* ================================================================
    v208
@@ -29222,7 +29222,7 @@ var _tk349Fmt359 = tk349Fmt;
 tk349Fmt = function (t, toRec, who) { var F = _tk349Fmt359.apply(this, arguments);
   try { var side = toRec ? "rec" : "ops", w = v359Wr(t), T = V359_TASK[t.kind] || V359_TASK._, task = !w ? T[0] : side === w ? T[1] : T[0], A = t.asg || {};
     var iv = t.kind === "면접 일정" && A.how ? "면접: " + ({ "온라인": "화상", "방문": "대면", "전화": "전화" }[A.how] || A.how) + (A.place ? " · " + A.place : A.how === "방문" ? " · 장소 미정" : "") : "";
-    var add = ["", "▶ 할 일: " + task].concat(iv ? [iv] : []).concat(w ? ["완료는 " + v359P(w) + (t.by ? "(" + t.by + ")" : "") + "가 눌러요"] : []).join("\n");
+    var add = ["", "▶ 할 일: " + task].concat(iv ? [iv] : []).join("\n");/* v367 채널톡 알림에서 '완료는 … 눌러요' 줄 뺌 (카드 안에는 그대로) */
     F.body = String(F.body || "") + add; F.app = String(F.app || "") + add; F.reply = String(F.reply || "") + "\n▶ 할 일: " + task + (iv ? "\n" + iv : "") } catch (e) { console.warn("[v359 알림]", e) }
   return F };
 
@@ -29680,11 +29680,17 @@ var _rmOf365 = rmOf;
 rmOf = function (kind) { if (kind !== "tkq" && kind !== "tka") return _rmOf365.apply(this, arguments);
   var A = v365One("tkq").concat(v365One("tka")); return A.filter(function (x, i) { return A.indexOf(x) === i }) };
 /* ---------- ① 첫 알림 ---------- */
+/* v367 '처음 보는 건 = 새 건' 만으로는 데이터를 다 불러오기 전 · 다른 사람이 만든 건이 실시간으로 들어올 때 예전 건까지 알림이 나감
+   → 첫 글을 내가 썼고 2분 안에 쓴 건만 · 한 건은 한 번만 */
+var V367S = {};
+function v367Mine(t) { try { if (!t || V367S[t.id]) return false; var M = (t.msgs || []).filter(function (m) { return m && m.who !== "자동" }), m = M[0], me = (st(S.me) || {}).name || "";
+  if (!m || !me || m.by !== me) return false; var at = String(m.at || ""), now = stamp(); if (at.slice(0, 10) !== now.slice(0, 10)) return false;
+  var mi = function (s) { var x = /(\d{2}):(\d{2})$/.exec(s); return x ? (+x[1]) * 60 + (+x[2]) : -999 }; if (mi(now) - mi(at) > 2) return false; V367S[t.id] = 1; return true } catch (e) { return false } }
 var V365K = null;
 regBefore("v365 조율 요청 아는 것", function () { try { if (V365K) return; V365K = {}; (DB.talks || []).forEach(function (t) { if (t && t.id) V365K[t.id] = 1 }) } catch (e) {} });
 tkSave = layer("tkSave", tkSave, 12801, "v365 조율 요청 첫 알림", function (p) { return function () { var r = p.apply(this, arguments);
   try { if (V365K) { var N = (DB.talks || []).filter(function (t) { return t && t.id && !V365K[t.id] }); N.forEach(function (t) { V365K[t.id] = 1 });
-    N.forEach(function (t) { if (t.kind === "처우 협의" || t.st !== "진행" || (t.turn !== "ops" && t.turn !== "rec")) return; if (v360G(t) && v360G(t) !== t.id) return;
+    N.forEach(function (t) { if (t.kind === "처우 협의" || t.st !== "진행" || (t.turn !== "ops" && t.turn !== "rec")) return; if (v360G(t) && v360G(t) !== t.id) return; if (!v367Mine(t)) return;/* v367 내가 방금 쓴 첫 글이 있는 건만 */
       setTimeout(function () { try { var x = tkOf(t.id); if (x && x.st === "진행" && (x.turn === "ops" || x.turn === "rec")) tk279Send(x, tk2Side(x) === "rec") } catch (e) { console.warn("[v365 첫 알림]", e) } }, 0) }) } } catch (e) { console.warn("[v365]", e) }
   return r } });
 /* ---------- ④ 같은 글 한 번만 ---------- */
