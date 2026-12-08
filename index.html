@@ -19568,7 +19568,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v363";APP_VER_ON="12/8";APP_NOTE="면접 일정 사전 안내 요청(순서표) · 묶음 조율 알림 1개 · 신규 채용 요청 NEW · 지원취소 사유 · 운영 전달일 · 수급 알림 직무";
+APP_VER="v365";APP_VER_ON="12/8";APP_NOTE="조율 요청 등록 알림 · 받는 파트 방 기본 · 두 방 스레드에 핑퐁 모두 · 같은 글 답변 빼기";
 
 /* ================================================================
    v208
@@ -28547,9 +28547,9 @@ tk349Fmt = function (t, toRec, who) { var F = _tk349Fmt353.apply(this, arguments
     var lab = back ? "답변" : "추가 요청", r = rcOf(t.rr), cn = (comp(r && r.company) || {}).name || "", nm = tk349Names(t);
     var by = tk349Tag(S.me, toRec ? "ops" : "rec"), to = tk349Tag(who, side);
     var mk = function (k) { var L = ["[" + cn + "]"].concat(nm ? ["근로자: " + nm] : []).concat(back ? ["답변자: " + by[k], "요청자: " + to[k]] : ["요청자: " + by[k], "처리자: " + to[k]]).concat(t.due ? ["언제까지: " + md(t.due)] : []);
-      L.push("요청 내용:"); L.push(""); L.push(cc || first || "—"); if (last && last !== first) { L.push(""); L.push(lab + ": " + last) } return L.join("\n") };
+      L.push("요청 내용:"); L.push(""); L.push(cc || first || "—"); var nf = function (x) { return String(x || "").replace(/\s+/g, " ").replace(/[.。!?~\s]+$/, "").trim() }; if (last && last !== first && nf(first).indexOf(nf(last)) < 0 && nf(last).indexOf(nf(first)) < 0) { L.push(""); L.push(lab + ": " + last) }/* v365 요청 내용과 같은 글은 답변으로 안 붙임 */ return L.join("\n") };
     F.title = F.title.replace(/( · (답변|추가 요청))?$/, "") + " · " + lab; F.body = mk("ch"); F.app = mk("app");
-    F.reply = ["▶ " + (toRec ? "채용파트" : "운영파트") + " 차례 · " + lab].concat(back ? ["답변자: " + by.ch, "요청자: " + to.ch] : ["요청자: " + by.ch, "처리자: " + to.ch]).concat([lab + ": " + (last || "—")]).join("\n");
+    F.reply = ["▶ " + (toRec ? "채용파트" : "운영파트") + " 차례 · " + lab].concat(back ? ["답변자: " + by.ch, "요청자: " + to.ch] : ["요청자: " + by.ch, "처리자: " + to.ch]).concat([(function () { var nf = function (x) { return String(x || "").replace(/\s+/g, " ").replace(/[.。!?~\s]+$/, "").trim() }; return last && last !== first && (nf(first).indexOf(nf(last)) >= 0 || nf(last).indexOf(nf(first)) >= 0) ? "요청 내용: " + first : lab + ": " + (last || "—") })()])/* v365 */.join("\n");
   } catch (e) { console.warn("[v353 알림]", e) }
   return F };
 /* ---------- ③ 채용 요청 표 필터 묶음 ---------- */
@@ -29624,6 +29624,72 @@ tk348Done = function (t, by) { try { var g = v360G(t);
       var _so = shOut; shOut = function (o) { o = Object.assign({}, o); ["body", "app", "reply"].forEach(function (k) { if (o[k]) o[k] = o[k] + "\n" + line }); return _so.call(this, o) };
       try { return _tk348Done363.apply(this, arguments) } finally { shOut = _so } } } } catch (e) { console.warn("[v363 묶음 완료 알림]", e) }
   return _tk348Done363.apply(this, arguments) };
+
+/* ==========================================================
+   v364
+     ① NEW '열어 봄' 기록을 app_settings 대신 이 브라우저에 (담당자별 키) — 담당자 계정은 app_settings 를 못 써서 저장 오류 · 되돌림이 나던 것
+        (예전에 app_settings 에 들어간 rr_seen 기록은 읽어서 합침 · 새로 쓰지 않음)
+     ② 사전 면접 순서표에서 지원자를 고르면 그 후보 행에 면접 예정 일시 (면접 '진행 예정' · 면접일 · 시간 · 사전 안내 표시)
+        빼거나 다른 줄로 옮기면 후보 행도 같이 · 고를 때마다 변경 이력 · 면접일을 바꾸면 들어간 사람 모두 같이
+   ========================================================== */
+/* ---------- ① ---------- */
+function v364K() { return "vops_rr_seen|" + (S.me || "") }
+v363Seen = function () { var o = {}; try { var v = appSet("rr_seen|" + (S.me || ""), null); if (v && typeof v === "object") Object.keys(v).forEach(function (k) { o[k] = v[k] }) } catch (e) {}
+  try { var L = JSON.parse(localStorage.getItem(v364K()) || "{}"); Object.keys(L).forEach(function (k) { o[k] = L[k] }) } catch (e) {} return o };
+function v364Mark(id) { try { var L = JSON.parse(localStorage.getItem(v364K()) || "{}"); if (L[id]) return; L[id] = TODAY; var lim = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10); Object.keys(L).forEach(function (k) { if (String(L[k]) < lim) delete L[k] }); localStorage.setItem(v364K(), JSON.stringify(L)) } catch (e) {} }
+var _appSetPut364 = appSetPut;
+appSetPut = function (k, v) { if (/^rr_seen\|/.test(String(k))) { try { Object.keys(v || {}).forEach(function (id) { v364Mark(id) }) } catch (e) {} return } return _appSetPut364.apply(this, arguments) };
+/* 예전 판에서 메모리에만 들어간 rr_seen 줄(아직 저장 안 됨)이 다시 저장되며 오류 나지 않게 */
+regBefore("v364 rr_seen 정리", function () { try { if (!S.me || !DB.appset) return; var k = "rr_seen|" + S.me, r = DB.appset.find(function (x) { return x.key === k }); if (r && !r._v364) { r._v364 = 1; Object.keys(r.value || {}).forEach(function (id) { v364Mark(id) }) } } catch (e) {} });
+/* ---------- ② ---------- */
+function v364Cand(rr, name) { if (!rr || !name) return null; var L = (tkCands(rr) || []).filter(function (o) { return o.name === name }); return L.filter(function (o) { return !cdClosed(o.c) })[0] || L[0] || null }
+function v364Set(o, P, row, src) { if (!o) return; var r = rcOf(row.rr) || {}, at = row.t || "";
+  cdPut(o.x.id, o.i, function (c) { c.iv = c.iv && c.iv !== "진행 예정" ? c.iv : "진행 예정"; c.iv_on = P.date || c.iv_on || ""; c.iv_at = at; c.iv_pre = 1 }, true);
+  logChange("recruit_requests", r.id || "", cdCoName(r), (o.seq || "") + "차 사전 면접 배정 · " + o.name, "", (P.date ? md(P.date) + " " : "") + at, "내부") }
+function v364Clear(o, row) { if (!o || !o.c || !o.c.iv_pre) return; var r = rcOf(row.rr) || {};
+  cdPut(o.x.id, o.i, function (c) { if (c.iv === "진행 예정") c.iv = ""; c.iv_on = ""; c.iv_at = ""; delete c.iv_pre }, true);
+  logChange("recruit_requests", r.id || "", cdCoName(r), (o.seq || "") + "차 사전 면접 배정 · " + o.name, (o.c.iv_on ? md(o.c.iv_on) + " " : "") + (o.c.iv_at || ""), "빼기", "내부") }
+function v364Snap(P) { return (P.rows || []).map(function (r) { return { rr: r.rr, who: r.who, t: r.t } }) }
+function v364Sync(before, P, src) { if (src === "f") return; var key = function (r) { return r.rr + "|" + r.who };
+  var now = {}; (P.rows || []).forEach(function (r) { if (r.rr && r.who) now[key(r)] = r });
+  before.forEach(function (b) { if (b.rr && b.who && !now[key(b)]) v364Clear(v364Cand(b.rr, b.who), b) });
+  (P.rows || []).forEach(function (r) { if (!r.rr || !r.who) return; var o = v364Cand(r.rr, r.who); if (!o) return; var c = o.c || {};
+    if (!c.iv_pre || c.iv_at !== (r.t || "") || (P.date && c.iv_on !== P.date)) v364Set(o, P, r, src) });
+  if (typeof sv3Save === "function") sv3Save() }
+var _v363Done364 = v363Done;
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset || !el.dataset.v363) return; var src = el.dataset.v363.split("|")[0]; if (src === "f") return; var P = v363P(src); if (P) P._v364b = P._v364b || v364Snap(P) }, true);
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act^="v363-"]'); if (!b || !b.dataset.s || b.dataset.s === "f") return; var P = v363P(b.dataset.s); if (P) P._v364b = P._v364b || v364Snap(P) }, true);
+v363Done = function (src) { try { if (src !== "f") { var P = v363P(src); if (P && P._v364b) { var B = P._v364b; delete P._v364b; v364Sync(B, P, src) } } } catch (e) { console.warn("[v364 사전 면접 기록]", e) } return _v363Done364.apply(this, arguments) };
+
+/* ==========================================================
+   v365 조율 요청 채널톡 알림
+     ① 처음 등록할 때도 알림 (예전엔 차례가 바뀔 때만 → 등록 알림이 없었음) · 받는 파트 방에 새 글 · 묶음이면 대표 건 하나 · 처우 협의는 예전 흐름
+     ② 방 기본값 = 받는 파트 방 (채용파트 차례 → 채용파트 방 · 운영파트 차례 → 운영파트 방 · 방 그룹이 없으면 공통)
+        설정에서 '공통'만 골라 둔 것(예전 설정 옮길 때 기본값)도 기본값으로 봄 · 그 밖에 직접 고른 방은 그대로
+     ③ 같은 조율 건은 채용 · 운영 두 방 스레드에 모두 남김 (어느 방에서든 핑퐁 전체가 이어서 보이게 · 태그는 차례인 쪽만 — 글 안 태그 그대로)
+     ④ '답변' 줄: 요청 내용과 같거나 그 일부면 뺌 · 같은 사람이 같은 글을 연달아 남기면 한 번만 기록
+   ========================================================== */
+/* ---------- ② ③ 방 ---------- */
+function v365Part(kind) { return kind === "tkq" ? "채용파트" : kind === "tka" ? "운영파트" : "" }
+function v365One(kind) { var R = shCfg().route[kind], part = v365Part(kind), own = Array.isArray(R) ? R.filter(function (x, i) { return x && R.indexOf(x) === i }) : null;
+  if (own && !(own.length === 1 && own[0] === ROOM_C)) return own;
+  return part && rmGrp(part) ? [part] : (own || [ROOM_C]) }
+var _rmOf365 = rmOf;
+rmOf = function (kind) { if (kind !== "tkq" && kind !== "tka") return _rmOf365.apply(this, arguments);
+  var A = v365One("tkq").concat(v365One("tka")); return A.filter(function (x, i) { return A.indexOf(x) === i }) };
+/* ---------- ① 첫 알림 ---------- */
+var V365K = null;
+regBefore("v365 조율 요청 아는 것", function () { try { if (V365K) return; V365K = {}; (DB.talks || []).forEach(function (t) { if (t && t.id) V365K[t.id] = 1 }) } catch (e) {} });
+tkSave = layer("tkSave", tkSave, 12801, "v365 조율 요청 첫 알림", function (p) { return function () { var r = p.apply(this, arguments);
+  try { if (V365K) { var N = (DB.talks || []).filter(function (t) { return t && t.id && !V365K[t.id] }); N.forEach(function (t) { V365K[t.id] = 1 });
+    N.forEach(function (t) { if (t.kind === "처우 협의" || t.st !== "진행" || (t.turn !== "ops" && t.turn !== "rec")) return; if (v360G(t) && v360G(t) !== t.id) return;
+      setTimeout(function () { try { var x = tkOf(t.id); if (x && x.st === "진행" && (x.turn === "ops" || x.turn === "rec")) tk279Send(x, tk2Side(x) === "rec") } catch (e) { console.warn("[v365 첫 알림]", e) } }, 0) }) } } catch (e) { console.warn("[v365]", e) }
+  return r } });
+/* ---------- ④ 같은 글 한 번만 ---------- */
+function v365N(s) { return String(s || "").replace(/\s+/g, " ").replace(/[.。!?~\s]+$/, "").trim() }
+var _tkMsg365 = tkMsg;
+tkMsg = function (t, who, text) { try { var M = (t && t.msgs) || [], last = M[M.length - 1], me = (st(S.me) || {}).name || ""; if (last && last.who === who && (last.by || "") === me && v365N(last.text) && v365N(last.text) === v365N(text)) return } catch (e) {}
+  return _tkMsg365.apply(this, arguments) };
 
 /* ============ 렌더 ============ */
 function renderMain(){
