@@ -2296,6 +2296,23 @@ textarea.v359ta{width:100%;min-width:200px;min-height:48px;resize:vertical;displ
 .v362 .seg button[disabled]{opacity:.45;cursor:not-allowed}
 .v362i{flex:1;min-width:160px;height:32px;padding:0 10px;border:1px solid #CFCBE3;border-radius:8px;font:inherit}
 .v362h{width:100%;color:#77758A;font-size:11.5px}
+/* v363 사전 안내 · NEW */
+.v363sub{margin-top:10px}
+.tknew.v363pre .tk2pick,.tknew.v363pre .iv5q{display:none}
+.v363box{margin:10px 0;padding:12px 14px;border:1.5px solid #6D5BD0;border-radius:12px;background:#FAF9FE}
+.v363bh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.v363bh>b{color:#433594}
+.v363f{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#56546A}
+.v363f input{height:30px}
+.v363t{width:100%;background:#fff}
+.v363t select{max-width:100%;height:30px}
+.v363t tr.mine td{background:#F3F0FF}
+.v363tm{width:72px;text-align:center;height:30px}
+.v363ft{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.v363auto{font-size:12px;color:#56546A}.v363auto input{width:52px;height:26px;text-align:center}
+.v363tag{margin-right:6px}
+.v363me{margin:2px 0 6px}
+.v363new{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#E5484D;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.3px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -19551,7 +19568,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v362";APP_VER_ON="12/8";APP_NOTE="음악 대체 요청 때 악기 고르기 (같은 악기 · 다른 악기 · 무관) · 마감 현황 문구 정리";
+APP_VER="v363";APP_VER_ON="12/8";APP_NOTE="면접 일정 사전 안내 요청(순서표) · 묶음 조율 알림 1개 · 신규 채용 요청 NEW · 지원취소 사유 · 운영 전달일 · 수급 알림 직무";
 
 /* ================================================================
    v208
@@ -25851,7 +25868,7 @@ document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.targe
 
 /* ---------- [운영파트에게 이력서 전달] → 전달일 자동 ---------- */
 hoOk=layer("hoOk",hoOk,12301,"v303 전달일 자동",function(p){return function(){var F=S.hoF,x=F&&DB.rrr.find(function(y){return y.id===F.id}),pre=x?(x.cands||[]).map(function(c){return!!(c&&c.ho_on)}):[];var r=p.apply(this,arguments);if(!x||S.hoF)return r;
-  var day=TODAY,n=0;x.cands=(x.cands||[]).map(function(c,i){if(c&&c.ho_on&&!pre[i]&&!c.sent){n++;return Object.assign({},c,{sent:day})}return c});if(n){var rq=(DB.rr||[]).find(function(y){return y.id===x.req})||{};logChange("recruit_requests",rq.id||"",cdCoName(rq),x.seq+"차 이력서 전달일 자동","",sv3Md(day)+" · "+n+"명","내부");sv3Save();render()}return r}});
+  var day=x.ho_on||TODAY/* v363 운영 전달에서 고른 날짜 (예전엔 늘 오늘) */,n=0;x.cands=(x.cands||[]).map(function(c,i){if(c&&c.ho_on&&!pre[i]&&!c.sent){n++;return Object.assign({},c,{sent:day})}return c});if(n){var rq=(DB.rr||[]).find(function(y){return y.id===x.req})||{};logChange("recruit_requests",rq.id||"",cdCoName(rq),x.seq+"차 이력서 전달일 자동","",sv3Md(day)+" · "+n+"명","내부");sv3Save();render()}return r}});
 
 /* ---------- 대체 매칭판 ---------- */
 function sv6SlotR(s){return s.rr||{company:s.co,kind:"대체",start_date:s.start||"",created:TODAY}}
@@ -29241,7 +29258,7 @@ function v359SqBody(Q) { var R = Q.map(function (q) { return rcOf(q.rr) || {} })
   var dis = function (r) { var d = String(rrDisTxt(r) || "").trim(); return d ? (/제외|필수/.test(d) ? d : d + " (유형 무관)") : "무관" };
   var F = [["근무형태", function (r) { return (r.work_type || "—") + (r.work_note ? " (" + String(r.work_note).trim() + ")" : "") }], ["급 여", function (r) { return rrPay(r) || "—" }], ["근무시간", function (r) { return rrHours(r) || "—" }],
     ["입사일자", function (r) { var s = st0(r); return s ? (r.start_date ? s + " 예정" : s) : "—" }], ["계약기간", function (r) { return rrTerm(r) || rrTermTxt(r) || "—" }], ["장애유형", dis], ["마감일자", function (r, i) { return Q[i].due ? md(Q[i].due) : "—" }]];
-  var c0 = comp(R[0].company) || {}, head = (st0(R[0]) ? v359Most(R.map(st0)) + " " : "") + Array.from(new Set(R.map(function (r) { return (r.jobs || []).map(function (j) { return j.job }).join(" · ") }))).join(" · ") + " " + Q.reduce(function (s, q) { return s + (+q.n || 1) }, 0) + "명 채용건 공유드립니다.";
+  var c0 = comp(R[0].company) || {}, head = (st0(R[0]) ? v359Most(R.map(st0)) + " " : "") + Array.from(new Set([].concat.apply([], R.map(function (r) { return (r.jobs || []).map(function (j) { return j && j.job }).filter(Boolean) })))).join(" · ")/* v363 직무 이름 단위로 중복 빼기 (대체 자리 줄마다 같은 직무가 반복되던 것) */ + " " + Q.reduce(function (s, q) { return s + (+q.n || 1) }, 0) + "명 채용건 공유드립니다.";
   var L = ["[" + (multi ? (c0.group_name || coShort(c0.name || "")) : coShort(c0.name || "")) + "]", "■ 매칭 기업 정보", "ㅇ 직 무 :"].concat(Q.map(function (q, i) { return "   - " + v359Lab(R[i], multi) + " · " + (q.job || rrJobsTxt(R[i])) + " " + (q.n || 1) }));
   F.forEach(function (f) { var V = R.map(function (r, i) { return f[1](r, i) }), base = v359Most(V); L.push("ㅇ " + f[0] + " : " + base); V.forEach(function (v, i) { if (v !== base) { var lb = v359Lab(R[i], multi); L.push("   · " + lb + v359Jo(lb) + " " + v) } }) });
   var memo = Q.map(function (q) { return String(q.memo || "").trim() }).filter(Boolean); if (memo.length) L.push("", "전달사항: " + Array.from(new Set(memo)).join(" / "));
@@ -29501,6 +29518,112 @@ rrSyncRepl = function (F) { var r = _rrSyncRepl362.apply(this, arguments);
   try { (F && F.jobs || []).forEach(function (j) { var c = j && j.repl && V362[j.repl]; if (!c) return; j.detail = c.v; j.inst = c.m; delete V362[j.repl];
     var e = emp(j.repl), w = e && wk(e.worker); if (F.id && DB.rr.indexOf(F) >= 0) logChange("recruit_requests", F.id, (comp(F.company) || {}).name || "", "대체 악기", "", ((w && w.name) || "") + " 자리 · " + (c.m === "same" ? "같은 악기 " : c.m === "other" ? "다른 악기 " : "") + c.v, "내부") }) } catch (er) { console.warn("[v362 악기]", er) }
   return r };
+
+/* ==========================================================
+   v363
+     ① 묶음 조율 알림 1개: 같은 묶음의 다른 건은 대표 건과 같은 차례 · 함께 끝날 때 알림을 보내지 않음 (이 건만 · 개별 반영 건은 따로)
+     ② 면접 일정 · 사전 안내 요청 (지원자 없이): 같은 계열사 진행 중 채용건을 같이 · 사전 면접 순서표 (순서 · 시간 · 채용건 · 지원자)
+        시간은 그 자리에 남고 줄을 옮기면 채용건 · 지원자만 따라감 · 시간 고치면 시간순 정렬 · 지원자 있는 줄을 옮기면 '다시 안내' 표시
+        순서표는 묶음 대표 건(conf.pre)에 하나 · 다른 건 카드는 같은 표를 보여 주고 자기 줄만 강조
+     ③ 신규 채용 요청 NEW: 등록 7일 안 · 그 담당자가 한 번도 안 연 요청 (담당자별 · app_settings 'rr_seen|<담당자>')
+     ④ 지원취소 사유: 불합격 사유 칸에 취소 사유도 (불합격 / 지원취소 / 공통 묶음) · 칸 이름 '불합격 · 취소 사유'
+   ========================================================== */
+/* ---------- ① 묶음 알림 1개 ---------- */
+var _tk279Send363 = tk279Send;
+tk279Send = function (t, toRec) { try { var g = v360G(t); if (g && t.id !== g && !v360Solo(t) && !(t.conf && t.conf.indiv)) { var h = tkOf(g); if (h && (h.turn === t.turn || (v359Done(h) && v359Done(t)))) return } } catch (e) {}
+  return _tk279Send363.apply(this, arguments) };
+/* ---------- ② 사전 안내 요청 ---------- */
+Object.defineProperty(V360_GK, "면접 일정", { get: function () { return !!(S.tkNew && S.tkNew.kind === "면접 일정" && S.tkNew.pre) }, enumerable: true, configurable: true });
+var _tkOptK363 = tkOptK; tkOptK = function (k) { if (k === "면접 일정" && S.tkNew && S.tkNew.pre) return true; return _tkOptK363.apply(this, arguments) };
+function v363Head(t) { var g = v360G(t); return (g && tkOf(g)) || t }
+function v363Pre(t) { var h = v363Head(t); return h && h.conf && h.conf.pre ? h.conf.pre : null }
+function v363Rrs(src, t) { if (src === "f") { var F = S.tkNew || {}; return [F.rr].concat(Object.keys(F.v360g || {})) } var h = v363Head(t); return [h.rr].concat(v360Sibs(h).map(function (x) { return x.rr })).filter(function (x, i, A) { return x && A.indexOf(x) === i }) }
+function v363Multi(ids) { var R = ids.map(rcOf).filter(Boolean); return R.some(function (x) { return (comp(x.company) || {}).name !== (comp(R[0].company) || {}).name }) }
+function v363Lab(id, multi) { var r = rcOf(id); return r ? v359Lab(r, multi) : "—" }
+function v363Sort(P) { var R = P.rows || []; var T = R.map(function (r) { return r.t || "" }); var idx = R.map(function (_, i) { return i }).sort(function (a, b) { var x = T[a] || "99:99", y = T[b] || "99:99"; return x < y ? -1 : x > y ? 1 : a - b }); P.rows = idx.map(function (i) { return R[i] }) }
+function v363Box(P, src, t) { var ids = v363Rrs(src, t), multi = v363Multi(ids), mine = t ? t.rr : null, ed = src === "f" || (t && !v359Done(t));
+  var rows = P.rows || [], sel = function (i, r) { return '<select data-v363="' + src + '|rr|' + i + '"' + (ed ? "" : " disabled") + '><option value="">채용건 고르기</option>' + ids.map(function (id) { return '<option value="' + esc(id) + '"' + (r.rr === id ? " selected" : "") + '>' + esc(v363Lab(id, multi)) + '</option>' }).join("") + '</select>' };
+  var who = function (i, r) { var C = r.rr ? (tkCands(r.rr) || []) : []; if (!r.rr) return '<span class="small muted">채용건 먼저</span>';
+    return '<select data-v363="' + src + '|who|' + i + '"' + (ed ? "" : " disabled") + '><option value="">나중에 연결</option>' + C.map(function (o) { return '<option' + (r.who === o.name ? " selected" : "") + '>' + esc(o.name) + '</option>' }).join("") + (r.who && !C.some(function (o) { return o.name === r.who }) ? '<option selected>' + esc(r.who) + '</option>' : "") + '</select>' };
+  return '<div class="v363box' + (src === "f" ? " f" : "") + '"><div class="v363bh"><b>사전 면접 일정</b><span class="small muted">' + (ids.length > 1 ? "묶음 " + ids.length + "건이 같은 표를 써요" : "이 채용건") + (P.sent ? " · " + md(P.sent) + " 고지" : "") + '</span>' + (P.chg ? '<span class="b sm warn">순서가 바뀌었어요 · 다시 안내 필요</span>' : "") + '<span class="grow"></span>' +
+    '<label class="v363f">면접일 <input type="date" data-v363="' + src + '|date" value="' + esc(P.date || "") + '"' + (ed ? "" : " disabled") + '></label><label class="v363f">장소 <input data-v363="' + src + '|place" value="' + esc(P.place || "") + '" placeholder="대면이면 장소"' + (ed ? "" : " disabled") + '></label></div>' +
+    '<table class="mini v363t"><thead><tr><th class="c" style="width:56px">순서</th><th class="c" style="width:96px">시간</th><th>채용건</th><th>지원자</th>' + (ed ? '<th class="c" style="width:112px"></th>' : "") + '</tr></thead><tbody>' +
+    (rows.length ? rows.map(function (r, i) { return '<tr class="' + (mine && r.rr === mine ? "mine" : "") + '"><td class="c">' + (i + 1) + '</td><td class="c"><input class="v363tm" data-v363="' + src + '|t|' + i + '" value="' + esc(r.t || "") + '" placeholder="10:00"' + (ed ? "" : " disabled") + '></td><td>' + sel(i, r) + '</td><td>' + who(i, r) + '</td>' +
+      (ed ? '<td class="c nowrap"><button class="btn xs" data-act="v363-mv" data-s="' + src + '" data-i="' + i + '" data-d="-1" title="위로"' + (i ? "" : " disabled") + '>↑</button><button class="btn xs" data-act="v363-mv" data-s="' + src + '" data-i="' + i + '" data-d="1" title="아래로"' + (i < rows.length - 1 ? "" : " disabled") + '>↓</button><button class="btn xs" data-act="v363-del" data-s="' + src + '" data-i="' + i + '" title="줄 빼기">×</button></td>' : "") + '</tr>' }).join("")
+      : '<tr><td colspan="' + (ed ? 5 : 4) + '" class="small muted" style="padding:10px">줄을 추가하거나 받은 메시지의 시간을 읽어 채워요</td></tr>') + '</tbody></table>' +
+    (ed ? '<div class="v363ft"><button class="btn xs" data-act="v363-add" data-s="' + src + '">+ 줄 추가</button><button class="btn xs" data-act="v363-read" data-s="' + src + '">받은 메시지에서 시간 읽기</button><span class="v363auto">시작 <input data-v363="' + src + '|st" value="' + esc(P.st || "10:00") + '"> 1인당 <input data-v363="' + src + '|iv" value="' + esc(P.iv || "20") + '">분 · <input data-v363="' + src + '|n" value="' + esc(P.n || ids.length) + '">명</span><button class="btn xs" data-act="v363-fill" data-s="' + src + '">자동 채우기</button><span class="grow"></span>' : '<div class="v363ft"><span class="grow"></span>') +
+    (src !== "f" ? '<button class="btn xs pri" data-act="v363-copy" data-s="' + src + '">순서 · 시간 표 복사</button>' : '<span class="small muted">시간은 고객사가 정한 대로 고칠 수 있어요</span>') + '</div></div>' }
+function v363P(src) { if (src === "f") { var F = S.tkNew; if (!F) return null; return F.preS || (F.preS = { rows: [] }) } var t = tkOf(src), h = t && v363Head(t); if (!h) return null; h.conf = h.conf || {}; return h.conf.pre || (h.conf.pre = { rows: [] }) }
+function v363Done(src) { if (src === "f") { render(); return } var t = tkOf(src), h = t && v363Head(t); if (h) { h.upd = new Date().toISOString(); tkSave() } render() }
+tkNewForm = layer("tkNewForm", tkNewForm, 12791, "v363 사전 안내 요청", function (p) { return function (rid) { var h = p.apply(this, arguments), F = S.tkNew; if (typeof h !== "string" || !F || F.kind !== "면접 일정") return h;
+  try { var seg = '<div class="v363sub"><span class="tk2l">면접 일정 종류</span><div class="seg sm"><button type="button" data-act="v363-pre" data-v="0" class="' + (F.pre ? "" : "on") + '">면접 일정 등록 (지원자 있음)</button><button type="button" data-act="v363-pre" data-v="1" class="' + (F.pre ? "on" : "") + '">사전 안내 요청 (지원자 없이)</button></div>' + (F.pre ? '<div class="small muted" style="margin-top:4px">고객사가 면접일 · 순서 · 시간을 먼저 정해 주고, 지원자는 나중에 채울 때</div>' : "") + '</div>';
+    var k = h.indexOf('data-v="기타">기타</button></div>'); if (k > 0) { k += 'data-v="기타">기타</button></div>'.length; h = h.slice(0, k) + seg + h.slice(k) }
+    if (F.pre) { h = h.replace('class="tkcard open tknew', 'class="tkcard open tknew v363pre'); var i = h.lastIndexOf('<div class="tkfoot">'); var box = v363Box(v363P("f"), "f", null); h = i > 0 ? h.slice(0, i) + box + h.slice(i) : h + box }
+  } catch (e) { console.warn("[v363 사전 안내]", e) } return h } });
+var V363C = null;
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="tk2-create"]'); if (!b || !S.tkNew || S.tkNew.kind !== "면접 일정" || !S.tkNew.pre) { return } var F = S.tkNew;
+  V363C = { rr: b.dataset.rr || F.rr, pre: JSON.parse(JSON.stringify(F.preS || { rows: [] })), at: Date.now(), n: 0 } }, true);
+tkSave = layer("tkSave", tkSave, 12791, "v363 사전 안내 붙이기", function (p) { return function () {
+  if (V363C) { var P = V363C, t = P.id ? tkOf(P.id) : (DB.talks || []).slice().reverse().find(function (x) { return x.rr === P.rr && x.kind === "면접 일정" && !(x.conf && x.conf.preOn) });
+    if (t) { var h = v363Head(t); P.id = t.id; P.n++; [h].concat(v360Sibs(h)).forEach(function (x) { x.conf = x.conf || {}; x.conf.preOn = 1; if (x !== h) delete x.conf.pre }); h.conf.pre = h.conf.pre && (h.conf.pre.rows || []).length ? h.conf.pre : P.pre }
+    if (P.n > 3 || Date.now() - P.at > 5000) V363C = null }
+  return p.apply(this, arguments) } });
+tkCard = layer("tkCard", tkCard, 12791, "v363 사전 면접 순서표", function (p) { return function (t) { var h = p.apply(this, arguments); try { if (typeof h !== "string" || !t || t.kind !== "면접 일정" || !(t.conf && (t.conf.preOn || t.conf.pre))) return h; var P = v363Pre(t) || { rows: [] };
+    var tag = '<span class="b sm p v363tag">사전 안내</span>', mine = (P.rows || []).filter(function (r) { return r.rr === t.rr }).map(function (r) { return r.t }).filter(Boolean);
+    h = h.replace(/(<div class="tkhd"[^>]*>)/, "$1" + tag); var box = v363Box(P, t.id, t) + (mine.length ? '<div class="small muted v363me">이 채용건: ' + (P.date ? md(P.date) + " " : "") + mine.join(" · ") + '</div>' : "");
+    var i = h.lastIndexOf("</div>"); return i > 0 ? h.slice(0, i) + box + h.slice(i) : h + box } catch (e) { return h } } });
+function v363Txt(src) { var t = src === "f" ? null : tkOf(src), P = v363P(src), ids = v363Rrs(src, t), multi = v363Multi(ids), c0 = comp((rcOf(ids[0]) || {}).company) || {};
+  var L = ["[사전 면접 안내] " + (multi ? (c0.group_name || c0.name || "") : (c0.name || "")), "· 일시: " + (P.date ? md(P.date) + "(" + "일월화수목금토"[new Date(P.date + "T00:00:00").getDay()] + ")" : "—") + (P.place ? " · 장소: " + P.place : "")];
+  (P.rows || []).forEach(function (r, i) { L.push((i + 1) + ". " + (r.t || "--:--") + " · " + v363Lab(r.rr, multi) + (r.who ? " · " + r.who : "")) }); return L.join("\n") }
+regActs({
+  "v363-pre": function (D0) { if (!S.tkNew) return; S.tkNew.pre = D0.v === "1" ? 1 : 0; if (S.tkNew.pre && !S.tkNew.preS) S.tkNew.preS = { rows: [] }; render() },
+  "v363-add": function (D0) { var P = v363P(D0.s); if (!P) return; var ids = v363Rrs(D0.s, D0.s === "f" ? null : tkOf(D0.s)); P.rows = P.rows || []; P.rows.push({ t: "", rr: ids.length === 1 ? ids[0] : "", who: "" }); v363Done(D0.s) },
+  "v363-del": function (D0) { var P = v363P(D0.s); if (!P) return; P.rows.splice(+D0.i, 1); v363Done(D0.s) },
+  "v363-mv": function (D0) { var P = v363P(D0.s); if (!P) return; var i = +D0.i, j = i + (+D0.d), R = P.rows; if (j < 0 || j >= R.length) return; var a = R[i], b = R[j];
+    if (a.who || b.who) P.chg = 1; var x = { rr: a.rr, who: a.who }; a.rr = b.rr; a.who = b.who; b.rr = x.rr; b.who = x.who; v363Done(D0.s) },
+  "v363-read": function (D0) { var P = v363P(D0.s); if (!P) return; var txt = D0.s === "f" ? String((S.tkNew || {}).text || "") : ((tkOf(D0.s) || {}).msgs || []).map(function (m) { return m.text || "" }).join("\n");
+    var m, re = /(\d{1,2})\s*[:시]\s*(\d{2})?/g, T = []; while ((m = re.exec(txt))) { var hh = +m[1], mm = m[2] ? +m[2] : 0; if (hh >= 7 && hh <= 21 && mm < 60) { var s = ("0" + hh).slice(-2) + ":" + ("0" + mm).slice(-2); if (T.indexOf(s) < 0) T.push(s) } }
+    var dm = /(\d{1,2})\s*[\/월.]\s*(\d{1,2})/.exec(txt); if (dm && !P.date) { var y = TODAY.slice(0, 4), mo = ("0" + dm[1]).slice(-2), dd2 = ("0" + dm[2]).slice(-2), d = y + "-" + mo + "-" + dd2; if (d < TODAY) d = (+y + 1) + "-" + mo + "-" + dd2; P.date = d }
+    if (!T.length) { toast("받은 메시지에서 시간을 못 찾았어요 · 직접 넣어 주세요"); v363Done(D0.s); return }
+    var ids = v363Rrs(D0.s, D0.s === "f" ? null : tkOf(D0.s)); P.rows = T.map(function (s, i) { var o = (P.rows || [])[i] || {}; return { t: s, rr: o.rr || (ids.length === 1 ? ids[0] : ""), who: o.who || "" } }); toast("시간 " + T.length + "개를 읽었어요 · 채용건을 골라 주세요"); v363Done(D0.s) },
+  "v363-fill": function (D0) { var P = v363P(D0.s); if (!P) return; var st0 = String(P.st || "10:00"), iv = +P.iv || 20, n = Math.max(1, Math.min(40, +P.n || 1)), m = /^(\d{1,2}):(\d{2})$/.exec(st0); if (!m) { toast("시작 시간을 10:00처럼 넣어 주세요"); return }
+    var base = (+m[1]) * 60 + (+m[2]), old = P.rows || []; P.rows = []; for (var i = 0; i < n; i++) { var v = base + iv * i, o = old[i] || {}; P.rows.push({ t: ("0" + Math.floor(v / 60)).slice(-2) + ":" + ("0" + v % 60).slice(-2), rr: o.rr || "", who: o.who || "" }) } v363Done(D0.s) },
+  "v363-copy": function (D0) { var s = v363Txt(D0.s), P = v363P(D0.s); try { navigator.clipboard.writeText(s) } catch (e) {} if (P) { P.chg = 0; P.sent = TODAY } toast("순서 · 시간 표를 복사했어요"); v363Done(D0.s) }
+});
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset || !el.dataset.v363) return; var q = el.dataset.v363.split("|"), src = q[0], f = q[1], i = q[2], P = v363P(src); if (!P) return;
+  if (i != null) { var r = P.rows[+i]; if (!r) return; if (f === "t") { var m = /^(\d{1,2})\s*[:시.]?\s*(\d{2})?$/.exec(String(el.value).trim()); r.t = m ? ("0" + m[1]).slice(-2) + ":" + ("0" + (m[2] || "00")).slice(-2) : String(el.value).trim(); v363Sort(P) } else if (f === "rr") { if (r.rr !== el.value) r.who = ""; r.rr = el.value } else if (f === "who") { r.who = el.value } }
+  else P[f] = el.value;
+  if (src === "f" && f in { st: 1, iv: 1, n: 1 }) return; v363Done(src) });
+/* ---------- ③ 신규 채용 요청 NEW ---------- */
+function v363SeenK() { return "rr_seen|" + (S.me || "") }
+function v363Seen() { var v = appSet(v363SeenK(), null); return v && typeof v === "object" ? v : {} }
+function v363New(r) { if (!r || !S.me) return false; var c = String(r.created || r.requested || "").slice(0, 10); if (!c || dd(c, TODAY) > 7) return false; return !v363Seen()[r.id] }
+regAfter("v363 사전 안내 · 지원자 칸 숨김", function () { try { var f = document.querySelector(".tknew.v363pre"); if (!f) return; [].forEach.call(f.querySelectorAll("span.tk2l"), function (e) { if (/^대상 지원자/.test(e.textContent.trim())) e.style.display = "none" }) } catch (e) {} });
+regAfter("v363 NEW 표시", function () { try { if (!S.me) return;
+  if (S.rrSel && S.rrSel !== "new") { var Sn = v363Seen(); if (!Sn[S.rrSel] && DB.rr.some(function (r) { return r.id === S.rrSel })) { var o = {}; Object.keys(Sn).forEach(function (k) { o[k] = Sn[k] }); o[S.rrSel] = TODAY;
+    var lim = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10); Object.keys(o).forEach(function (k) { if (String(o[k]) < lim) delete o[k] }); appSetPut(v363SeenK(), o); v354Sv() } }
+  [].forEach.call(document.querySelectorAll('#main tr[data-act="rr-open"][data-id]'), function (tr) { var r = rcOf(tr.dataset.id), n = tr.querySelector(".rrco-n"); if (!n) return; var on = v363New(r), b = n.querySelector(".v363new"); if (on && !b) n.insertAdjacentHTML("beforeend", '<span class="v363new" title="새로 들어온 채용 요청 · 열면 사라져요">NEW</span>'); else if (!on && b) b.remove() });
+} catch (e) { console.warn("[v363 NEW]", e) } });
+/* ---------- ④ 지원취소 사유 ---------- */
+var V363_FAIL = ["장애유형", "근무시간", "역량"], V363_CXL = ["타사 입사", "근무 조건 불일치", "직무 불일치", "개인 사정"], V363_ALL = ["연락 두절", "기타"];
+(function () { var k = RR_WHY.indexOf("연락 두절"); if (k < 0) k = RR_WHY.length; var add = V363_CXL.filter(function (x) { return RR_WHY.indexOf(x) < 0 }); RR_WHY.splice.apply(RR_WHY, [k, 0].concat(add)) })();
+regAfter("v363 취소 사유 묶음", function () { try {
+  [].forEach.call(document.querySelectorAll("select"), function (s) { var O = [].slice.call(s.options), byT = function (v) { return O.find(function (o) { return (o.value || o.textContent) === v }) }; if (s.dataset.v363g || !byT("타사 입사") || !byT("장애유형")) return; s.dataset.v363g = 1; var cur = s.value; if (O[0] && O[0].value === "__" && O[0].textContent === "불합격 사유") O[0].textContent = "불합격 · 취소 사유";
+    var mk = function (lab, L) { var g = document.createElement("optgroup"); g.label = lab; L.forEach(function (v) { var o = byT(v); if (o) g.appendChild(o) }); return g };
+    var a = mk("불합격", V363_FAIL), b = mk("지원취소", V363_CXL), c = mk("공통", V363_ALL); [a, b, c].forEach(function (g) { if (g.children.length) s.appendChild(g) }); s.value = cur });
+  [].forEach.call(document.querySelectorAll("th, .dcard-h b, b.small"), function (e) { if (e.dataset.v363h) return; if (/^불합격 사유/.test(e.textContent.trim())) { e.dataset.v363h = 1; e.innerHTML = e.innerHTML.replace("불합격 사유", "불합격 · 취소 사유") } });
+} catch (e) { console.warn("[v363 사유]", e) } });
+/* ① 처리 완료 알림도 묶음이면 대표 건 하나만 (묶음 목록 붙임) · 이 건만 · 개별 반영 건은 따로 */
+var _tk348Done363 = tk348Done;
+tk348Done = function (t, by) { try { var g = v360G(t);
+  if (g && !v360Solo(t) && !(t.conf && t.conf.indiv)) {
+    if (t.id !== g) return;
+    var sib = v360Sibs(t).filter(function (s) { return !(s.conf && s.conf.indiv) }); if (sib.length) { var all = [t].concat(sib), ids = all.map(function (x) { return x.rr }), multi = v363Multi(ids);
+      var line = "■ 묶음 " + all.length + "건 같이 완료: " + all.map(function (x) { return v363Lab(x.rr, multi) }).join(" · "), ind = v360Sibs(t).filter(function (s) { return s.conf && s.conf.indiv });
+      if (ind.length) line += "\n· 특이사항(개별 진행): " + ind.map(function (s) { return v363Lab(s.rr, multi) }).join(" · ");
+      var _so = shOut; shOut = function (o) { o = Object.assign({}, o); ["body", "app", "reply"].forEach(function (k) { if (o[k]) o[k] = o[k] + "\n" + line }); return _so.call(this, o) };
+      try { return _tk348Done363.apply(this, arguments) } finally { shOut = _so } } } } catch (e) { console.warn("[v363 묶음 완료 알림]", e) }
+  return _tk348Done363.apply(this, arguments) };
 
 /* ============ 렌더 ============ */
 function renderMain(){
