@@ -2322,6 +2322,26 @@ body.v366na .rrex233,body.v366na .rrexseg236,body.v366na .rrexsep236,body.v366na
 /* v369 열린 조율 알럿 */
 .v369t{width:100%}.v369t td{vertical-align:top;padding:6px}
 .v369me{color:#B42318;font-weight:700}
+/* v370 */
+.v370prev{background:#FFF4E5;color:#B54708}
+.v370bar{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:#FFF4E5;border:1px solid #FEC84B;color:#93370D;font-size:13px}
+.v370chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
+.v370n{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#FEF3F2;color:#B42318;font-size:10.5px;font-weight:800;vertical-align:middle}
+/* v371 합격자 등록 모달 */
+.v371dlg{display:flex;flex-direction:column;max-height:calc(100vh - 48px)}
+.v371dlg .ph .hint{white-space:normal}
+.v371ps{flex:1 1 auto;overflow:auto;min-height:0;padding-bottom:4px}
+.v371dlg .ps.foot{box-shadow:none;border-top:1px solid #ECEAF5;background:#fff}
+.v371t{table-layout:fixed;width:100%}
+.v371t thead th{white-space:nowrap;position:sticky;top:0;background:#fff;z-index:1}
+.v371t td{vertical-align:middle}
+.v371nm,.v371nw,.v371st{white-space:nowrap}
+.v371co{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v371rq .v371m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v371rq .v371s{font-size:11.5px;color:#8A889C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.v371st .linkbtn{display:block;margin-top:2px}
+.v371dlg [data-act="rl-ok"]:disabled{background:#ECEBF2!important;color:#9A98AC!important;border-color:#ECEBF2!important;cursor:not-allowed;opacity:1!important}
+.v371dlg [data-act="rl-ok"].v371on{background:#5B4BC4!important;color:#fff!important;border-color:#5B4BC4!important}
 </style>
 </head>
 <body>
@@ -19577,7 +19597,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v369";APP_VER_ON="12/9";APP_NOTE="조율 알림 새 양식 · 마감 지남 노티(진행 중 후보 없음) · 채용 요청 완료 때 열린 조율 알럿";
+APP_VER="v371";APP_VER_ON="12/9";APP_NOTE="채용 합격자 등록 창 칸 정리 · 전체 선택 · 인원 표시";
 
 /* ================================================================
    v208
@@ -21027,8 +21047,9 @@ function rdRemJobs233(r){var C=rrCands(r.id).filter(function(c){return c.final==
 function rdProg233(){var all=rd2Recs(),U={};try{rdUrg().L.forEach(function(o){U[o.r.id]=o})}catch(e){}
   var S1=[],S2=[],EX=[],IDS={};
   all.forEach(function(r){var t=rrTabOf(r);if(t==="완료"||t==="보류")return;IDS[r.id]=1;if(rrEx233(r)){EX.push(r);return}
-    var rem=Math.max(0,rrHead(r)-rrHired(r));if(!rem)return;var sent=rrCands(r.id).some(function(c){return c.sent});
-    sent=sent||["이력서 전달","면접","채용 예정"].indexOf(rrStage(r))>=0||(typeof rrPend==="function"&&rrPend(r).length>0)/* v234 진행 단계와 같은 기준 (차수 [이력서 전달] 포함 · '마감 초과'는 단계가 아니라 주의) */;var o={r:r,rem:rem,J:rdRemJobs233(r),u:U[r.id]||null,st:sent?"wait":"search"};(sent?S2:S1).push(o)});
+    var rem=Math.max(0,rrHead(r)-rrHired(r));if(!rem)return;var RD=typeof rrRounds==="function"?rrRounds(r.id):[],lx=RD[RD.length-1],sent=!!(lx&&(lx.ho_on||(lx.cands||[]).some(function(c){return c&&(c.sent||c.ho_on)})));
+    var prev=0;RD.slice(0,-1).forEach(function(x){(x.cands||[]).forEach(function(c){if(c&&(c.sent||c.ho_on)&&!cdClosed(c)&&!c.hired)prev++})});/* v370 최근 차수 하나로 판단 (예전 = 요청 안에 전달한 후보가 한 명이라도 있으면 회신 대기) · 이전 차수 진행 중 인원은 표시만 */
+    var o={r:r,rem:rem,J:rdRemJobs233(r),u:U[r.id]||null,st:sent?"wait":"search",prev:prev,pn:lx?(lx.seq||RD.length)-1:0};(sent?S2:S1).push(o)});
   /* 입사 확정 대기: 최종 합격 · 입사 등록 전 (신규입사자 '입사 예정' 탭과 같은 기준 · 등록된 사람 제외) */
   var H=[],seen={},whole=!S.rdMine&&!S.rdRec&&!S.rdKind,inR2=function(r){return r?(!!IDS[r.id]||rd2Recs().indexOf(r)>=0)&&!rrEx233(r):whole};
   (DB.intake||[]).forEach(function(a){if(a.emp||a.pass==="FAIL")return;var c=rcCand(a),r=rcReq(a);if(a.rrr)seen[a.rrr+"|"+a.rri]=1;if(!inR2(r)||(r&&!qcOK(r.company))||(!r&&!qcOK(a.cid)))return;
@@ -21071,7 +21092,7 @@ function rdProgHtml233(){var P=rdProg233(),f=S.rdP233||"",fj=S.rdPJ233||"",admin
   R.sort(function(a,b){return String(a.r.start_date||"9").localeCompare(String(b.r.start_date||"9"))||((b.u&&b.u.sc)||0)-((a.u&&a.u.sc)||0)||String(a.r.due_date||"9").localeCompare(String(b.r.due_date||"9"))})/* v236 입사 예정일 순 · 같은 날이면 급한 순 · 날짜 없으면 뒤 */;
   var lim=S.rdUAll?R.length:15;
   h+=R.length?'<table class="mini rd2tb"><thead><tr><th>기업</th><th>단계</th><th>요청</th><th class="c">남은 TO</th><th>입사 예정일</th><th>주의</th><th>다음 할 일</th><th>채용 담당</th></tr></thead><tbody>'+R.slice(0,lim).map(function(o){var r=o.r,c=comp(r.company);
-      return'<tr data-act="rr-go" data-id="'+r.id+'"><td>'+(c?esc(coShort(c.name)):esc(rrSheetName(r)||"—"))+'</td><td><span class="b sm '+(o.st==="wait"?"warn":"")+'">'+(o.st==="wait"?"회신 대기":"서칭 중")+'</span></td><td class="small">'+esc(r.kind||"")+" · "+rrJobsS229(r)+'</td><td class="c num"><b>'+o.rem+'</b><span class="muted small">/'+rrHead(r)+'</span></td><td class="small num">'+(r.start_date?esc(md(r.start_date)):'<span class="muted">—</span>')+'</td><td>'+(o.u?o.u.R.map(function(x){return'<span class="b sm '+x[1]+'">'+esc(x[2])+'</span>'}).join(" "):"")+'</td><td class="small">'+rrNext(r)+'</td><td class="small">'+esc((st(rrRecruiter(r))||{}).name||"미배정")+'</td></tr>'}).join("")+'</tbody></table>'+
+      return'<tr data-act="rr-go" data-id="'+r.id+'"><td>'+(c?esc(coShort(c.name)):esc(rrSheetName(r)||"—"))+'</td><td><span class="b sm '+(o.st==="wait"?"warn":"")+'">'+(o.st==="wait"?"회신 대기":"서칭 중")+'</span>'+(o.prev?' <span class="b sm v370prev" title="이전 차수에 이력서를 전달했고 아직 결과가 안 나온 사람">'+(o.pn>1?"이전 차수":(o.pn||1)+"차")+' 진행 중 '+o.prev+'명</span>':"")/* v370 */+'</td><td class="small">'+esc(r.kind||"")+" · "+rrJobsS229(r)+'</td><td class="c num"><b>'+o.rem+'</b><span class="muted small">/'+rrHead(r)+'</span></td><td class="small num">'+(r.start_date?esc(md(r.start_date)):'<span class="muted">—</span>')+'</td><td>'+(o.u?o.u.R.map(function(x){return'<span class="b sm '+x[1]+'">'+esc(x[2])+'</span>'}).join(" "):"")+'</td><td class="small">'+rrNext(r)+'</td><td class="small">'+esc((st(rrRecruiter(r))||{}).name||"미배정")+'</td></tr>'}).join("")+'</tbody></table>'+
     (R.length>15?'<p class="hint">'+(R.length>lim?"외 "+(R.length-lim)+"건 · ":"")+'<button class="linkbtn small" data-act="rdu-all">'+(S.rdUAll?"접기":"모두 보기")+'</button></p>':""):'<p class="hint">'+(f||fj?"조건에 맞는 요청이 없어요.":"진행 중인 채용 요청이 없어요.")+'</p>';
   return h+'</div>'}
 function rdExHtml233(EX,admin){if(!EX.length)return'<p class="hint">장기대기 · 대체 불가 직무로 표시된 요청이 없어요.</p>';
@@ -29809,6 +29830,71 @@ function v369Ask(rid) { var r = rcOf(rid) || {}, L = v369Open(rid), cn = (comp(r
 regActs({
   "v369-go": function (D0) { var t = tkOf(D0.id); if (!t) return; $("#modal").innerHTML = ""; S.rrSel = t.rr; S.tk2O = S.tk2O || {}; S.tk2O[t.id] = true; go("rreq"); render(); setTimeout(function () { var b = document.querySelector('[data-act="rr-pt"][data-v="talk"]'); if (b && !b.classList.contains("on")) b.click() }, 0) }
 });
+
+/* ==========================================================
+   v370
+     ① 채용 대시보드 서칭 중 / 회신 대기 = 최근 차수 하나로 (원본 0279 고침) · 이전 차수 진행 중 인원은 '1차 진행 중 2명' 표시
+     ② 계약만료 '대체 채용 예'로 요청이 바로 만들어지면 빈칸 안내 (계약만료 창 위 띠) + [지금 채우기] → 그 요청서 수정 화면
+     ③ 대체 요청 보기 화면에도 빈칸 칩 (수정 안 눌러도) · 채용 요청 목록에 '빈칸 N'
+   ========================================================== */
+function v370Blank(r) { try { return r && r.kind === "대체" ? v352Blank(r) : [] } catch (e) { return [] } }
+/* ② */
+saveCorp = layer("saveCorp", saveCorp, 12821, "v370 대체 빈칸 안내", function (p) { return function (eid) { var before = (DB.rr || []).filter(function (r) { return (r.replaced || []).indexOf(eid) >= 0 }).map(function (r) { return r.id });
+  var res = p.apply(this, arguments);
+  try { setTimeout(function () { var r = (DB.rr || []).find(function (x) { return (x.replaced || []).indexOf(eid) >= 0 }); if (!r) return; var B = v370Blank(r); if (!B.length) { S.v370x = null; return }
+    S.v370x = { e: eid, rid: r.id, nw: before.indexOf(r.id) < 0, B: B.map(function (x) { return x[1] }) }; if (S.xm) xmPaint() }, 60) } catch (e) {}
+  return res } });
+xmBody = layer("xmBody", xmBody, 12821, "v370 대체 빈칸 띠", function (p) { return function (eid) { var R = p.apply(this, arguments);
+  try { var o = S.v370x; if (o && o.e === eid && Array.isArray(R)) { var r = rcOf(o.rid); var B = v370Blank(r); if (!B.length) { S.v370x = null; return R }
+    R[0] = '<div class="v370bar"><span>⚠ 대체 채용 요청을 ' + (o.nw ? "만들었어요" : "이어서 붙였어요") + ' · 빈칸 <b>' + B.length + '</b>개 (' + esc(B.map(function (x) { return x[1] }).join(", ")) + ')</span><span class="grow"></span><button class="btn xs pri" data-act="v370-fill" data-id="' + esc(o.rid) + '">지금 채우기</button></div>' + (R[0] || "") } } catch (e) {}
+  return R } });
+regActs({ "v370-fill": function (D0) { var r = rcOf(D0.id); if (!r) return; S.v370x = null; S.xm = null; $("#modal").innerHTML = ""; go("rreq"); S.wm = null; S.cm = null; S.rrSel = r.id; S.rrF = null; S.rrEdit = r.id; render() } });
+/* ③ */
+regAfter("v370 대체 빈칸 보기 · 목록", function () { try {
+  if (S.view === "rreq" && S.rrSel && S.rrSel !== "new" && S.rrEdit !== S.rrSel) { var r = rcOf(S.rrSel), B = v370Blank(r), v = document.querySelector("aside.pnl .rr2v");
+    if (v && B.length && !v.querySelector(".v370chips")) { var W = V352_REQ.filter(function (x) { return x[0] !== "job" }), bad = B.map(function (x) { return x[0] });
+      v.insertAdjacentHTML("afterbegin", '<div class="v370chips"><span class="v352c bad">⚠ 빈칸 ' + B.length + '</span>' + W.filter(function (x) { return bad.indexOf(x[0]) >= 0 }).map(function (x) { return '<span class="v352c bad">' + esc(x[1]) + '</span>' }).join("") + '<button class="btn xs" data-act="rr-edit" data-id="' + esc(r.id) + '">채우기</button></div>') } }
+  [].forEach.call(document.querySelectorAll('#main tr[data-act="rr-open"][data-id]'), function (tr) { var r = rcOf(tr.dataset.id), n = tr.querySelector(".rrco-n"); if (!n) return; var B = v370Blank(r), b = n.querySelector(".v370n");
+    if (B.length && !b) n.insertAdjacentHTML("beforeend", '<span class="v370n" title="' + esc(B.map(function (x) { return x[1] }).join(", ")) + '">빈칸 ' + B.length + '</span>'); else if (!B.length && b) b.remove() });
+} catch (e) { console.warn("[v370]", e) } });
+
+/* ==========================================================
+   v371 신규입사자 관리 › [채용 합격자 등록] 모달 정리
+     · 칸 너비 고정: 이름 · 입사일 · 채용 담당 · 상태 한 줄 · 기업명 한 줄(길면 … · 마우스 올리면 전체)
+     · 채용 요청 칸 = 구분 · 직무 (아래 작은 글씨 한 줄: 상세 직무 · ○○ 자리 · 길면 …)
+     · 계약정보 미입력 행은 아래로 · 머리글 전체 선택 · 버튼 '선택한 N명 등록' (안 고르면 회색)
+     · 안내 문구 한 줄 · 아래 흰 띠 정리 · 많으면 표 안에서만 스크롤
+     · 불러온 뒤 토스트: 연락처 · 생년월일 · 이메일이 다 있으면 '내용 확인 후 등록해 주세요'
+   ========================================================== */
+function v371Row(ck) { var P = String(ck.dataset.k || "").split("|"), x = DB.rrr.find(function (y) { return y.id === P[0] }), r = x && rcOf(x.req), c = x && x.cands && x.cands[+P[1]];
+  var s = null; try { s = r && typeof rr327SlotOf === "function" ? rr327SlotOf(r, P[0], P[1]) : null } catch (e) {}
+  var J = (r && r.jobs || []).filter(function (j) { return j && j.job }), j0 = s && s.job ? s : (J[0] || {});
+  var job = (s && s.job) || (c && c.job) || j0.job || "", det = (s && s.det) || j0.detail || "", who = "";
+  if (s && s.repl) { var e = emp(s.repl); who = ((e && (wk(e.worker) || {}).name) || "") + " 자리"; if (!job && e) job = e.job || "" }
+  return { r: r, c: c, main: (r ? r.kind : "") + (job ? " · " + job : ""), sub: [det, who].filter(Boolean).join(" · ") } }
+function v371Btn() { var b = document.querySelector('#modal [data-act="rl-ok"]'); if (!b) return; var n = document.querySelectorAll("#modal .rlchk:checked").length; b.disabled = !n; b.textContent = n ? "선택한 " + n + "명 등록" : "선택한 합격자 등록"; b.classList.toggle("v371on", !!n);
+  var all = document.querySelector("#modal .v371all"), L = document.querySelectorAll("#modal .rlchk:not(:disabled)"); if (all) { all.checked = L.length > 0 && n === L.length; all.indeterminate = n > 0 && n < L.length } }
+rrLoadOpen = layer("rrLoadOpen", rrLoadOpen, 12831, "v371 합격자 등록 모달 정리", function (p) { return function () { var res = p.apply(this, arguments);
+  try { var m = $("#modal"), d = m && m.querySelector(".dlg"); if (!d) return res; d.classList.add("v371dlg"); d.style.width = "min(960px,calc(100vw - 32px))";
+    var hint = d.querySelector(".ph .hint"); if (hint) hint.textContent = "최종 합격 · 계약 정보까지 입력한 사람만 등록돼요 · 이미 등록한 사람은 빠져요 · 고르면 신규입사자 등록 창이 열려요";
+    var t = d.querySelector("table.rlt"); if (!t) { v371Btn(); return res } t.classList.add("v371t");
+    var th = t.querySelectorAll("thead th"); if (th[0]) th[0].innerHTML = '<input type="checkbox" class="v371all" aria-label="등록 가능한 사람 모두 선택">';
+    var tb = t.querySelector("tbody"), rows = [].slice.call(tb.querySelectorAll("tr"));
+    rows.forEach(function (tr) { var ck = tr.querySelector(".rlchk"), td = tr.children; if (!ck || td.length < 7) return; var o = v371Row(ck);
+      td[1].classList.add("v371nm"); td[2].classList.add("v371co"); td[2].title = td[2].textContent.trim();
+      td[3].classList.add("v371rq"); td[3].innerHTML = '<div class="v371m">' + esc(o.main || td[3].textContent) + '</div>' + (o.sub ? '<div class="v371s" title="' + esc(o.sub) + '">' + esc(o.sub) + '</div>' : "");
+      td[4].classList.add("v371nw"); td[5].classList.add("v371nw"); td[6].classList.add("v371st") });
+    rows.sort(function (a, b) { var x = a.querySelector(".rlchk:disabled") ? 1 : 0, y = b.querySelector(".rlchk:disabled") ? 1 : 0; return x - y }).forEach(function (tr) { tb.appendChild(tr) });
+    var col = '<colgroup><col style="width:36px"><col style="width:84px"><col style="width:170px"><col><col style="width:100px"><col style="width:76px"><col style="width:170px"></colgroup>'; t.insertAdjacentHTML("afterbegin", col);
+    var ps = t.closest(".ps"); if (ps) ps.classList.add("v371ps");
+    v371Btn() } catch (e) { console.warn("[v371 합격자 모달]", e) }
+  return res } });
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.closest || !el.closest("#modal .v371dlg")) return;
+  if (el.classList.contains("v371all")) { [].forEach.call(document.querySelectorAll("#modal .rlchk:not(:disabled)"), function (c) { c.checked = el.checked }) } if (el.classList.contains("v371all") || el.classList.contains("rlchk")) v371Btn() });
+/* 토스트: 이미 다 채워져 있으면 확인만 */
+var _toast371 = toast; toast = function (msg) { try { if (/명을 불러왔어요 · 연락처 · 생년월일 · 이메일을 입력해 주세요/.test(String(msg || ""))) { var R = (S.inRows || S.onbRows || []), full = R.length && R.every(function (o) { return o && o.phone && o.birth && o.email });
+    var N = (DB.intake || []).slice(-((String(msg).match(/^(\d+)명/) || [0, 1])[1] | 0)), full2 = N.length && N.every(function (a) { return a.phone && a.birth && a.email });
+    if (full || full2) msg = String(msg).replace("연락처 · 생년월일 · 이메일을 입력해 주세요", "내용 확인 후 등록해 주세요") } } catch (e) {} return _toast371.apply(this, [msg].concat([].slice.call(arguments, 1))) };
 
 /* ============ 렌더 ============ */
 function renderMain(){
