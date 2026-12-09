@@ -19599,7 +19599,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v372";APP_VER_ON="12/9";APP_NOTE="대체 요청 빈칸은 운영파트에게 (목록 · 알림) · 채용파트는 물어보기 · 뉴스스크랩은 빈칸 안 봄 · 합격자 등록 창 기업 담당";
+APP_VER="v373";APP_VER_ON="12/9";APP_NOTE="조율 알림: 차례인 파트 방에만 · 굵게 대신 【 】 · 채용 조건 상세 짧게 · 겹치는 요청 문장 빼기 · 부서 표시 고침";
 
 /* ================================================================
    v208
@@ -29708,7 +29708,7 @@ function v365One(kind) { var R = shCfg().route[kind], part = v365Part(kind), own
   return part && rmGrp(part) ? [part] : (own || [ROOM_C]) }
 var _rmOf365 = rmOf;
 rmOf = function (kind) { if (kind !== "tkq" && kind !== "tka") return _rmOf365.apply(this, arguments);
-  var A = v365One("tkq").concat(v365One("tka")); return A.filter(function (x, i) { return A.indexOf(x) === i }) };
+  return v365One(kind) };/* v373 C안: 차례인 파트 방에만 (두 방 모두 → 도배) · 같은 방에서는 키(tk|id|r:방)로 스레드 댓글 */
 /* ---------- ① 첫 알림 ---------- */
 /* v367 '처음 보는 건 = 새 건' 만으로는 데이터를 다 불러오기 전 · 다른 사람이 만든 건이 실시간으로 들어올 때 예전 건까지 알림이 나감
    → 첫 글을 내가 썼고 2분 안에 쓴 건만 · 한 건은 한 번만 */
@@ -29793,7 +29793,7 @@ function v369Sid(name) { if (!name) return ""; var s = (DB.staff || []).find(fun
 function v369Co(t) { var r = rcOf(t.rr) || {}, c = comp(r.company) || {}, sib = typeof v360Sibs === "function" ? v360Sibs(t) : [];
   if (sib.length) { var ids = [t.rr].concat(sib.map(function (s) { return s.rr })), R = ids.map(rcOf).filter(Boolean); var g = c.group_name || c.name || "";
     return { head: "[" + g + "]", list: R.map(function (x) { var cc = comp(x.company) || {}; return cc.display_name && cc.display_name !== cc.name ? cc.name + " " + cc.display_name : cc.name || "" }).filter(Boolean).join(", ") } }
-  var dep = c.display_name && c.display_name !== c.name ? c.display_name : ""; return { head: "[" + (c.name || "") + "]" + (dep ? "·" + dep : ""), list: "" } }
+  var nz = function (x) { return String(x || "").replace(/\(주\)|㈜|주식회사|\s/g, "") }, dn = nz(c.display_name), cnn = nz(c.name), dep = c.display_name && dn && cnn && dn.indexOf(cnn) < 0 && cnn.indexOf(dn) < 0 ? c.display_name : "";/* v373 부서 자리에 회사 전체 이름이 붙던 것 */ return { head: "[" + (c.name || "") + "]" + (dep ? "·" + dep : ""), list: "" } }
 function v369Names(t) { var N = []; try { (t.ck || []).forEach(function (k) { var o = tkCand(t.rr, k); if (o && o.name && N.indexOf(o.name) < 0) N.push(o.name) }) } catch (e) {} return N.join(", ") }
 function v369Req(t) { var m = v369M0(t), s = String((m && m.text) || "").replace(/\s+/g, " ").trim(); if (!s) { try { s = String(tk349Cc(t) || "").replace(/\s+/g, " ").trim() } catch (e) {} } if (s.length > 80) s = s.slice(0, 79) + "…"; return s }
 function v369Tags(t, toRec, who) { var w = v359Wr(t) || (toRec ? "ops" : "rec"), m = v369M0(t), rid = v369Sid(m && m.by) || t.by_id || "";
@@ -29801,16 +29801,17 @@ function v369Tags(t, toRec, who) { var w = v359Wr(t) || (toRec ? "ops" : "rec"),
 var _tk349Fmt369 = tk349Fmt;
 tk349Fmt = function (t, toRec, who) { var F = _tk349Fmt369.apply(this, arguments);
   try { var co = v369Co(t), nm = co.list || v369Names(t), rq = v369Req(t), G = v369Tags(t, toRec, who);
-    var title = v369Ic(t) + " **" + v369Kind(t) + "** " + co.head;
-    var cc = ""; try { cc = String(tk349Cc(t) || "").trim() } catch (e) {} var A = t.asg || {}, iv = t.kind === "면접 일정" && A.how ? "면접: " + ({ "온라인": "화상", "방문": "대면", "전화": "전화" }[A.how] || A.how) + (A.place ? " · " + A.place : A.how === "방문" ? " · 장소 미정" : "") : "";
-    var mk = function (k) { var L = []; if (nm) L.push(nm); L.push((rq || "—") + (t.due ? " · ~" + md(t.due) : "")); if (cc && cc.replace(/\s+/g, " ") !== rq) L.push(cc); if (iv) L.push(iv);/* 채용 조건 상세 · 면접 방식은 같이 */ L.push("▶ 요청자: " + G.rq[k]); L.push("▶ 처리자: " + G.pr[k]); L.push(V369_LINE); return L.join("\n") };
+    var title = v369Ic(t) + "【" + v369Kind(t) + "】" + co.head;/* v373 채널톡은 ** 굵게가 안 됨 → 【 】 */
+    var cc = v373Cc(t); if (cc && v373Auto(t, rq)) rq = "";/* v373 자동으로 들어간 요청 문장은 상세와 겹쳐서 뺌 */ var A = t.asg || {}, iv = t.kind === "면접 일정" && A.how ? "면접: " + ({ "온라인": "화상", "방문": "대면", "전화": "전화" }[A.how] || A.how) + (A.place ? " · " + A.place : A.how === "방문" ? " · 장소 미정" : "") : "";
+    var mk = function (k) { var L = []; if (nm) L.push(nm); if (rq) L.push(rq + (t.due ? " · ~" + md(t.due) : "")); if (cc) L.push(cc + (!rq && t.due ? "\n언제까지: ~" + md(t.due) : "")); if (!rq && !cc) L.push("—" + (t.due ? " · ~" + md(t.due) : "")); if (iv) L.push(iv);/* 채용 조건 상세 · 면접 방식은 같이 */ L.push("▶ 요청자: " + G.rq[k]); L.push("▶ 처리자: " + G.pr[k]); L.push(V369_LINE); return L.join("\n") };
     var M = (t.msgs || []).filter(function (m) { return m && m.who !== "자동" }), last = M[M.length - 1], lt = String((last && last.text) || "").replace(/\s+/g, " ").trim(); if (lt.length > 120) lt = lt.slice(0, 119) + "…";
     var from = toRec ? "운영파트" : "채용파트", to = toRec ? "채용파트" : "운영파트";
+    if (cc && v373Auto(t, lt)) lt = cc.split("\n")[0];/* v373 자동 요약 글은 짧은 상세로 */
     var rp = function (k) { return "↩ " + from + " → " + to + (M.length > 1 ? (lt ? " · " + lt : "") : (rq ? " · " + rq : "")) + "\n▶ 처리자: " + G.pr[k] };/* 첫 글이면 요청 내용 */
     F.title = title; F.body = mk("ch"); F.app = mk("app"); F.reply = rp("ch") } catch (e) { console.warn("[v369 알림 양식]", e) }
   return F };
 /* 처리 완료 알림도 첫 줄 맞춤 */
-if (typeof tk349Done === "function") { var _tk349Done369 = tk349Done; tk349Done = function (t) { var F = _tk349Done369.apply(this, arguments); try { if (F && typeof F === "object") F.title = v369Ic(t) + " **" + v369Kind(t) + "** " + v369Co(t).head } catch (e) {} return F } }
+if (typeof tk349Done === "function") { var _tk349Done369 = tk349Done; tk349Done = function (t) { var F = _tk349Done369.apply(this, arguments); try { if (F && typeof F === "object") F.title = v369Ic(t) + "【" + v369Kind(t) + "】" + v369Co(t).head } catch (e) {} return F } }
 /* ---------- ③ 채용 요청 완료 막기 · 알럿 · 앱 안 알림 ---------- */
 function v369Open(rid) { return (DB.talks || []).filter(function (t) { return t && t.rr === rid && !v359Done(t) }) }
 function v369Owner(t) { var m = v369M0(t); return { name: (m && m.by) || "", id: v369Sid(m && m.by), part: v359P(v359Wr(t)) || "쓴 파트" } }
@@ -29832,6 +29833,13 @@ function v369Ask(rid) { var r = rcOf(rid) || {}, L = v369Open(rid), cn = (comp(r
 regActs({
   "v369-go": function (D0) { var t = tkOf(D0.id); if (!t) return; $("#modal").innerHTML = ""; S.rrSel = t.rr; S.tk2O = S.tk2O || {}; S.tk2O[t.id] = true; go("rreq"); render(); setTimeout(function () { var b = document.querySelector('[data-act="rr-pt"][data-v="talk"]'); if (b && !b.classList.contains("on")) b.click() }, 0) }
 });
+
+/* v373 상세(채용 조건 · 근무 조건 변경) 짧게: 지금(상세) → 바꿀 것(상세) / 사유: … · 항목이 여럿이면 항목 이름 붙임 */
+function v373Side(k, x) { x = String(x || "—").replace(/^\d+번\s*·\s*/, ""); if (k === "job") { var P = x.split(/\s*·\s*/); return P.length >= 2 ? P[0] + "(" + P.slice(1).join(", ") + ")" : x } return x.replace(/\s*·\s*/g, ", ") }
+function v373Cc(t) { try { var C = typeof cc345Of === "function" ? cc345Of(t) : null; if (!C && t && t.kind === "근무 조건 변경" && t.conf && t.conf.wc) C = t.conf.wc; if (!C || !(C.items || []).length) return ""; var many = C.items.length > 1;
+  return C.items.map(function (it) { var w = [it.why, String(it.memo || "").trim()].filter(Boolean).join(" · "), lab = ""; try { lab = cc345L(it.k) } catch (e) {}
+    lab = lab || (typeof v352WcL === "function" ? v352WcL(it.k) : it.k); return (many ? lab + ": " : "") + v373Side(it.k, it.from) + " → " + v373Side(it.k, cc345Txt(it.k, it.to) || "—") + (w ? "\n" + (many ? "  " : "") + "사유: " + w : "") }).join("\n") } catch (e) { return "" } }
+function v373Auto(t, rq) { var s = String(rq || "").trim(); if (!s) return true; return /^(채용\s*조건\s*조율\s*요청|채용\s*조건[^·]{0,6}요청|근무\s*조건\s*변경)\s*·/.test(s) || (/→/.test(s) && /\(사유:/.test(s)) }
 
 /* ==========================================================
    v370
