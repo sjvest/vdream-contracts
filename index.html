@@ -2319,6 +2319,9 @@ body.v366na .rrex233,body.v366na .rrexseg236,body.v366na .rrexsep236,body.v366na
 .v368all,.v368adm{display:flex;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;border-radius:10px}
 .v368all{background:#ECFDF3;border:1px solid #ABEFC6;color:#067647;font-size:13px;font-weight:600}
 .v368adm{background:#F8F7FC;border:1px dashed #CFCBE3}
+/* v369 열린 조율 알럿 */
+.v369t{width:100%}.v369t td{vertical-align:top;padding:6px}
+.v369me{color:#B42318;font-weight:700}
 </style>
 </head>
 <body>
@@ -19574,7 +19577,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v368";APP_VER_ON="12/9";APP_NOTE="관리자는 모든 조율 요청 종결 · 후보 결과가 모두 나오면 종결 안내";
+APP_VER="v369";APP_VER_ON="12/9";APP_NOTE="조율 알림 새 양식 · 마감 지남 노티(진행 중 후보 없음) · 채용 요청 완료 때 열린 조율 알럿";
 
 /* ================================================================
    v208
@@ -22696,7 +22699,7 @@ var SH_K=[
 var SH_KL={};SH_K.forEach(function(k){SH_KL[k[0]]=k});
 var SH_THREAD={inc:1,dec:1,lea:1,cxl:1,fte:1,dis:1};
 var SH_DG=[["ops","운영파트",[["late","늦은 처리 (기준일 지나 처리)"],["exp30","만료 D-30 · 안내 메일 미발송"],["two60","2년 도래 60일 이내 · 미처리"],["dis","재판정일 지남 · 결과 미입력"],["ctr14","입사 14일 · 근로계약서 미수취"],["tmp2","영업 이관 요청 2일 · 담당 미지정"]]],
-  ["rec","채용파트",[["due0","마감 지남 · 후보 0명"],["in3","입사 3일 전 · 입구서 미발송"],["nomgr","채용 담당 미지정 1일"],["chk","확인 필요 (입사 · 근로자 DB 연결)"]]]];
+  ["rec","채용파트",[["due0","마감 지남 · 진행 중 후보 없음"],["in3","입사 3일 전 · 입구서 미발송"],["nomgr","채용 담당 미지정 1일"],["chk","확인 필요 (입사 · 근로자 DB 연결)"]]]];
 var SH={buf:[],t:0,why:"",no:false,mute:0,pend:null,grp:{},dgTry:""};
 function shCfg(){var v=appSet("ct_share",null);v=v&&typeof v==="object"?v:{};return{grp:v.grp||"",grp_n:v.grp_n||"",admin_grp:v.admin_grp||"",admin_grp_n:v.admin_grp_n||"",kinds:v.kinds||{},late:v.late>0?+v.late:3,bc:!!v.bc,to:Object.assign({mgr:1,bk:1,lead:1},v.to||{}),items:v.items||{},dg:v.dg!==false}}
 function shOn(k){var c=shCfg(),v=c.kinds[k];return v==null?!!(SH_KL[k]||[])[2]:!!v}
@@ -22836,7 +22839,7 @@ function shDigest(){var G={},C=shCfg(),on=function(k){return C.items[k]!==false}
       var open=L.some(function(c){var S0=typeof docSteps==="function"?docSteps(c.method):[];return S0.length&&(c.step||0)<S0.length});if(open)shDgAdd(G,"운영파트",opsWho(e.company),"["+cn(e.company)+"] "+nm+" 입사 "+dd(e.start_date,TODAY)+"일 · 근로계약서 미수취")})});
   if(on("tmp2"))T(function(){(DB.companies||[]).forEach(function(c){(c.tmp_mgr||[]).forEach(function(q){if(q&&q.st==="요청"&&q.on&&dd(String(q.on).slice(0,10),TODAY)>=2)shDgAdd(G,"운영파트","공통","["+c.name+"] 영업 이관 요청 "+dd(String(q.on).slice(0,10),TODAY)+"일 · 담당 미지정")})})});
   (DB.rr||[]).forEach(function(r){if(typeof rrState==="function"&&rrState(r)==="완료")return;if(r.status==="취소"||r.status==="보류"||(typeof tRr==="function"&&tRr(r)))return;var co=nRrCo(r);
-    if(on("due0"))T(function(){if(!r.due_date||r.due_date>=TODAY)return;if((typeof rrCands==="function"?rrCands(r.id):[]).length)return;shDgAdd(G,"채용파트",recWho(r),"["+co+"] 마감 "+md(r.due_date)+" 지남 · 후보 0명")});
+    if(on("due0"))T(function(){if(!r.due_date||r.due_date>=TODAY)return;var Rd=typeof rrRounds==="function"?rrRounds(r.id):[],x=Rd[Rd.length-1],live=x?(x.cands||[]).filter(function(c){return c&&(c.name||"").trim()&&!cdClosed(c)}).length:0;if(live)return;shDgAdd(G,"채용파트",recWho(r),"["+co+"] 마감 "+md(r.due_date)+" 지남 ("+dd(r.due_date,TODAY)+"일)"+(x?" · "+(x.seq||Rd.length)+"차":"")+" · 진행 중 후보 0명")});/* v369 마지막 차수에 진행 중 후보가 없으면 (예전 = 후보 0명) */
     if(on("nomgr"))T(function(){if(rrRecruiter(r))return;var c=String(r.created||r.requested||"").slice(0,10);if(!c||dd(c,TODAY)<1)return;shDgAdd(G,"채용파트","공통","["+co+"] 채용 담당 미지정 "+dd(c,TODAY)+"일")});
     if(on("in3"))T(function(){if(!r.start_date||r.start_date<TODAY||dd(TODAY,r.start_date)>3)return;var ok=(typeof rrCands==="function"?rrCands(r.id):[]).filter(function(c){return c.final==="합격"&&!c.hired}).length;if(!ok)return;var sent=(DB.intake||[]).filter(function(a){return a.rr===r.id&&a.sent_at}).length;if(ok>sent)shDgAdd(G,"채용파트",recWho(r),"["+co+"] 입사 "+md(r.start_date)+" (D-"+dd(TODAY,r.start_date)+") · 입구서 미발송 "+(ok-sent)+"명")})});
   /* v262 불합격 연계 대기는 관리자 노티에서 뺌 */
@@ -29742,6 +29745,69 @@ regActs({
     $("#modal").innerHTML = ""; tk2Done(t, adm ? "관리자 종결" + (why ? " · " + why : "") : (why || "완료"));
     if (adm) logChange("recruit_requests", t.rr || "", (comp(r && r.company) || {}).name || "", "조율 요청 관리자 종결 · " + (t.kind || ""), "", ((st(S.me) || {}).name || "") + (why ? " · " + why : ""), "내부");
     tkSave(); render(); toast("종결했어요") }
+});
+
+/* ==========================================================
+   v369
+     ① 조율 요청 채널톡 첫 글 양식 (현구님 지정)
+          🗓 **면접 일정** [기업명]·부서
+          대상자 이름 모두 (줄이지 않음 · 없으면 줄 없음 · 묶음이면 부서 목록)
+          요청 내용 한 줄 · ~기한
+          ▶ 요청자: @첫 글 쓴 사람
+          ▶ 처리자: @지금 차례 담당
+          ──────────────
+        요청자 = 조율 요청 첫 글을 쓴 사람 (보낸 화면 사용자 아님) · 답글은 스레드 안 한 줄 (↩ 보낸 파트 → 받는 파트 · 내용 · ▶ 처리자)
+     ② 관리자 노티 '마감 지남': 마지막 차수에 진행 중 후보가 한 명도 없으면 (예전 = 후보 0명) — 원본 0301 한 줄 고침
+     ③ 채용 요청 [완료]: 끝나지 않은 조율 요청이 있으면 완료 막음 (데이터 관리) · 알럿에 건마다 완료할 사람(첫 글 쓴 사람)
+        내가 완료할 건 = '직접 완료해 주세요' · 다른 사람 건 = 그 사람에게 앱 안 알림 자동 (채널톡 아님 · 하루 한 번) · [조율 열기]
+   ========================================================== */
+var V369_IC = { "면접 일정": "🗓", "처우 협의": "💬", "서류 보완": "📄", "채용 조건": "🔧", "근무 조건 변경": "🔁" };
+var V369_LINE = "──────────────";
+function v369Ic(t) { return V369_IC[t.kind] || "📌" }
+function v369Kind(t) { try { return tk349Lab(t) } catch (e) { return t.kind || "조율" } }
+function v369M0(t) { return (t.msgs || []).filter(function (m) { return m && m.who !== "자동" })[0] || null }
+function v369Sid(name) { if (!name) return ""; var s = (DB.staff || []).find(function (x) { return x.name === name }); return s ? s.id : "" }
+function v369Co(t) { var r = rcOf(t.rr) || {}, c = comp(r.company) || {}, sib = typeof v360Sibs === "function" ? v360Sibs(t) : [];
+  if (sib.length) { var ids = [t.rr].concat(sib.map(function (s) { return s.rr })), R = ids.map(rcOf).filter(Boolean); var g = c.group_name || c.name || "";
+    return { head: "[" + g + "]", list: R.map(function (x) { var cc = comp(x.company) || {}; return cc.display_name && cc.display_name !== cc.name ? cc.name + " " + cc.display_name : cc.name || "" }).filter(Boolean).join(", ") } }
+  var dep = c.display_name && c.display_name !== c.name ? c.display_name : ""; return { head: "[" + (c.name || "") + "]" + (dep ? "·" + dep : ""), list: "" } }
+function v369Names(t) { var N = []; try { (t.ck || []).forEach(function (k) { var o = tkCand(t.rr, k); if (o && o.name && N.indexOf(o.name) < 0) N.push(o.name) }) } catch (e) {} return N.join(", ") }
+function v369Req(t) { var m = v369M0(t), s = String((m && m.text) || "").replace(/\s+/g, " ").trim(); if (!s) { try { s = String(tk349Cc(t) || "").replace(/\s+/g, " ").trim() } catch (e) {} } if (s.length > 80) s = s.slice(0, 79) + "…"; return s }
+function v369Tags(t, toRec, who) { var w = v359Wr(t) || (toRec ? "ops" : "rec"), m = v369M0(t), rid = v369Sid(m && m.by) || t.by_id || "";
+  var rq = rid ? tk349Tag(rid, w) : { ch: (m && m.by) || "—", app: (m && m.by) || "—" }, pr = tk349Tag(who, toRec ? "rec" : "ops"); return { rq: rq, pr: pr } }
+var _tk349Fmt369 = tk349Fmt;
+tk349Fmt = function (t, toRec, who) { var F = _tk349Fmt369.apply(this, arguments);
+  try { var co = v369Co(t), nm = co.list || v369Names(t), rq = v369Req(t), G = v369Tags(t, toRec, who);
+    var title = v369Ic(t) + " **" + v369Kind(t) + "** " + co.head;
+    var cc = ""; try { cc = String(tk349Cc(t) || "").trim() } catch (e) {} var A = t.asg || {}, iv = t.kind === "면접 일정" && A.how ? "면접: " + ({ "온라인": "화상", "방문": "대면", "전화": "전화" }[A.how] || A.how) + (A.place ? " · " + A.place : A.how === "방문" ? " · 장소 미정" : "") : "";
+    var mk = function (k) { var L = []; if (nm) L.push(nm); L.push((rq || "—") + (t.due ? " · ~" + md(t.due) : "")); if (cc && cc.replace(/\s+/g, " ") !== rq) L.push(cc); if (iv) L.push(iv);/* 채용 조건 상세 · 면접 방식은 같이 */ L.push("▶ 요청자: " + G.rq[k]); L.push("▶ 처리자: " + G.pr[k]); L.push(V369_LINE); return L.join("\n") };
+    var M = (t.msgs || []).filter(function (m) { return m && m.who !== "자동" }), last = M[M.length - 1], lt = String((last && last.text) || "").replace(/\s+/g, " ").trim(); if (lt.length > 120) lt = lt.slice(0, 119) + "…";
+    var from = toRec ? "운영파트" : "채용파트", to = toRec ? "채용파트" : "운영파트";
+    var rp = function (k) { return "↩ " + from + " → " + to + (M.length > 1 ? (lt ? " · " + lt : "") : (rq ? " · " + rq : "")) + "\n▶ 처리자: " + G.pr[k] };/* 첫 글이면 요청 내용 */
+    F.title = title; F.body = mk("ch"); F.app = mk("app"); F.reply = rp("ch") } catch (e) { console.warn("[v369 알림 양식]", e) }
+  return F };
+/* 처리 완료 알림도 첫 줄 맞춤 */
+if (typeof tk349Done === "function") { var _tk349Done369 = tk349Done; tk349Done = function (t) { var F = _tk349Done369.apply(this, arguments); try { if (F && typeof F === "object") F.title = v369Ic(t) + " **" + v369Kind(t) + "** " + v369Co(t).head } catch (e) {} return F } }
+/* ---------- ③ 채용 요청 완료 막기 · 알럿 · 앱 안 알림 ---------- */
+function v369Open(rid) { return (DB.talks || []).filter(function (t) { return t && t.rr === rid && !v359Done(t) }) }
+function v369Owner(t) { var m = v369M0(t); return { name: (m && m.by) || "", id: v369Sid(m && m.by), part: v359P(v359Wr(t)) || "쓴 파트" } }
+function v369Mine(t) { var o = v369Owner(t), me = (st(S.me) || {}).name || ""; return o.name ? o.name === me : v359MyPart() === v359Wr(t) }
+function v369Inbox(t) { var o = v369Owner(t); if (!o.id || o.id === S.me) return false; t.conf = t.conf || {}; if (t.conf.v369in === TODAY) return true;
+  var r = rcOf(t.rr) || {}, cn = (comp(r.company) || {}).name || "", me = (st(S.me) || {}).name || "", kind = v359Wr(t) === "rec" ? "tkq" : "tka";
+  var title = v369Ic(t) + " " + v369Kind(t) + " [" + cn + "] · 채용 요청 완료 전 처리 요청", app = "[" + cn + "] 채용 요청을 완료하려고 해요 · 이 조율(" + v369Kind(t) + ") 처리 후 완료해 주세요" + (me ? " (" + me + ")" : "");
+  try { SH.mute++; try { logChange("share", "v369|" + t.id + "|" + TODAY, title, (SH_KL[kind] || [kind, "조율 요청"])[1], "to:" + o.id + "|co:" + (r.company || "") + "|k:" + kind, app, "내부") } finally { SH.mute-- } } catch (e) { console.warn("[v369 앱 안 알림]", e); return false }
+  t.conf.v369in = TODAY; tkMsg(t, "자동", "채용 요청 완료 전 처리 요청 · " + o.name + "님께 앱 알림 (" + me + ")"); return true }
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="rr-stq"][data-v="완료"]'); if (!b) return; var rid = b.dataset.id, L = v369Open(rid); if (!L.length) return;
+  ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); var sent = false; L.forEach(function (t) { if (!v369Mine(t) && v369Inbox(t)) sent = true }); if (sent) { tkSave(); if (typeof schedulePersist === "function" && LIVE && READY) schedulePersist() } v369Ask(rid) }, true);
+function v369Ask(rid) { var r = rcOf(rid) || {}, L = v369Open(rid), cn = (comp(r.company) || {}).name || "";
+  $("#modal").innerHTML = '<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="끝나지 않은 조율 요청" style="width:min(620px,calc(100vw - 32px))"><div class="ph"><div><div class="k">' + esc(cn) + ' · 채용 요청 완료</div><h2>조율 요청 ' + L.length + '건이 끝나야 완료할 수 있어요</h2></div><button class="close" data-act="modal-close" aria-label="닫기">×</button></div>' +
+    '<div class="ps"><p class="small muted" style="margin:0 0 8px">조율 요청은 쓴 사람이 완료해요 · 모두 끝나면 다시 [완료]를 눌러 주세요</p><table class="mini v369t"><thead><tr><th>조율</th><th>지금 차례</th><th>완료할 사람</th><th></th></tr></thead><tbody>' +
+    L.map(function (t) { var turn = t.turn === "rec" ? "채용파트" : t.turn === "ops" ? "운영파트" : "—", o = v369Owner(t), mine = v369Mine(t), sent = t.conf && t.conf.v369in === TODAY;
+      return '<tr><td>' + v369Ic(t) + ' ' + esc(v369Kind(t)) + '<div class="small muted">' + esc(v369Req(t).slice(0, 40)) + '</div></td><td>' + turn + '</td><td>' + esc(o.part + (o.name ? "(" + o.name + ")" : "")) +
+        '<div class="small ' + (mine ? "v369me" : "muted") + '">' + (mine ? "직접 완료해 주세요" : sent ? esc(o.name || o.part) + "님께 알림을 보냈어요" : "알림을 보낼 사람을 못 찾았어요") + '</div></td><td class="nowrap"><button class="btn xs' + (mine ? " pri" : "") + '" data-act="v369-go" data-id="' + esc(t.id) + '">조율 열기</button></td></tr>' }).join("") + '</tbody></table></div>' +
+    '<div class="ps foot"><span class="grow"></span><button class="btn" data-act="modal-close">닫기</button></div></div></div>' }
+regActs({
+  "v369-go": function (D0) { var t = tkOf(D0.id); if (!t) return; $("#modal").innerHTML = ""; S.rrSel = t.rr; S.tk2O = S.tk2O || {}; S.tk2O[t.id] = true; go("rreq"); render(); setTimeout(function () { var b = document.querySelector('[data-act="rr-pt"][data-v="talk"]'); if (b && !b.classList.contains("on")) b.click() }, 0) }
 });
 
 /* ============ 렌더 ============ */
