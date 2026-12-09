@@ -19605,7 +19605,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v375";APP_VER_ON="12/9";APP_NOTE="후보자 지키기(서버 · 화면) · 후보자 변경 기록(사람별 · 예전 값 → 새 값) · 인적정보 저장 안 되던 문제";
+APP_VER="v376";APP_VER_ON="12/9";APP_NOTE="입력 중(달력 포함)에는 화면 다시 그리기 미룸 → 생년월일 등 입력이 풀리던 문제 · 보기 모드에서 칸 누르면 수정 모드";
 
 /* ================================================================
    v208
@@ -30107,6 +30107,35 @@ render = layer("render", render, 12812, "v375 고친 칸 · 요청 차수 서버
   try { if (S.peEdit && typeof peFind === "function") pe375Mark(peFind(S.peEdit)) } catch (e) {}
   try { var rid = S.rrSel || ""; if (rid && rid !== "new" && (RRF375.id !== rid || Date.now() - RRF375.at > 60000)) rr375Fetch(rid) } catch (e) {}
   return r } });
+
+/* ==========================================================
+   v376
+     ① 창(모달 · 패널) 입력칸에 커서가 있거나 달력이 열려 있으면, 사용자가 직접 한 동작이 아닌 다시 그리기(동기화 · 실시간 · 타이머)는 미룸
+        · 칸에서 나가면 한 번 그림 → 생년월일 등 입력 · 달력 선택이 도중에 풀리던 문제
+     ② 보기 모드 창에서 칸을 누르면 수정 모드로 바뀌고 그 칸에 커서 (바로 입력 · 달력 단추도 눌림)
+   ========================================================== */
+var D376 = { pend: false, key: 0 }, UEV376 = /^(input|change|keydown|keyup|keypress|click|dblclick|mousedown|mouseup|pointerdown|pointerup|submit|paste|cut|drop|compositionend|beforeinput)$/;
+document.addEventListener("keydown", function () { D376.key = Date.now() }, true);
+document.addEventListener("input", function () { D376.key = Date.now() }, true);
+function ed376(a) { if (!a || a === document.body) return false; var tg = a.tagName;
+  if (tg === "INPUT") { if (/^(checkbox|radio|button|submit|reset|file|image|range|color)$/.test(a.type)) return false } else if (tg !== "TEXTAREA" && tg !== "SELECT" && !a.isContentEditable) return false;
+  return !!(a.closest && a.closest("#modal, aside.pnl, .pnl, .dlg")) }
+function user376() { var e = window.event; return !!(e && UEV376.test(e.type)) }
+render = layer("render", render, 12821, "v376 입력 중 다시 그리기 미룸", function (p) { return function () { var a = document.activeElement;
+  if (ed376(a) && !user376()) { var dt = /^(date|datetime-local|time|month|week)$/.test(a.type || ""); if (dt || Date.now() - D376.key > 800) { D376.pend = true; return } }
+  D376.pend = false; return p.apply(this, arguments) } });
+function flush376() { if (!D376.pend) return; if (ed376(document.activeElement)) return; D376.pend = false; try { render() } catch (e) {} }
+document.addEventListener("focusout", function () { if (D376.pend) setTimeout(flush376, 60) }, true);
+setInterval(flush376, 2000);
+
+/* ② 보기 모드에서 칸 누르면 수정 모드 */
+function key376(i) { var k = null; [].some.call(i.attributes, function (a) { if (/^data-/.test(a.name) && !/^data-(ph0|orig|fbd)$/.test(a.name)) { k = "[" + a.name + '="' + String(a.value).replace(/"/g, '\\"') + '"]'; return true } return false }); return k || (i.id ? "#" + i.id : null) }
+document.addEventListener("click", function (ev) { var t = ev.target; if (!t || !t.closest) return; var pnl = t.closest(".vmode"); if (!pnl) return;
+  var lab = t.closest("label.f, .f"), inp = t.matches && t.matches("input,select,textarea") ? t : lab && lab.querySelector("input,select,textarea"); if (!inp || !inp.closest(".fsec")) return;
+  if (inp.disabled || inp.type === "checkbox" || inp.type === "radio" || inp.type === "file" || (inp.dataset && inp.dataset.ch)) return;
+  var tg = pnl.querySelector('[data-act="pe-toggle"]'); if (!tg) return; var k = key376(inp); if (!k) return;
+  ev.preventDefault(); ev.stopPropagation(); tg.click();
+  setTimeout(function () { var n = null; try { n = document.querySelector(".pnl:not(.vmode) " + k) || document.querySelector(k) } catch (e) {} if (!n) return; n.focus() }, 80) }, true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
