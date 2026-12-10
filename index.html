@@ -19605,7 +19605,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v377";APP_VER_ON="12/9";APP_NOTE="입력칸에서 [저장]을 누를 때 화면이 다시 그려져 저장이 안 되던 문제 (생년월일 등)";
+APP_VER="v378";APP_VER_ON="12/9";APP_NOTE="수정 → 저장 때 내가 고친 값을 읽음 (생년월일이 예전 값으로 저장되던 문제) · 기관 추천 인재는 근로자 DB 소속 기관 자동 (주 소통은 그대로)";
 
 /* ================================================================
    v208
@@ -30141,6 +30141,47 @@ document.addEventListener("click", function (ev) { var t = ev.target; if (!t || 
   var tg = pnl.querySelector('[data-act="pe-toggle"]'); if (!tg) return; var k = key376(inp); if (!k) return;
   ev.preventDefault(); ev.stopPropagation(); tg.click();
   setTimeout(function () { var n = null; try { n = document.querySelector(".pnl:not(.vmode) " + k) || document.querySelector(k) } catch (e) {} if (!n) return; n.focus() }, 80) }, true);
+
+/* ==========================================================
+   v378
+     ① [수정 → 저장]: 저장할 때 내가 고친 칸의 값을 읽음
+        · 같은 창 키를 가진 패널이 둘 이상이면 저장 단추를 누른 패널(또는 커서가 있는 패널)을 씀
+        · 같은 칸(data-wf 등)이 한 패널에 여러 개면 내가 바꾼 칸의 값으로 통일한 뒤 저장 (예전 값이 덮어쓰던 문제 · 생년월일)
+     ② 기관 소속: 기관이 추천한 인재(추천인재 · 포트폴리오 · 후보)가 근로자 DB에 있으면 소속 기관을 붙임
+        · 주 소통이 본인 · 보호자여도 붙임 (주 소통은 그대로) · 입사 등록된 후보 기록으로도 연결
+        · '개인'으로 직접 바꾼 사람은 다시 붙이지 않음
+   ========================================================== */
+/* ---------- ① 저장할 패널 고르기 ---------- */
+var PE378 = null;
+["pointerdown", "click"].forEach(function (k) { document.addEventListener(k, function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="pe-save"]'); if (b) PE378 = b.closest("aside") }, true) });
+var _peFind378 = peFind;
+peFind = function (key) { var L = [].filter.call(document.querySelectorAll("#main aside.pnl,#main aside.pnl2"), function (p) { return peKey(p) === key }); if (L.length <= 1) return L[0];
+  if (PE378 && PE378.isConnected && L.indexOf(PE378) >= 0) return PE378; var a = document.activeElement, hit = L.find(function (p) { return p.contains(a) }); if (hit) return hit;
+  var vis = L.filter(function (p) { return p.offsetParent }); return vis[vis.length - 1] || L[L.length - 1] };
+/* 같은 칸이 여럿이면 바꾼 칸 값으로 */
+function ch378(i) { if (i.type === "checkbox" || i.type === "radio") return i.checked !== i.defaultChecked; if (i.tagName === "SELECT") { var di = [].findIndex.call(i.options, function (o) { return o.defaultSelected }); return i.selectedIndex !== (di < 0 ? 0 : di) } return i.value !== i.defaultValue }
+function dup378(root, attr) { if (!root) return 0; var G = {}, n = 0; [].forEach.call(root.querySelectorAll("[" + attr + "]"), function (i) { if (!/^(INPUT|SELECT|TEXTAREA)$/.test(i.tagName)) return; var k = i.getAttribute(attr); (G[k] = G[k] || []).push(i) });
+  Object.keys(G).forEach(function (k) { var L = G[k]; if (L.length < 2) return; var src = L.find(ch378) || L.find(function (i) { return i.offsetParent }); if (!src) return;
+    L.forEach(function (i) { if (i === src) return; if (i.type === "checkbox" || i.type === "radio") i.checked = src.checked; else i.value = src.value; n++ }) }); return n }
+var _peSnap378 = peSnap;
+peSnap = function (p) { try { dup378(p, "data-wf"); dup378(p, "data-wa") } catch (e) {} var M = _peSnap378.apply(this, arguments), seen = {}, out = []; for (var j = M.length - 1; j >= 0; j--) { if (seen[M[j][0]]) continue; seen[M[j][0]] = 1; out.unshift(M[j]) } return out };
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="wk-save2"],[data-act="wk-save"]'); if (!b) return; try { var r = b.closest(".pnl,.dlg,aside"); dup378(r, "data-wf"); dup378(r, "data-wa") } catch (e) {} }, true);
+
+/* ---------- ② 기관 소속 ---------- */
+function wo378Hired() { var L = []; (DB.rrr || []).forEach(function (x) { (x.cands || []).forEach(function (c) { if (!c || !c.hired) return; var e = emp(c.hired), w = e && wk(e.worker); if (!w) return;
+  var t = c.tal ? (DB.talent || []).find(function (y) { return y.id === c.tal }) : null, p = c.pf ? pfOf(c.pf) : null, so = c.src_org || (t && t.src_org) || (p && p.src_org) || "";
+  if (so && oOf(so)) L.push({ w: w, k: "합격 후보", p: Object.assign({}, t || p || {}, { src_org: so, main_contact: (t && t.main_contact) || (p && p.main_contact) || "" }) }) }) }); return L }
+var WOS378 = "";
+wOrgSync = function () { if (!DB.workers || !DB.orgs || !DB.orgs.length) return 0; var T = DB.talent || [], P = DB.pf || [], H = wo378Hired();
+  var k = DB.workers.length + "|" + T.length + "|" + P.length + "|" + T.filter(function (t) { return t.worker }).length + "|" + P.filter(function (p) { return p.worker }).length + "|" + H.length + "|" + DB.workers.filter(function (w) { return w.org_id }).length;
+  if (k === WOS378 && WOS_K !== "") return 0; WOS378 = k; WOS_K = k; var I = woIdx(), HW = {}, n = 0; H.forEach(function (h) { (HW[h.w.id] = HW[h.w.id] || []).push({ k: h.k, p: h.p }) });
+  DB.workers.forEach(function (w) { if (!w || !w.id || w.org_id || w.merged_into || /^개인/.test(w.org || "")) return;
+    var L = (HW[w.id] || []).concat(woSrcs(w, I)), it = L.find(function (x) { return x.p && oOf(x.p.src_org) }); if (!it) return; var p = it.p, o = oOf(p.src_org);
+    w.org_id = o.id; logChange("workers", w.id, w.name, "소속 기관", "", o.short + " (" + it.k + "에서 자동)", "내부");
+    if (p.main_contact === "기관" && (!w.main_contact || w.main_contact === "본인")) { w.main_contact = "기관"; if (!w.org_ct) w.org_ct = p.mc_ct || o.mc || ""; logChange("workers", w.id, w.name, "주 연락 대상", "본인", "기관 (" + it.k + "에서 자동)", "내부") }
+    n++ });
+  if (n) { WOS378 = WOS_K = k.replace(/\|\d+$/, "|" + DB.workers.filter(function (w) { return w.org_id }).length); if (LIVE && READY) schedulePersist(); setTimeout(function () { toast("근로자 " + n + "명에게 추천한 기관을 소속 기관으로 붙였어요") }, 300) }
+  return n };
 
 /* ============ 렌더 ============ */
 function renderMain(){
