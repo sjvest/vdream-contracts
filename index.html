@@ -2371,6 +2371,7 @@ input.holbad{border-color:var(--bad,#d33)!important;box-shadow:0 0 0 2px rgba(22
 .hh382act{min-width:230px;white-space:normal}.hh382act .btn{margin:2px 0}.hh382k .prdt{padding:8px 12px}
 .hh382a2{margin-top:3px;font-size:12px;color:var(--sub,#8279a0)}.hh382wk{max-width:170px;white-space:normal}.hh382act{min-width:200px}
 td.hh382wk{white-space:normal!important;max-width:170px!important;overflow-wrap:anywhere}
+.dlg.hh383 .ci-ctr,.dlg.hh383 .ctrsec,.dlg.hh383 .cilk{display:none!important}
 </style>
 </head>
 <body>
@@ -19627,7 +19628,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v382";APP_VER_ON="12/10";APP_NOTE="헤드헌팅: 계약 정보 입력 → 헤드헌팅 입사 등록(계약 정보 저장 · 연봉 추정) · 헤드헌팅 탭 화면 정리(숫자 카드 · 기본 표) · 목록 구분 배지 · 입사 예정에서 빠짐";
+APP_VER="v383";APP_VER_ON="12/10";APP_NOTE="헤드헌팅 입사 조건 창(브이워크 · 근로계약서 · 입사자 연결 빼고 급여 · 연봉) · 목록 헤드헌팅 배지 구분 열로";
 
 /* ================================================================
    v208
@@ -30351,7 +30352,7 @@ function hhRFee(rid) { var r = rcOf(rid); if (!r) return; var f = r.hh_fee || {}
 /* ---------- ⑤ 헤드헌팅 입사 등록 ---------- */
 function hhRegDlg(xid, i) { if (hhNeedSql()) return; var x = DB.rrr.find(function (y) { return y.id === xid }), c = x && x.cands && x.cands[+i], r = x && rcOf(x.req); if (!c || !r) return; if (hhByCand(xid, i)) { toast("이미 등록했어요"); return }
   var ci = c.ci || {}; if (!ci.cs) { toast("계약 정보(시작일)를 먼저 입력해 주세요"); try { ciOpen(xid, i) } catch (e) {} render(); return }
-  var f = hhFee(r), def = ci.cs || "", est = hhSalEst(ci, r);
+  var f = hhFee(r), def = ci.cs || "", est = ci.salary || hhSalEst(ci, r);
   var ov = ovAsk("헤드헌팅 입사 등록 · " + (c.name || ""), '<div class="small muted" style="margin-bottom:8px">' + esc((coR(r) || {}).name || "") + ' · ' + esc(c.job || ((r.jobs || [])[0] || {}).job || "") + ' · 수수료 ' + esc(hhFeeTxt(f)) + '</div>' +
     '<label class="f"><span>입사일</span><input type="date" data-hhr="start" value="' + esc(def) + '"></label>' + (f.mode === "연봉 %" ? '<label class="f"><span>연봉 (수수료 ' + (+f.pct) + '% 계산)</span><input inputmode="numeric" data-hhr="salary" value="' + (est || "") + '" placeholder="예: 24000000"></label>' + (est ? '<div class="small muted">계약 정보 급여로 추정한 값이에요 · 실제 연봉으로 고쳐 주세요</div>' : '') + '' : '') +
     '<p class="small muted" style="margin-top:8px">계약 정보(근무 · 급여 · 기간)가 함께 저장돼요 · 근로자 DB에는 넣지 않고 신규입사자 › 헤드헌팅에서 D+30 · D+60 · D+90 확인해요</p>',
@@ -30359,7 +30360,7 @@ function hhRegDlg(xid, i) { if (hhNeedSql()) return; var x = DB.rrr.find(functio
       if (!/^\d{4}-\d{2}-\d{2}$/.test(st0)) { toast("입사일을 넣어 주세요"); return } if (f.mode === "연봉 %" && !sl) { toast("연봉 % 방식이라 연봉이 필요해요"); return } hhReg(x, +i, st0, sl ? +sl : null) }) }
 function hhSalEst(ci, r) { var a = +(ci.pa || r.pay_amount || 0), t = ci.pt || r.pay_type || ""; if (!a) return 0; if (/월/.test(t)) return a * 12; if (/시/.test(t)) { var wd = +(ci.wd || r.wk_days || 0), dh = +(ci.dh || r.day_hours || 0); return wd && dh ? Math.round(a * wd * dh * 52) : 0 } return 0 }
 function hhReg(x, i, start, salary) { var c = x.cands[i], r = rcOf(x.req), me = (st(S.me) || {}).name || "", cn = (coR(r) || {}).name || "";
-  var h = { id: nid(), ref: x.id + "|" + i, req: r.id, by: me, at: stamp(), data: { name: c.name || "", phone: c.phone || "", co: r.company, job: c.job || ((r.jobs || [])[0] || {}).job || "", start: start, salary: salary, fee: hhFee(r), rec: r.recruiter || "", rd: x.id, i: i, chk: {}, st: "진행", tal: c.tal || "", pf: c.pf || "", memo: "", ci: JSON.parse(JSON.stringify(c.ci || {})), wk: (c.ci && c.ci.wh) || (typeof rrHours === "function" ? rrHours(r) : ""), pay: typeof rrPay === "function" ? rrPay(r) : "", term: (c.ci && c.ci.cs ? c.ci.cs + "~" + (c.ci.ce || "") : "") } };
+  var h = { id: nid(), ref: x.id + "|" + i, req: r.id, by: me, at: stamp(), data: { name: c.name || "", phone: c.phone || "", co: r.company, job: c.job || ((r.jobs || [])[0] || {}).job || "", start: start, salary: salary, fee: hhFee(r), rec: r.recruiter || "", rd: x.id, i: i, chk: {}, st: "진행", tal: c.tal || "", pf: c.pf || "", memo: "", ci: (function () { var o = JSON.parse(JSON.stringify(c.ci || {})); delete o.flip; return o })(), wk: (c.ci && c.ci.wh) || (typeof rrHours === "function" ? rrHours(r) : ""), pay: (c.ci && c.ci.pay) || (typeof rrPay === "function" ? rrPay(r) : ""), term: (c.ci && c.ci.cs ? c.ci.cs + "~" + (c.ci.ce || "") : "") } };
   DB.hh.push(h); c.hh_on = start; c.hh_id = h.id;
   logChange("recruit_requests", r.id, cn, x.seq + "차 헤드헌팅 입사", "", (c.name || "") + " · 입사 " + start + (salary ? " · 연봉 " + won(salary) : ""), "내부");
   try { if (c.tal) { var t = (DB.talent || []).find(function (y) { return y.id === c.tal }); if (t && t.status !== "연계완료") { var b = t.status; t.status = "연계완료"; t.close_type = "자동"; t.close_reason = "헤드헌팅 입사"; t.lcid = r.company; t.ldate = start; t.closed_at = stamp(); t.dby = me || "자동"; t.dat = stamp(); logChange("workers", t.worker || "", t.name || c.name || "", "추천인재 종결", b, "연계완료(헤드헌팅 입사 · " + cn + ")", "내부") } }
@@ -30445,6 +30446,25 @@ function hh382Rc(id) { var P = String(id || "").replace(/^rc:/, "").split(":"), 
 if (typeof onbPlanRows === "function") { var _onbPlanRows382 = onbPlanRows; onbPlanRows = function () { return _onbPlanRows382.apply(this, arguments).filter(function (o) { return !(o && /^rc:/.test(o.id || "") && hh382Rc(o.id)) }) } }
 if (typeof onbPlanRows2 === "function") { var _onbPlanRows2382 = onbPlanRows2; onbPlanRows2 = function () { return _onbPlanRows2382.apply(this, arguments).filter(function (o) { return !(o && o.k === "rc" && hh382Rc(o.id)) }) } }
 if (typeof ciSave === "function") { var _ciSave382 = ciSave; ciSave = function () { var F = S.ciF, x = F && DB.rrr.find(function (y) { return y.id === F.id }), hh = x && hhIs(rcOf(x.req)), t0 = toast; if (hh) toast = function (m) { return t0(/계약 정보를 저장했어요/.test(m) ? "계약 정보를 저장했어요 · [헤드헌팅 입사 등록]을 눌러 주세요" : m) }; try { return _ciSave382.apply(this, arguments) } finally { toast = t0 } } }
+
+/* ---------- v383 ----------
+   · 헤드헌팅 계약 정보 창 = '헤드헌팅 · 입사 조건': 브이워크 시작일 · 근로계약서 · 이미 등록된 입사자와 연결 · 입구서 안내 빼기 · 급여 · 연봉 추가
+   · 브이워크 값은 저장하지 않음 · 목록 기업 칸의 헤드헌팅 배지 → 구분 열 */
+function hh383Ctx() { var F = S.ciF; if (!F) return null; var x = DB.rrr.find(function (y) { return y.id === F.id }), r = x && rcOf(x.req); if (!hhIs(r)) return null; return { F: F, x: x, r: r, c: x.cands && x.cands[F.i] } }
+regAfter("v383 헤드헌팅 입사 조건 창", function () { var o = hh383Ctx(), d = document.querySelector("#modal .dlg"); if (!o || !d || !d.querySelector("#ci-cs")) return; d.classList.add("hh383");
+  var k = d.querySelector(".ph .k"); if (k) k.textContent = "헤드헌팅 · 입사 조건";
+  [".ps.cilk", ".ctrsec", ".ps.ci-ctr"].forEach(function (s) { var e = d.querySelector(s); if (e) e.remove() });
+  var fl = d.querySelector("#ci-flip"); if (fl) { var f = fl.closest(".f"); if (f) f.style.display = "none" }
+  var hint = d.querySelector("p.hint"); if (hint) hint.textContent = "고객사와 확인한 입사 조건을 넣어 주세요";
+  var ci = (o.c && o.c.ci) || {}, pay = ci.pay || (typeof rrPay === "function" ? rrPay(o.r) : ""), sal = ci.salary || hhSalEst(ci, o.r) || "";
+  if (d.querySelector('[data-hhci="pay"]')) return;
+  var days = d.querySelector("#ci-days"), at = days && days.closest(".f, label"); var h = '<label class="f"><span>급여 <small class="muted">채용 요청 기준 · 고쳐도 돼요</small></span><input data-hhci="pay" value="' + esc(pay) + '" placeholder="예: 시급 13,500원"></label><label class="f"><span>연봉 <small class="muted">' + (hhFee(o.r).mode === "연봉 %" ? "수수료 계산에 써요 (" + hhFee(o.r).pct + "%)" : "알면 넣어 주세요") + '</small></span><input data-hhci="salary" inputmode="numeric" value="' + (sal ? won(sal) : "") + '" placeholder="예: 24,000,000"></label>';
+  if (at) at.insertAdjacentHTML("afterend", h) });
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="ci-save"]'); if (!b) return; var o = hh383Ctx(); if (!o) return;
+  var fl = document.querySelector("#ci-flip"); if (fl) fl.value = "";
+  var g = function (k) { var e = document.querySelector('[data-hhci="' + k + '"]'); return e ? String(e.value || "").trim() : "" }, pay = g("pay"), sal = +g("salary").replace(/[^\d]/g, "") || null, xid = o.F.id, i = o.F.i;
+  setTimeout(function () { var x = DB.rrr.find(function (y) { return y.id === xid }), c = x && x.cands && x.cands[i]; if (!c || !c.ci) return; var ci = Object.assign({}, c.ci); delete ci.flip; ci.pay = pay; ci.salary = sal; x.cands = x.cands.slice(); x.cands[i] = Object.assign({}, c, { ci: ci }); try { render() } catch (e) {} }, 0) }, true);
+rrCoCell = layer("rrCoCell", rrCoCell, 12851, "v383 헤드헌팅 배지는 구분 열로", function (p) { return function (r) { var h = p.apply(this, arguments); return hhIs(r) && typeof h === "string" ? h.replace(/\s*<span class="b sm\s*">헤드헌팅<\/span>/, "") : h } });
 
 /* ============ 렌더 ============ */
 function renderMain(){
