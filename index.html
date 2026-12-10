@@ -2391,6 +2391,15 @@ tr.rr388hot>td:first-child{box-shadow:inset 3px 0 0 #DC2626}tr.rr388hot{backgrou
 .rr388l{white-space:nowrap}.rr388n{font-size:12px;color:#6B7280;font-variant-numeric:tabular-nums;cursor:help}.rr388n.rr388o{color:#C2410C;font-weight:600}.rr388b{cursor:pointer;margin-left:2px}
 /* v389 입구서 칩 */
 #main .inlks{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;max-width:320px}.inlk.more389{cursor:pointer}
+/* v390 설정 화면: 한 줄에 한 카드 · 같은 모양 */
+.stwrap .stp{display:flex!important;flex-direction:column;gap:12px;max-width:1120px}
+.stwrap .stp[style*="none"]{display:none!important}
+.stwrap .stp>.st390c{border:1px solid var(--line,#E5E7EB)!important;border-radius:12px!important;background:var(--surface,#fff)!important;padding:16px 18px!important;margin:0!important;box-shadow:none!important;width:100%!important;max-width:none!important;grid-column:auto!important;align-self:stretch!important;box-sizing:border-box!important;flex:none!important}
+.stwrap .stp>.st390c .dcard-h{margin-top:0}
+.rr388g{display:flex!important;flex-direction:column;gap:6px;margin-top:10px}.r390{display:flex;gap:12px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line,#eee)}.r390:last-child{border-bottom:0}
+.r390 .l{flex:0 0 120px;font-weight:600;font-size:13px}.r390 .v{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:13px}.r390 input{width:52px}
+.stwrap .stp>.st390c>h3:first-child{font-size:15px;font-weight:700;color:var(--ink,#111);margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:baseline}
+.rr388set .rr388sw{justify-content:flex-start!important;gap:12px}.rr388set .rr388sw>.small{margin-left:auto}
 </style>
 </head>
 <body>
@@ -9510,7 +9519,7 @@ RR_CH=RR_CH.filter(function(v){return v!=="브이매치 업로드"});
 var RR_IV=["","진행 예정","합격","불합격","지원취소"],RR_STG=["요청","이력서 전달","마감 초과","면접","채용 예정"];
 function cdClosed(c){return c.doc==="불합격"||c.doc==="지원취소"||c.iv==="불합격"||c.iv==="지원취소"||["불합격","타사 입사","지원 취소"].indexOf(c.final)>=0||(c.final==="합격"&&!!c.hired)}
 function rrStage(r){if(r.status==="완료"||r.status==="취소")return"완료";if(r.status==="보류")return"보류";var A=rrCands(r.id).filter(function(c){return!cdClosed(c)}),s="요청";
-  if(A.some(function(c){return c.final==="합격"}))s="채용 예정";else if(A.some(function(c){return c.iv==="진행 예정"||c.iv==="합격"}))s="면접";else if(A.some(function(c){return c.sent}))s="이력서 전달";
+  if(A.some(function(c){return c.final==="합격"}))s="채용 예정";else if(A.some(function(c){return (c.iv==="진행 예정"||c.iv==="면접 완료")||c.iv==="합격"}))s="면접";else if(A.some(function(c){return c.sent}))s="이력서 전달";
   if((s==="요청"||s==="이력서 전달")&&r.due_date&&r.due_date<TODAY)s="마감 초과";return s}
 var RR_STC={"요청":"","이력서 전달":"p","마감 초과":"bad","면접":"t","채용 예정":"ok","보류":"warn","완료":""};
 function rrCur(r){var R=rrRounds(r.id);return R.length?R[R.length-1]:null}
@@ -9624,7 +9633,7 @@ var _rrTodos35;rrTodos=layer("rrTodos",rrTodos,3191,"v35 이슈보고 보고 관
     if(s==="요청"){task="후보자 찾기 · 이력서 전달";due=r.due_date||addD(TODAY,7)}
     else if(s==="이력서 전달"){cn=C.filter(function(c){return c.sent}).length;task="서류 결과 확인 ("+cn+"명 전달)";due=addD(C.filter(function(c){return c.sent}).map(function(c){return c.sent}).sort().pop()||TODAY,3)}
     else if(s==="마감 초과"){task="마감 지남 · 기업과 일정 조율";due=TODAY}
-    else if(s==="면접"){cn=C.filter(function(c){return c.iv==="진행 예정"}).length;task="면접 결과 입력 ("+cn+"명)";due=addD(C.filter(function(c){return c.iv==="진행 예정"}).map(function(c){return c.iv_on||TODAY}).sort().pop()||TODAY,3)}
+    else if(s==="면접"){cn=C.filter(function(c){return (c.iv==="진행 예정"||c.iv==="면접 완료")}).length;task="면접 결과 입력 ("+cn+"명)";due=addD(C.filter(function(c){return (c.iv==="진행 예정"||c.iv==="면접 완료")}).map(function(c){return c.iv_on||TODAY}).sort().pop()||TODAY,3)}
     else{task="합격자 계약 정보 · 입구서 불러오기 또는 입사 등록";var ok=C.filter(function(c){return c.final==="합격"});due=(ok[0]&&ok[0].ci&&ok[0].ci.cs)||r.start_date||addD(TODAY,7)}
     tdPush(out,{key:"rreq:"+r.id,type:"rreq",cat:"채용",task:s+" · "+task+" · "+r.kind+" "+rrJobsShort(r)/* v229 간단 표시 */,worker:"",emp:"",company:r.company,base:r.requested||TODAY,auto:true,fixedDue:due,rr:r.id});var o=out[out.length-1];if(o){o.assignee=PART_RR;o.proxy=false}});
   return L.concat(out)}});
@@ -9661,7 +9670,7 @@ var _render35;render=layer("render",render,3231,"v35 이슈보고 보고 관리�
    ================================================================ */
 /* ---- 후보자 결과 · 안내 ---- */
 function cdRes(c){if(!c)return"";if(c.final==="합격")return"최종 합격";if(c.final==="불합격")return"최종 불합격";if(c.final)return"";
-  if(c.iv==="합격")return"면접 합격";if(c.iv==="불합격")return"면접 불합격";if(c.iv==="진행 예정")return"면접 진행";if(c.iv)return"";if(c.doc==="합격")return"서류 합격";if(c.doc==="불합격")return"서류 불합격";return""}
+  if(c.iv==="합격")return"면접 합격";if(c.iv==="불합격")return"면접 불합격";if((c.iv==="진행 예정"||c.iv==="면접 완료"))return"면접 진행";if(c.iv)return"";if(c.doc==="합격")return"서류 합격";if(c.doc==="불합격")return"서류 불합격";return""}
 function cdNeedTell(c){var r=cdRes(c);return!!r&&c.told!==r&&!(c.final==="합격"&&c.hired)}
 function cdResOn(c){return c.final_on||c.iv_on||c.doc_on||c.sent||TODAY}
 function cdIntake(xid,i){return DB.intake.find(function(a){return a.rrr===xid&&+a.rri===+i})||null}
@@ -9713,7 +9722,7 @@ function hoUndo(id){var x=DB.rrr.find(function(y){return y.id===id});if(!x)retur
 /* ---- 할 일: 공을 가진 쪽 (채용파트 공용 ⇄ 운영파트 기업 담당) ---- */
 var WHO_L2={ops:"운영파트 대기"};WHO_L.ops=WHO_L2.ops;
 var RR_FL=["후보자 찾기","운영 전달","고객사 전달","서류 결과","면접","최종 합격","입구서"];
-function rrFlowIdx(r,A,P){var k=0;if(P.length||A.length)k=2;A.forEach(function(o){var c=o.c,j=2;if(c.sent)j=3;if(c.doc==="합격"||c.iv==="진행 예정")j=4;if(c.final==="합격")j=cdLoaded(o.x.id,o.i)?7:ciOk(c.ci)?6:5;if(j>k)k=j});return k}
+function rrFlowIdx(r,A,P){var k=0;if(P.length||A.length)k=2;A.forEach(function(o){var c=o.c,j=2;if(c.sent)j=3;if(c.doc==="합격"||(c.iv==="진행 예정"||c.iv==="면접 완료"))j=4;if(c.final==="합격")j=cdLoaded(o.x.id,o.i)?7:ciOk(c.ci)?6:5;if(j>k)k=j});return k}
 function rrBall(r){var s=rrStage(r);if(s==="완료"||s==="보류")return null;var all=rrAll(r),A=all.filter(function(o){return!cdClosed(o.c)}),P=rrPend(r),N=+appSet("rr_reply_days",3)||3;
   var R={t:[],d:[]},O={t:[],d:[],wait:true,since:[]},nm=function(L,f){return L.slice(0,2).map(function(o){return(o.c.name||"이름 없음")+(f?" "+f(o.c):"")}).join(", ")+(L.length>2?" 외 "+(L.length-2)+"명":"")};
   /* 채용파트 */
@@ -9728,7 +9737,7 @@ function rrBall(r){var s=rrStage(r);if(s==="완료"||s==="보류")return null;va
   if(P.length){O.t.push(P.map(function(x){return x.seq+"차"}).join(" · ")+" 이력서 "+P.reduce(function(a,x){return a+(+x.ho_n||0)},0)+"명 고객사 전달 · 후보자 입력");O.d.push(addD(minD(P.map(function(x){return x.ho_on})),1));O.wait=false}
   var ns=A.filter(function(o){return!o.c.sent&&!o.c.final&&!o.c.doc&&!o.c.iv});if(ns.length){O.t.push("고객사 이력서 전달 "+ns.length+"명 ("+nm(ns)+")");O.d.push(addD(minD(ns.map(function(o){return o.x.ho_on})),1));O.wait=false}
   var rp=A.filter(function(o){var c=o.c;return c.sent&&(!c.doc||c.doc==="보류")&&!c.iv&&!c.final});if(rp.length){O.t.push("고객사 서류 회신 받기 "+rp.length+"명 ("+nm(rp)+")");var sd=minD(rp.map(function(o){return o.c.sent}));O.d.push(addD(sd,N));O.since.push(sd)}
-  var iw=A.filter(function(o){var c=o.c;return!c.final&&(c.iv==="진행 예정"||(c.doc==="합격"&&!c.iv))});if(iw.length){O.t.push("고객사 면접 · 결과 받기 "+iw.length+"명 ("+nm(iw)+")");var id0=minD(iw.map(function(o){return o.c.iv_on||o.c.doc_on||o.c.sent}));O.d.push(addD(id0,N));O.since.push(id0)}
+  var iw=A.filter(function(o){var c=o.c;return!c.final&&((c.iv==="진행 예정"||c.iv==="면접 완료")||(c.doc==="합격"&&!c.iv))});if(iw.length){O.t.push("고객사 면접 · 결과 받기 "+iw.length+"명 ("+nm(iw)+")");var id0=minD(iw.map(function(o){return o.c.iv_on||o.c.doc_on||o.c.sent}));O.d.push(addD(id0,N));O.since.push(id0)}
   var fw=A.filter(function(o){return!o.c.final&&o.c.iv==="합격"});if(fw.length){O.t.push("고객사 최종 결과 받기 "+fw.length+"명 ("+nm(fw)+")");var fd=minD(fw.map(function(o){return o.c.iv_on||TODAY}));O.d.push(addD(fd,N));O.since.push(fd)}
   if(wci.length){O.t.push("합격자 계약 정보 입력 "+wci.length+"명 ("+nm(wci)+")");O.d.push(addD(minD(wci.map(function(o){return o.c.final_on})),3));O.wait=false}
   if(s==="마감 초과"){O.t.push("마감 초과 · 고객사와 일정 조율");O.d.push(TODAY);O.wait=false}
@@ -9746,7 +9755,7 @@ var _rrTodos36;rrTodos=layer("rrTodos",rrTodos,3271,"v36 채용 요청 운영파
 function rrSumm(r){var R=rrRounds(r.id),cur=(R.length?R[R.length-1].seq:1)+"차 ",s=rrStage(r),A=rrCands(r.id).filter(function(c){return!cdClosed(c)}),h=rrHired(r),hd=rrHead(r);
   if(r.status==="완료")return cur+(h>=hd?"정상종결 · 합격 "+h+"명":"종결 · 합격 "+h+"/"+hd+"명");if(r.status==="취소")return cur+"취소";if(r.status==="보류")return cur+"보류";
   if(s==="채용 예정")return cur+"합격 "+A.filter(function(c){return c.final==="합격"}).length+"명 · 입사 준비";
-  if(s==="면접"){var ivp=A.filter(function(c){return c.iv==="진행 예정"||c.iv==="합격"}),ivo=ivp.filter(function(c){return c.iv==="합격"}).length;return cur+"면접 "+ivp.length+"명"+(ivo?" (합격 "+ivo+")":"")}
+  if(s==="면접"){var ivp=A.filter(function(c){return (c.iv==="진행 예정"||c.iv==="면접 완료")||c.iv==="합격"}),ivo=ivp.filter(function(c){return c.iv==="합격"}).length;return cur+"면접 "+ivp.length+"명"+(ivo?" (합격 "+ivo+")":"")}
   if(s==="이력서 전달"){var n=A.filter(function(c){return c.sent}).length;if(n)return cur+"이력서 "+n+"명 전달 · 회신 대기";var P=rrPend(r).slice(-1)[0];return cur+"이력서 "+(P&&P.ho_n?P.ho_n+"명 ":"")+"운영 전달"}
   if(s==="마감 초과")return cur+"마감 초과";return R.length?cur+"후보자 찾는 중":"후보자 찾는 중"}
 compCreqs=function(c){var Q=DB.requests.filter(function(r){return cxHas(c,r.company)}).map(function(r){return{k:"q",d:String(r.created||"").slice(0,10),done:r.status==="완료",r:r}}),
@@ -9875,8 +9884,8 @@ regSection("rr",{id:"pRr39",order:4,transform:function(h){var r=S.rrSel&&S.rrSel
   var k=h.indexOf('<div class="ctlr">');return k<0?h:h.slice(0,k)+bar+h.slice(k)}});
 
 /* ---- 면접: 최종 합격이면 면접도 합격으로 ---- */
-function cdIvNorm(){DB.rrr.forEach(function(x){if(!x.cands||!x.cands.some(function(c){return c&&c.final==="합격"&&(!c.iv||c.iv==="진행 예정")}))return;
-  x.cands=x.cands.map(function(c){return c&&c.final==="합격"&&(!c.iv||c.iv==="진행 예정")?Object.assign({},c,{iv:"합격",iv_on:c.iv_on||c.final_on||TODAY}):c})})}
+function cdIvNorm(){DB.rrr.forEach(function(x){if(!x.cands||!x.cands.some(function(c){return c&&c.final==="합격"&&(!c.iv||(c.iv==="진행 예정"||c.iv==="면접 완료"))}))return;
+  x.cands=x.cands.map(function(c){return c&&c.final==="합격"&&(!c.iv||(c.iv==="진행 예정"||c.iv==="면접 완료"))?Object.assign({},c,{iv:"합격",iv_on:c.iv_on||c.final_on||TODAY}):c})})}
 
 /* ---- 할 일: 종결 제안(운영) · 입구서 기준(채용) ---- */
 var _rrTodos39;rrTodos=layer("rrTodos",rrTodos,3401,"v39 채용 요청 수기 03",function(p){_rrTodos39=p;return function(){var L=_rrTodos39(),out=[];
@@ -10136,7 +10145,7 @@ regSection("onb",{id:"pOnb49",order:3,transform:function(h,e){var k=h.indexOf('<
 var PF_DEAD=/불합격|취소|타사/;
 function pfCands(pid){var L=[];DB.rrr.forEach(function(x){var r=rcOf(x.req);(x.cands||[]).forEach(function(c){if(c.pf===pid)L.push({x:x,r:r,c:c})})});return L}
 function pfAuto(p){if(p.status==="기타"||p.status==="취업완료")return p.status;var L=pfCands(p.id).filter(function(o){var c=o.c;return!PF_DEAD.test([c.doc,c.iv,c.final].join(" "))});
-  if(!L.length)return"대기";return L.some(function(o){return o.c.iv==="진행 예정"||o.c.iv==="합격"||o.c.final==="합격"})?"면접":"제안중"}
+  if(!L.length)return"대기";return L.some(function(o){return (o.c.iv==="진행 예정"||o.c.iv==="면접 완료")||o.c.iv==="합격"||o.c.final==="합격"})?"면접":"제안중"}
 function pfProposed(p){var s={},o=[];pfCands(p.id).forEach(function(q){var n=q.r&&(comp(q.r.company)||{}).name;if(n&&!s[n]){s[n]=1;o.push(n)}});return o}
 function pfAutoSync(){if(S.pfTab==="지원중")S.pfTab="대기";DB.pf.forEach(function(p){if(p.status==="지원중")p.status="대기";var a=pfAuto(p);if(a!==p.status){logChange("portfolios",p.id,p.name,"상태",p.status,a+" (자동)","내부");p.status=a}
   var P=pfProposed(p);if(P.length){var s=P.join(", ");if(p.proposed!==s)p.proposed=s}})}
@@ -14523,7 +14532,7 @@ function rrDutyTodos(){var out=[],N=+appSet("rr_reply_days",3)||3;
     var ok=A.filter(function(o){var a=cdIntake(o.x.id,o.i);return o.c.final==="합격"&&!o.c.hired&&!(a&&(a.mail_sent||a.send_state==="대기"))}),ld=ok.filter(function(o){return!cdIntake(o.x.id,o.i)&&ciOk(o.c.ci)});
     if(ld.length)add("reg","신규입사자 등록",ld.length+"명 ("+nm(ld)+")",minD(ld.map(function(o){return o.c.ci.cs})));
     var ivs=A.filter(function(o){var c=o.c;return c.doc==="합격"&&!c.iv&&!c.final});if(ivs.length)add("ivs","면접 조율",ivs.length+"명 ("+nm(ivs)+") · 구직자와 면접 일정 조율",addD(minD(ivs.map(function(o){return o.c.doc_on||TODAY})),1));
-    var ivd=A.filter(function(o){var c=o.c;return c.iv==="진행 예정"&&!c.final});if(ivd.length)add("ivd","면접 진행",ivd.length+"명 ("+nm(ivd)+")"+(ivd[0].c.iv_on?" · "+md(minD(ivd.map(function(o){return o.c.iv_on})))+" 면접":""),minD(ivd.map(function(o){return o.c.iv_on||TODAY})))});
+    var ivd=A.filter(function(o){var c=o.c;return (c.iv==="진행 예정"||c.iv==="면접 완료")&&!c.final});if(ivd.length)add("ivd","면접 진행",ivd.length+"명 ("+nm(ivd)+")"+(ivd[0].c.iv_on?" · "+md(minD(ivd.map(function(o){return o.c.iv_on})))+" 면접":""),minD(ivd.map(function(o){return o.c.iv_on||TODAY})))});
   return out}
 function inDutyTodos(){var out=[];(DB.intake||[]).forEach(function(a){if(a.completed||a.pass==="FAIL"||!a.emp)return;var e=emp(a.emp),w=e&&wk(e.worker),c=comp(a.cid||(e&&e.company));var who=(w&&w.name)||a.name||"";
   if(a.mail_sent){var rv=rcvNow(a);if(rv[0]==="수취 완료"){tdPush(out,{key:"ind:reg:"+a.id,type:"intake",cat:"채용",task:"[입구서 수취 · 전산 등록] "+who+(c?" · "+c.name:"")+" · 수취 완료 → 전산 등록",worker:e?e.worker:"",emp:a.emp,company:c?c.id:"",base:TODAY,auto:false,fixedDue:addD(TODAY,1),duty:"입구서 수취 · 전산 등록",ck:"in:"+a.id});out[out.length-1].assignee=PART_RR}
@@ -19184,10 +19193,10 @@ function cdFix200(){var k=(DB.rrr||[]).length+"|"+(DB.talent||[]).length+"|"+(DB
   if(n){FIX200N+=n;logChange("recruit_requests","cand-fix","후보 정리","연락처 · 직무 자동 채움","",n+"명 (자동)","내부");if(LIVE&&READY)schedulePersist()}return n}
 /* ---------- ④ 면접 ---------- */
 if(RR_IV.indexOf("생략")<0)RR_IV.splice(RR_IV.indexOf("지원취소")>=0?RR_IV.indexOf("지원취소"):RR_IV.length,0,"생략");
-cdIvNorm=layer("cdIvNorm",cdIvNorm,10868.5,"v200 클릭 렉 화면 02 (정리)",function(p){return function(){DB.rrr.forEach(function(x){if(!x.cands||!x.cands.some(function(c){return c&&c.final==="합격"&&c.iv==="진행 예정"}))return;
-  x.cands=x.cands.map(function(c){return c&&c.final==="합격"&&c.iv==="진행 예정"?Object.assign({},c,{iv:"합격",iv_on:c.iv_on||c.final_on||TODAY}):c})})}});
+cdIvNorm=layer("cdIvNorm",cdIvNorm,10868.5,"v200 클릭 렉 화면 02 (정리)",function(p){return function(){DB.rrr.forEach(function(x){if(!x.cands||!x.cands.some(function(c){return c&&c.final==="합격"&&(c.iv==="진행 예정"||c.iv==="면접 완료")}))return;
+  x.cands=x.cands.map(function(c){return c&&c.final==="합격"&&(c.iv==="진행 예정"||c.iv==="면접 완료")?Object.assign({},c,{iv:"합격",iv_on:c.iv_on||c.final_on||TODAY}):c})})}});
 function rcClear(){if(RC)Object.keys(RC).forEach(function(k){delete RC[k]})}
-var _cdIvNorm200;cdIvNorm=layer("cdIvNorm",cdIvNorm,10871,"v200 클릭 렉 화면 02",function(p){_cdIvNorm200=p;return function(){var ch=false;DB.rrr.forEach(function(x){if(x.cands&&x.cands.some(function(c){return c&&c.final==="합격"&&c.iv==="진행 예정"}))ch=true});if(!ch)return;_cdIvNorm200();rcClear()}});
+var _cdIvNorm200;cdIvNorm=layer("cdIvNorm",cdIvNorm,10871,"v200 클릭 렉 화면 02",function(p){_cdIvNorm200=p;return function(){var ch=false;DB.rrr.forEach(function(x){if(x.cands&&x.cands.some(function(c){return c&&c.final==="합격"&&(c.iv==="진행 예정"||c.iv==="면접 완료")}))ch=true});if(!ch)return;_cdIvNorm200();rcClear()}});
 var _render200;render=layer("render",render,10881,"v200 클릭 렉 화면 03",function(p){_render200=p;return function(){var own=!RC;if(own)RC={};try{if(READY||!LIVE){try{if(cdFix200())rcClear()}catch(e){console.warn(e)}}return _render200.apply(this,arguments)}finally{if(own)RC=null}}});
 /* ---------- ③ 발굴 추천 후보 ✕ ---------- */
 var ORX_WHY=["직무 불일치","조건 불일치","중복","기타"];
@@ -19654,7 +19663,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v389";APP_VER_ON="12/10";APP_NOTE="채용 요청 목록: 경과 한 줄(n일 경과) · 묶인 줄 배지 위치 · 입구서 칩 2개까지";
+APP_VER="v390";APP_VER_ON="12/11";APP_NOTE="관리자 설정 화면 정리 · 마감은 진행 중 차수 기준 · 고객사 회신 대기 · 면접 완료 추가";
 
 /* ================================================================
    v208
@@ -30668,14 +30677,16 @@ function rfIoDue(c) { var at = String((c.ci || {}).at388 || ""), d = rfDay(at) |
 /* 한 요청의 표시 */
 function rfInfo(r) { var cf = rfCfg(), s = rfBase(r); if (!s) return null; var st = rfStart(r, s), n = rfBiz(st.d, TODAY) + 1, tot = rfBiz(rfDay(r.created) || st.d, TODAY) + 1, B = [], hot = false;
   var lim = cf.st[s]; if (lim && n > lim) B.push({ c: "warn", t: s + " " + n + "일째 (기준 " + lim + "일)" });
-  var sup = (DB.supq || []).some(function (q) { return q && q.rr === r.id && q.status !== "취소" }), fill = (r.flow || {}).fill || (sup ? "수급" : ""), left = r.due_date ? (r.due_date >= TODAY ? rfBiz(TODAY, r.due_date) : -1) : null, A = rrCands(r.id).filter(function (c) { return !cdClosed(c) });
+  var sup = (DB.supq || []).some(function (q) { return q && q.rr === r.id && q.status !== "취소" }), fill = (r.flow || {}).fill || (sup ? "수급" : ""), due390 = typeof rr390Due === "function" ? rr390Due(r) : r.due_date, left = due390 ? (due390 >= TODAY ? rfBiz(TODAY, due390) : -1) : null, A = rrCands(r.id).filter(function (c) { return !cdClosed(c) });
   var ask = false;
-  if ((s === "요청" || s === "이력서 전달") && left != null && left >= 0 && left <= cf.fill) {/* v389 마감 지난 건은 마감 초과로 충분 */
+  if (s === "요청" && left != null && left >= 0 && left <= cf.fill) {/* v390 후보를 찾아야 할 때만 (회신 대기 중엔 판단 없음) *//* v389 마감 지난 건은 마감 초과로 충분 */
     if (!fill) { ask = true; var bad = left <= cf.hot; B.push({ c: bad ? "bad" : "warn", t: "충원 판단 필요 · 마감 영업일 " + left + "일 전", s: "판단 필요" }); hot = hot || bad }
     else if (fill === "직접" && left <= cf.hot && !A.length) { B.push({ c: "bad", t: "직접 충원 · 후보 0명 · 마감 영업일 " + Math.max(0, left) + "일 전", s: "후보 0명" }); hot = true; ask = true }
     else B.push({ c: "", t: fill === "수급" ? "수급 요청" : "직접 충원", s: "" }) }
+  if (s === "이력서 전달") { var W = A.filter(function (c) { return c.sent && !c.doc && !c.iv && !c.final }).map(function (c) { return rfDay(c.sent) }).filter(Boolean).sort(); if (W.length) { var wk = rfBiz(W[W.length - 1], TODAY), lim2 = typeof rr390Wait === "function" ? rr390Wait() : 3; B.push({ c: wk > lim2 ? "bad" : "", t: "고객사 회신 대기 " + wk + "일 (기준 " + lim2 + "일)", s: "회신 대기 " + wk + "일" }); if (wk > lim2) hot = true } }/* v390 */
   rrRounds(r.id).forEach(function (x) { (x.cands || []).forEach(function (c, i) { if (!c || cdClosed(c) && c.final !== "합격") return; var nm = c.name || "";
-    if (c.iv === "진행 예정" && rfDay(c.iv_on) && rfDay(c.iv_on) < TODAY) { var k = rfBiz(rfDay(c.iv_on), TODAY); if (k >= cf.iv) { B.push({ c: "bad", t: "면접 결과 대기 " + k + "일 · " + nm, s: "면접 회신 " + k + "일" }); hot = true } }
+    if (c.iv === "면접 완료" && !c.final) { var k = rfBiz(rfDay(c.iv_done) || rfDay(c.iv_on) || TODAY, TODAY); if (k >= cf.iv) { B.push({ c: "bad", t: "면접 결과 대기 " + k + "일 · " + nm, s: "면접 결과 " + k + "일" }); hot = true } }
+    else if (c.iv === "진행 예정" && rfDay(c.iv_on) && rfDay(c.iv_on) < TODAY) B.push({ c: "warn", t: "면접 했나요? · " + nm + " (면접일 " + md(rfDay(c.iv_on)) + ")", s: "면접 했나요?", ivd: { x: x.id, i: i } });/* v390 */
     if (c.final === "합격" && !c.hired) { var a = rfIn(x, i), cs = rfDay((c.ci || {}).cs);
       if (!a || !a.sent_at) { var due = rfIoDue(c);
         if (cs && cs <= nextBiz(addD(TODAY, 1))) { B.push({ c: "bad", t: "입사 임박 " + md(cs) + " · 입구서 미발송 · " + nm, s: "입사 임박" }); hot = true }
@@ -30693,7 +30704,7 @@ function rfLine(I) { if (!I) return ""; var over = I.B.some(function (b) { retur
   var top = L[0], tip = I.B.map(function (b) { return b.t }).join("\n");
   return '<span class="rr388n' + (over ? " rr388o" : "") + '" data-tip385="' + esc(I.s + " " + (I.est ? "약 " : "") + I.n + "영업일째" + (I.est ? " (지난 건이라 후보 날짜로 추정)" : "") + " · 요청부터 " + I.tot + "영업일" + (tip ? "\n" + tip : "")) + '">' + I.n + '일 경과</span>' + tot + (top ? ' <span class="b sm ' + top.c + ' rr388b"' + (top.s === "판단 필요" || top.s === "후보 0명" ? ' data-act="rr-open" data-id="' + I.id + '"' : "") + ' data-tip385="' + esc(tip) + '">' + esc(top.s) + (L.length > 1 ? " +" + (L.length - 1) : "") + '</span>' : "") }
 function rfHtml(I, full) { if (!I) return ""; var h = '<div class="rr388"><span class="small' + (I.B.some(function (b) { return b.c === "warn" && /기준/.test(b.t) }) ? " rr388o" : " muted") + '">' + esc(I.s) + " " + I.n + "일 경과" + (I.tot !== I.n ? " · 총 " + I.tot + "일" : "") + (I.est ? ' <span class="small muted">(추정)</span>' : "") + '</span>';
-  I.B.forEach(function (b) { if (/기준 \d+일/.test(b.t)) return; h += '<div><span class="b sm ' + b.c + '">' + esc(b.t) + '</span>' + (b.hc && full ? ' <button class="linkbtn small" data-act="rf-hc" data-x="' + b.hc.x + '" data-i="' + b.hc.i + '">' + (b.hc.v ? "검진 없음으로" : "채용검진 있음") + '</button>' : "") + '</div>' });
+  I.B.forEach(function (b) { if (/기준 \d+일/.test(b.t)) return; h += '<div><span class="b sm ' + b.c + '">' + esc(b.t) + '</span>' + (b.ivd && full ? ' <button class="btn xs" data-act="rf-ivdone" data-x="' + b.ivd.x + '" data-i="' + b.ivd.i + '">면접 완료로</button>' : "") + (b.hc && full ? ' <button class="linkbtn small" data-act="rf-hc" data-x="' + b.hc.x + '" data-i="' + b.hc.i + '">' + (b.hc.v ? "검진 없음으로" : "채용검진 있음") + '</button>' : "") + '</div>' });
   if (I.ask) h += '<div class="rr388f"><button class="btn xs" data-act="rf-fill" data-id="' + I.id + '" data-v="직접">직접 충원</button> <button class="btn xs pri" data-act="rf-fill" data-id="' + I.id + '" data-v="수급">수급 요청</button>' + (full ? rfHint(I.id) : "") + '</div>';
   return h + '</div>' }
 /* 판단 근거: 같은 직무 지난 평균 · 지금 후보 */
@@ -30726,11 +30737,13 @@ regActs({
 /* 관리자 › 기본 설정 › 마감 · 일정 */
 vSet = layer("vSet", vSet, 12891, "v388 채용 요청 강조 설정", function (p) { return function () { var h = p.apply(this, arguments); if (S.role !== "admin") return h; var c = rfCfg(), I = function (k, v, w) { return '<input data-rf388="' + k + '" value="' + esc(v) + '" inputmode="numeric" style="width:' + (w || 52) + 'px">' };
   return h + '<div class="dcard rr388set stwide"><div class="rr388sw dcard-h"><b>채용 요청 강조 표기</b><label class="sw388"><input type="checkbox" data-rf388="on"' + (c.on ? " checked" : "") + '> <span>' + (c.on ? "켜짐" : "꺼짐") + '</span></label><span class="small muted">채용 요청 목록 · 상세에 단계 경과 · 충원 판단 · 면접 회신 · 입구서 · 서류 기한을 표시해요 (끄면 전부 숨김 · 기록은 계속)</span></div>' +
-    '<div class="rr388g' + (c.on ? "" : " off") + '"><div><b class="small">단계 기준 (영업일 · 넘으면 주황)</b><div>요청 ' + I("s1", c.st["요청"]) + ' 이력서 전달 ' + I("s2", c.st["이력서 전달"]) + ' 면접 ' + I("s3", c.st["면접"]) + '</div></div>' +
-    '<div><b class="small">충원 판단</b><div>마감 ' + I("fill", c.fill) + ' 영업일 전부터 판단 · ' + I("hot", c.hot) + ' 영업일 전부터 빨강</div></div>' +
-    '<div><b class="small">면접 결과 회신</b><div>면접일 뒤 ' + I("iv", c.iv) + ' 영업일 없으면 빨강</div></div>' +
-    '<div><b class="small">입구서 발송 기한</b><div>최종 합격 정보 입력 당일 · ' + I("cut", c.cut, 64) + ' 이후면 다음 영업일</div></div>' +
-    '<div><b class="small">입사 서류 (입구서 발송일부터 · KPI)</b><div>PDF ' + I("pdf", c.pdf) + ' 원본 ' + I("orig", c.orig) + ' 채용검진 있으면 원본 ' + I("hc", c.hc) + ' 영업일</div></div></div>' +
+    '<div class="rr388g' + (c.on ? "" : " off") + '">' +
+    '<div class="r390"><span class="l">단계 기준</span><span class="v">요청 ' + I("s1", c.st["요청"]) + ' · 이력서 전달 ' + I("s2", c.st["이력서 전달"]) + ' · 면접 ' + I("s3", c.st["면접"]) + ' 영업일 넘으면 주황</span></div>' +
+    '<div class="r390"><span class="l">충원 판단</span><span class="v">차수 마감 ' + I("fill", c.fill) + ' 영업일 전부터 판단 · ' + I("hot", c.hot) + ' 영업일 전부터 빨강</span></div>' +
+    '<div class="r390"><span class="l">면접 결과</span><span class="v">면접 완료 뒤 ' + I("iv", c.iv) + ' 영업일 안에 결과 없으면 빨강</span></div>' +
+    '<div class="r390"><span class="l">입구서 발송</span><span class="v">최종 합격 정보 입력 당일 · ' + I("cut", c.cut, 64) + ' 이후 입력이면 다음 영업일</span></div>' +
+    '<div class="r390"><span class="l">입사 서류 (KPI)</span><span class="v">입구서 발송일부터 PDF ' + I("pdf", c.pdf) + ' · 원본 ' + I("orig", c.orig) + ' · 채용검진 있으면 원본 ' + I("hc", c.hc) + ' 영업일</span></div>' +
+    '<div class="r390"><span class="l">고객사 회신</span><span class="v small muted">\'채용 · 단가\' 탭의 \'채용 · 고객사 회신 기한\'을 같이 써요</span></div></div>' +
     '<div style="margin-top:8px"><button class="btn sm pri" data-act="rf-save">저장</button>' + (LIVE && !RF_OK ? ' <span class="small warnish">단계 기록 · 충원 판단 칸은 SQL v388 실행 후 생겨요 (그 전엔 추정으로만 표시)</span>' : "") + '</div></div>' } });
 document.addEventListener("change", function (ev) { var t = ev.target; if (!t || !t.matches || !t.matches('input[data-rf388="on"]')) return; ev.stopPropagation(); if (S.role !== "admin") return; var c = rfCfg(); if (c.on === t.checked) return; c.on = t.checked; appSetPut(RF_K, c); try { if (LIVE && READY) schedulePersist() } catch (e) {} logChange("app_settings", RF_K, "채용 요청 강조 표기", "켜기", c.on ? "끔" : "켬", c.on ? "켬" : "끔", "내부"); toast("채용 요청 강조 표기를 " + (c.on ? "켰어요" : "껐어요")); render() }, true);
 
@@ -30755,6 +30768,56 @@ regAfter("v389 입구서 칩 정리", function () { if (S.view !== "rreq") retur
     else { K.forEach(function (k, i) { if (i >= 2) k.style.display = open ? "" : "none" }); btn.textContent = open ? "접기 ▴" : "+" + (n - 2) + "명" }
     box.appendChild(btn) }) });
 document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest(".more389"); if (!b) return; ev.stopPropagation(); ev.preventDefault(); INX389[b.dataset.rid] = !INX389[b.dataset.rid]; render() }, true);
+
+/* ==========================================================
+   v390
+     ① 관리자 › 기본 설정: 기능별 탭 다시 나누기 · 모든 칸 같은 카드 모양 · 한 줄에 한 카드 · 탭 밖에 붙던 두 칸(업무별 주 기준 · 남은 데이터 정리)도 탭 안으로
+     ② 마감 · 판단: 진행 중인 차수 마감 기준 · 그 차수에서 이력서를 보냈으면 '마감 초과' 대신 '고객사 회신 대기 n일' · 판단 필요는 후보를 찾아야 할 때만
+     ③ 면접 결과 '면접 완료' 추가 (진행 예정 → 면접 완료 → 합격 · 불합격) · 결과 대기는 면접 완료한 날부터
+   ========================================================== */
+
+/* ---------- ① 설정 화면 ---------- */
+var ST390 = [
+  ["base", /^(기능별 기본 마감일|계약만료 · 충족입사|공휴일|업무별 주 기준|채용 요청 강조 표기)/],
+  ["rec", /^(최저시급|채용 · 고객사 회신 기한|장기 미충원|채용 대시보드 · 대체 채용 예정|기본 단가|같은 기업 재입사|중증서류|헤드헌팅 수수료|영업 · 조건 맞는 인재)/],
+  ["clean", /^(자동 처리|DB 규칙 점검|오류 기록|남은 데이터 정리)/]];
+function st390Head(c) { var h = c.querySelector(".dcard-h b, .dcard-h, h3, h2, b, .k"); return h ? h.textContent.trim() : "" }
+function st390Tab(c) { var t = st390Head(c); for (var i = 0; i < ST390.length; i++) if (ST390[i][1].test(t)) return ST390[i][0]; return "" }
+regAfter("v390 설정 화면 정리", function () { if (S.view !== "set") return; var M = $("#main"); if (!M) return; var W = M.querySelector(".stwrap"); if (!W) return;
+  var P = {}; [].forEach.call(W.querySelectorAll(".stp"), function (s) { P[s.dataset.tab] = s });
+  /* 탭 밖에 붙은 칸 → 탭 안 */
+  [].forEach.call(M.querySelectorAll(":scope > .dcard, :scope > .card:not(.coname245)"), function (c) { var t = st390Tab(c) || "clean"; if (P[t]) P[t].appendChild(c) });
+  /* 기능별로 다시 나누기 */
+  Object.keys(P).forEach(function (k) { [].slice.call(P[k].children).forEach(function (c) { var t = st390Tab(c); if (t && t !== k && P[t]) P[t].appendChild(c) }) });
+  /* 순서: 정한 순서대로 */
+  ST390.forEach(function (x) { var s = P[x[0]]; if (!s) return; var src = String(x[1]).replace(/^\/\^\(|\)\/$/g, "").split("|"); var L = [].slice.call(s.children);
+    L.sort(function (a, b) { var ia = src.findIndex(function (p) { return st390Head(a).indexOf(p.replace(/\\/g, "")) === 0 }), ib = src.findIndex(function (p) { return st390Head(b).indexOf(p.replace(/\\/g, "")) === 0 }); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) }).forEach(function (c) { s.appendChild(c) }) });
+  /* 카드 모양 통일 */
+  Object.keys(P).forEach(function (k) { [].forEach.call(P[k].children, function (c) { c.classList.add("st390c") }) });
+  /* 탭 숫자 · 안내 문구 */
+  [].forEach.call(M.querySelectorAll('.stbar [data-act="set-tab"]'), function (b) { var s = P[b.dataset.v], n = s ? s.children.length : 0, sp = b.querySelector(".small"); if (sp) sp.textContent = n });
+  var sub = M.querySelector(".hd p"); if (sub && /기능별 기본 마감일/.test(sub.textContent)) sub.textContent = "운영페이지 전체 기본값 · 기능별 탭으로 모았어요" });
+
+/* ---------- ② 차수 마감 · 회신 대기 ---------- */
+function rr390Due(r) { var x = typeof rrCur === "function" ? rrCur(r) : null; return (x && x.due) || r.due_date || "" }
+function rr390Wait() { var v = 3; try { var s = typeof setting === "function" ? setting("rr") : null; if (s && +s.reply) v = +s.reply } catch (e) {} try { var a = appSet("rr_reply_days", null); if (+a) v = +a } catch (e) {} return v }
+rrStage = layer("rrStage", rrStage, 12901, "v390 차수 마감 · 회신 대기", function (p) { return function (r) { var s = p.apply(this, arguments); if (s !== "마감 초과" && s !== "요청") return s;
+  var A = rrCands(r.id).filter(function (c) { return !cdClosed(c) }); if (A.some(function (c) { return c.sent }) || (typeof rrPend === "function" && rrPend(r).length)) return "이력서 전달";/* 이력서를 보냈으면 마감 초과 아님 (회신 대기) */
+  var due = rr390Due(r); return due && due < TODAY ? "마감 초과" : "요청" } });
+function cdIv390(c) { return !!c && (c.iv === "진행 예정" || c.iv === "면접 완료") }
+
+/* ---------- ③ 면접 완료 ---------- */
+if (typeof RR_IV !== "undefined" && RR_IV.indexOf("면접 완료") < 0) RR_IV.splice(RR_IV.indexOf("진행 예정") + 1, 0, "면접 완료");
+/* 면접 완료를 고른 날 기록 (이 화면에서 새로 바꾼 것만) */
+regAfter("v390 면접 완료 날짜", function () { var ch = false;
+  (DB.rrr || []).forEach(function (x) { var old = null; (x.cands || []).forEach(function (c, i) { if (!c || c.iv !== "면접 완료" || c.iv_done) return;
+    if (old === null) { try { old = JSON.parse(((SNAP.rrr || {})[x.id]) || "{}").cands || [] } catch (e) { old = [] } } var o = old[i]; c.iv_done = o && o.iv === "면접 완료" ? (o.iv_done || "") || "" : TODAY; if (!c.iv_done) c.iv_done = TODAY; ch = true }) });
+  if (ch) { try { if (LIVE && READY) schedulePersist() } catch (e) {} } });
+regActs({ "rf-ivdone": function (D0) { var x = (DB.rrr || []).find(function (y) { return y.id === D0.x }), i = +D0.i, c = x && x.cands && x.cands[i]; if (!c) return true; x.cands = x.cands.slice(); x.cands[i] = Object.assign({}, c, { iv: "면접 완료", iv_done: TODAY });
+  var r = rcOf(x.req); logChange("recruit_rounds", x.id, (r && (coR(r) || {}).name) || "", x.seq + "차 후보 · " + (c.name || "") + " 면접", c.iv || "", "면접 완료", "내부"); try { schedulePersist() } catch (e) {} toast("면접 완료로 바꿨어요 · 결과를 기다리는 날을 오늘부터 세요"); render(); return true } });
+/* 목록 일정 칸 마감도 진행 중인 차수 마감으로 (차수 마감이 다르면 'n차' 붙임) */
+rrDue = layer("rrDue", rrDue, 12901, "v390 차수 마감", function (p) { return function (r) { var d = rr390Due(r); if (!d || d === r.due_date) return p.apply(this, arguments); var x = rrCur(r), h = p.call(this, Object.assign({}, r, { due_date: d }));
+  return typeof h === "string" ? h.replace('<span class="num small">', '<span class="num small" title="' + (x ? x.seq + "차 마감 (요청 마감 " + yymd(r.due_date || "") + ")" : "") + '">' + (x ? x.seq + "차 " : "")) : h } });
 
 /* ============ 렌더 ============ */
 function renderMain(){
