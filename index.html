@@ -2372,6 +2372,10 @@ input.holbad{border-color:var(--bad,#d33)!important;box-shadow:0 0 0 2px rgba(22
 .hh382a2{margin-top:3px;font-size:12px;color:var(--sub,#8279a0)}.hh382wk{max-width:170px;white-space:normal}.hh382act{min-width:200px}
 td.hh382wk{white-space:normal!important;max-width:170px!important;overflow-wrap:anywhere}
 .dlg.hh383 .ci-ctr,.dlg.hh383 .ctrsec,.dlg.hh383 .cilk{display:none!important}
+/* v384 수급 요청 배지 */
+.b.sq384.on{background:#FFF1E0;color:#C2410C;border-color:#FBD3A8}.b.sq384.hold{background:#F3F4F6;color:#6B7280}.b.sq384.done{background:transparent;color:#9CA3AF;border-color:#E5E7EB}
+.hh384rd{margin-top:12px}.hh384rd .prdk{margin-top:6px}
+#main td.hh382wk{white-space:nowrap;min-width:150px}
 </style>
 </head>
 <body>
@@ -19628,7 +19632,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v383";APP_VER_ON="12/10";APP_NOTE="헤드헌팅 입사 조건 창(브이워크 · 근로계약서 · 입사자 연결 빼고 급여 · 연봉) · 목록 헤드헌팅 배지 구분 열로";
+APP_VER="v384";APP_VER_ON="12/10";APP_NOTE="헤드헌팅 금액 관리자만 · 연락처 · 입사 확인 · 중복 등록 막기 · 수수료 수정 · 수급 요청 배지 · 조율 넘기기 알림";
 
 /* ================================================================
    v208
@@ -30261,7 +30265,8 @@ var _wkSave2Dg = wkSave2; wkSave2 = function (el) { var root = el && el.closest(
         · 청구 시점이 지나면 남은 확인은 [종결] (연락 없이)
    ========================================================== */
 if (RR_KIND.indexOf("헤드헌팅") < 0) RR_KIND.push("헤드헌팅");
-var HH_K = "hh_cfg", HH_MODES = ["건당", "연봉 %"], HH_CT = ["채용연계", "헤드헌팅", "혼합"], HH_D = [30, 60, 90];
+var HH_K = "hh_cfg", HH_MODES = ["건당", "연봉 %"], HH_CT = ["채용연계", "헤드헌팅", "혼합"], HH_D = [0, 30, 60, 90];/* v384 입사 확인(입사일) 추가 */
+function hhDL(d) { return +d === 0 ? "입사 확인" : "D+" + d }
 var HH_QUIT = ["근무 조건 불일치 (급여 · 근무시간 · 근무지)", "업무 적응 곤란", "건강 또는 치료 사정", "장애 편의 제공 미흡", "고객사 사정", "기타"];
 function hhCfg() { var c = appSet(HH_K, null) || {}; return { def: Object.assign({ mode: "건당", amt: 500000, pct: 10, months: 3 }, c.def || {}), co: c.co || {} } }
 function hhPut(c, field, b, a) { appSetPut(HH_K, JSON.parse(JSON.stringify(c))); try { if (LIVE && READY) schedulePersist() } catch (e) {} if (field) logChange("app_settings", HH_K, "헤드헌팅 설정", field, b || "", a || "", "내부") }
@@ -30337,7 +30342,7 @@ regAfter("v380 헤드헌팅 요청 등록", function () { var F = S.rrF; if (!F 
 regSection("rr", { id: "pRr380", order: 10, transform: function (h) { if (!h || S.rrSel === "new") return h; var r = rcOf(S.rrSel); if (!hhIs(r)) return h;
   var k0 = h.indexOf('<div class="ps wide upbox">'); if (k0 >= 0) { var e0 = divEnd(h, k0); if (e0 > 0) h = h.slice(0, k0) + h.slice(e0) }
   var f = hhFee(r), P = []; rrRounds(r.id).forEach(function (x) { (x.cands || []).forEach(function (c, i) { if (c && c.final === "합격") P.push({ x: x, c: c, i: i, h: hhByCand(x.id, i) }) }) });
-  var box = '<div class="ps wide hh380box"><div class="hh380t"><b>🎯 헤드헌팅</b><span class="small muted">수수료 ' + esc(hhFeeTxt(f)) + (r.hh_fee && Object.keys(r.hh_fee).length ? " (이 요청만)" : "") + '</span><button class="btn xs" data-act="hh-rfee" data-id="' + r.id + '">수수료 · 청구 시점</button><span class="grow"></span><span class="small muted">합격 후 근로자 DB가 아니라 신규입사자 › 헤드헌팅으로 가요</span></div>' +
+  var box = '<div class="ps wide hh380box"><div class="hh380t"><b>🎯 헤드헌팅</b>' + (S.role === "admin" ? '<span class="small muted">수수료 ' + esc(hhFeeTxt(f)) + ' (' + hhFeeSrc(r) + ')</span><button class="btn xs" data-act="hh-rfee" data-id="' + r.id + '">수수료 · 청구 시점</button>' : "") + '<span class="grow"></span><span class="small muted">합격 후 근로자 DB가 아니라 신규입사자 › 헤드헌팅으로 가요</span></div>' +
     (P.length ? '<div class="hh380p">' + P.map(function (o) { return '<span class="hh380c"><b>' + esc(o.c.name || "") + '</b> ' + (o.h ? '<span class="b sm ok">입사 ' + esc(md(hhD(o.h).start)) + '</span>' : o.c.ci && o.c.ci.cs ? '<button class="btn xs pri" data-act="hh-reg" data-x="' + o.x.id + '" data-i="' + o.i + '">헤드헌팅 입사 등록</button>' : '<button class="btn xs" data-act="ci-open" data-id="' + o.x.id + '" data-i="' + o.i + '">계약 정보 먼저</button>') + '</span>' }).join("") + '</div>' : '<div class="small muted">최종 합격자가 생기면 여기서 헤드헌팅 입사 등록을 해요</div>') + '</div>';
   var k = h.indexOf('<div class="ph">'), e = k >= 0 ? divEnd(h, k) : -1; return e > 0 ? h.slice(0, e) + box + h.slice(e) : h } });
 regAfter("v380 헤드헌팅 요청 창", function () { if (!S.rrSel || S.rrSel === "new") return; var r = rcOf(S.rrSel); if (!hhIs(r)) return; var p = document.querySelector("aside.pnl"); if (!p) return;
@@ -30350,17 +30355,17 @@ function hhRFee(rid) { var r = rcOf(rid); if (!r) return; var f = r.hh_fee || {}
       var y = {}; if (g("mode")) y.mode = g("mode"); ["amt", "pct", "months"].forEach(function (k) { if (n(g(k)) != null) y[k] = n(g(k)) }); var b = hhFeeTxt(hhFee(r)); r.hh_fee = y; logChange("recruit_requests", r.id, (coR(r) || {}).name || "", "헤드헌팅 수수료", b, hhFeeTxt(hhFee(r)), "내부"); toast("저장했어요"); render() }) }
 
 /* ---------- ⑤ 헤드헌팅 입사 등록 ---------- */
-function hhRegDlg(xid, i) { if (hhNeedSql()) return; var x = DB.rrr.find(function (y) { return y.id === xid }), c = x && x.cands && x.cands[+i], r = x && rcOf(x.req); if (!c || !r) return; if (hhByCand(xid, i)) { toast("이미 등록했어요"); return }
+function hhRegDlg(xid, i) { if (hhNeedSql()) return; if (document.querySelector('.holov [data-hhr="start"]')) return;/* v384 창 하나만 */ var x = DB.rrr.find(function (y) { return y.id === xid }), c = x && x.cands && x.cands[+i], r = x && rcOf(x.req); if (!c || !r) return; if (hhByCand(xid, i)) { toast("이미 등록했어요"); return }
   var ci = c.ci || {}; if (!ci.cs) { toast("계약 정보(시작일)를 먼저 입력해 주세요"); try { ciOpen(xid, i) } catch (e) {} render(); return }
-  var f = hhFee(r), def = ci.cs || "", est = ci.salary || hhSalEst(ci, r);
-  var ov = ovAsk("헤드헌팅 입사 등록 · " + (c.name || ""), '<div class="small muted" style="margin-bottom:8px">' + esc((coR(r) || {}).name || "") + ' · ' + esc(c.job || ((r.jobs || [])[0] || {}).job || "") + ' · 수수료 ' + esc(hhFeeTxt(f)) + '</div>' +
-    '<label class="f"><span>입사일</span><input type="date" data-hhr="start" value="' + esc(def) + '"></label>' + (f.mode === "연봉 %" ? '<label class="f"><span>연봉 (수수료 ' + (+f.pct) + '% 계산)</span><input inputmode="numeric" data-hhr="salary" value="' + (est || "") + '" placeholder="예: 24000000"></label>' + (est ? '<div class="small muted">계약 정보 급여로 추정한 값이에요 · 실제 연봉으로 고쳐 주세요</div>' : '') + '' : '') +
-    '<p class="small muted" style="margin-top:8px">계약 정보(근무 · 급여 · 기간)가 함께 저장돼요 · 근로자 DB에는 넣지 않고 신규입사자 › 헤드헌팅에서 D+30 · D+60 · D+90 확인해요</p>',
+  var f = hhFee(r), def = ci.cs || "", est = ci.salary || hhSalEst(ci, r), adm = S.role === "admin";
+  var ov = ovAsk("헤드헌팅 입사 등록 · " + (c.name || ""), '<div class="small muted" style="margin-bottom:8px">' + esc((coR(r) || {}).name || "") + ' · ' + esc(c.job || ((r.jobs || [])[0] || {}).job || "") + (adm ? ' · 수수료 ' + esc(hhFeeTxt(f)) + ' (' + hhFeeSrc(r) + ')' : "") + '</div>' +
+    '<label class="f"><span>입사일</span><input type="date" data-hhr="start" value="' + esc(def) + '"></label>' + (ci.salary ? '<div class="f"><span>연봉</span><b>' + won(ci.salary) + '원</b> <span class="small muted">입사 조건에서 넣은 값</span></div>' : f.mode === "연봉 %" ? '<label class="f"><span>연봉' + (adm ? ' (수수료 ' + (+f.pct) + '% 계산)' : "") + '</span><input inputmode="numeric" data-hhr="salary" value="' + (est || "") + '" placeholder="예: 24000000"></label>' + (est ? '<div class="small muted">계약 정보 급여로 추정한 값이에요 · 실제 연봉으로 고쳐 주세요</div>' : '') : '') +/* v384 연봉은 입사 조건에서 한 번만 */
+    '<p class="small muted" style="margin-top:8px">계약 정보(근무 · 급여 · 기간)가 함께 저장돼요 · 근로자 DB에는 넣지 않고 신규입사자 › 헤드헌팅에서 입사 확인 · D+30 · D+60 · D+90 확인해요</p>',
     [{ k: "x", l: "취소" }, { k: "ok", l: "등록", pri: true }], function (a) { if (a !== "ok") return; var st0 = (ov.querySelector('[data-hhr="start"]') || {}).value || "", sl = String((ov.querySelector('[data-hhr="salary"]') || {}).value || "").replace(/[^\d]/g, "");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(st0)) { toast("입사일을 넣어 주세요"); return } if (f.mode === "연봉 %" && !sl) { toast("연봉 % 방식이라 연봉이 필요해요"); return } hhReg(x, +i, st0, sl ? +sl : null) }) }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(st0)) { toast("입사일을 넣어 주세요"); return } if (!sl && ci.salary) sl = String(ci.salary); if (f.mode === "연봉 %" && !sl) { toast("연봉 % 방식이라 연봉이 필요해요"); return } hhReg(x, +i, st0, sl ? +sl : null) }) }
 function hhSalEst(ci, r) { var a = +(ci.pa || r.pay_amount || 0), t = ci.pt || r.pay_type || ""; if (!a) return 0; if (/월/.test(t)) return a * 12; if (/시/.test(t)) { var wd = +(ci.wd || r.wk_days || 0), dh = +(ci.dh || r.day_hours || 0); return wd && dh ? Math.round(a * wd * dh * 52) : 0 } return 0 }
-function hhReg(x, i, start, salary) { var c = x.cands[i], r = rcOf(x.req), me = (st(S.me) || {}).name || "", cn = (coR(r) || {}).name || "";
-  var h = { id: nid(), ref: x.id + "|" + i, req: r.id, by: me, at: stamp(), data: { name: c.name || "", phone: c.phone || "", co: r.company, job: c.job || ((r.jobs || [])[0] || {}).job || "", start: start, salary: salary, fee: hhFee(r), rec: r.recruiter || "", rd: x.id, i: i, chk: {}, st: "진행", tal: c.tal || "", pf: c.pf || "", memo: "", ci: (function () { var o = JSON.parse(JSON.stringify(c.ci || {})); delete o.flip; return o })(), wk: (c.ci && c.ci.wh) || (typeof rrHours === "function" ? rrHours(r) : ""), pay: (c.ci && c.ci.pay) || (typeof rrPay === "function" ? rrPay(r) : ""), term: (c.ci && c.ci.cs ? c.ci.cs + "~" + (c.ci.ce || "") : "") } };
+function hhReg(x, i, start, salary) { if (hhByCand(x.id, i)) { toast("이미 등록했어요"); render(); return }/* v384 누를 때 한 번 더 */ var c = x.cands[i], r = rcOf(x.req), me = (st(S.me) || {}).name || "", cn = (coR(r) || {}).name || "";
+  var h = { id: nid(), ref: x.id + "|" + i, req: r.id, by: me, at: stamp(), data: { name: c.name || "", phone: c.phone || "", co: r.company, job: c.job || ((r.jobs || [])[0] || {}).job || "", start: start, salary: salary || (c.ci && c.ci.salary) || null, fee: Object.assign(hhFee(r), { src: hhFeeSrc(r) }), rec: r.recruiter || "", rd: x.id, i: i, chk: {}, st: "진행", tal: c.tal || "", pf: c.pf || "", memo: "", ci: (function () { var o = JSON.parse(JSON.stringify(c.ci || {})); delete o.flip; return o })(), wk: (c.ci && c.ci.wh) || (typeof rrHours === "function" ? rrHours(r) : ""), pay: (c.ci && c.ci.pay) || (typeof rrPay === "function" ? rrPay(r) : ""), term: (c.ci && c.ci.cs ? c.ci.cs + "~" + (c.ci.ce || "") : "") } };
   DB.hh.push(h); c.hh_on = start; c.hh_id = h.id;
   logChange("recruit_requests", r.id, cn, x.seq + "차 헤드헌팅 입사", "", (c.name || "") + " · 입사 " + start + (salary ? " · 연봉 " + won(salary) : ""), "내부");
   try { if (c.tal) { var t = (DB.talent || []).find(function (y) { return y.id === c.tal }); if (t && t.status !== "연계완료") { var b = t.status; t.status = "연계완료"; t.close_type = "자동"; t.close_reason = "헤드헌팅 입사"; t.lcid = r.company; t.ldate = start; t.closed_at = stamp(); t.dby = me || "자동"; t.dat = stamp(); logChange("workers", t.worker || "", t.name || c.name || "", "추천인재 종결", b, "연계완료(헤드헌팅 입사 · " + cn + ")", "내부") } }
@@ -30373,37 +30378,35 @@ function hhDue(h, d) { return addD(hhD(h).start, d) }
 function hhBill(h) { var D = hhD(h); return addM(D.start, +((D.fee || {}).months) || 3) }
 function hhNext(h) { var D = hhD(h); if (D.st !== "진행") return null; for (var k = 0; k < HH_D.length; k++) { var c = (D.chk || {})[HH_D[k]]; if (!c || c.v === "연락 불가") return HH_D[k] } return null }
 function hhBizBack(d, n) { var x = d; while (n > 0) { x = addD(x, -1); if (!isOff(x)) n-- } return x }
-function hhPend(lead) { return (DB.hh || []).filter(function (h) { var d = hhNext(h); if (!d) return false; return TODAY >= (lead === "biz3" ? hhBizBack(hhDue(h, d), 3) : addD(hhDue(h, d), -1)) }) }
-function hhBillDue(h) { var D = hhD(h); return D.st !== "조기 퇴사" && !D.billed && TODAY >= hhBill(h) }
-function hhTab(h, t) { var D = hhD(h); if (t === "due") return hhPend("day1").indexOf(h) >= 0; if (t === "on") return D.st === "진행"; if (t === "bill") return hhBillDue(h); if (t === "done") return D.st === "완료" || D.st === "종결"; if (t === "quit") return D.st === "조기 퇴사"; return true }
+function hhPend(lead) { return (DB.hh || []).filter(function (h) { var d = hhNext(h); if (d == null) return false; return TODAY >= (lead === "biz3" ? hhBizBack(hhDue(h, d), 3) : addD(hhDue(h, d), -1)) }) }
+function hhBillDue(h) { var D = hhD(h); return D.st !== "조기 퇴사" && D.st !== "입사 취소" && !D.billed && TODAY >= hhBill(h) }
+function hhTab(h, t) { var D = hhD(h); if (t === "due") return hhPend("day1").indexOf(h) >= 0; if (t === "on") return D.st === "진행"; if (t === "bill") return hhBillDue(h); if (t === "done") return D.st === "완료" || D.st === "종결"; if (t === "quit") return D.st === "조기 퇴사" || D.st === "입사 취소"; return true }
 function hhWaiting() { var L = []; DB.rr.forEach(function (r) { if (!hhIs(r)) return; rrRounds(r.id).forEach(function (x) { (x.cands || []).forEach(function (c, i) { if (c && c.final === "합격" && !hhByCand(x.id, i)) L.push({ r: r, x: x, c: c, i: i }) }) }) }); return L }
-function hhChip(h, d) { var D = hhD(h), c = (D.chk || {})[d], due = hhDue(h, d), cls = "b", t = "D+" + d + " " + md(due);
-  if (c) { cls += c.v === "재직" ? " ok" : c.v === "연락 불가" ? " warn" : c.v === "조기 퇴사" ? " bad" : ""; t = "D+" + d + " " + (c.v === "재직" ? "재직 확인" : c.v) } else if (D.st !== "진행") { t = "D+" + d + " —" } else if (TODAY >= addD(due, -1)) cls += " warn";
+function hhChip(h, d) { var D = hhD(h), c = (D.chk || {})[d], due = hhDue(h, d), cls = "b", t = hhDL(d) + " " + md(due);
+  if (c) { cls += c.v === "재직" ? " ok" : c.v === "연락 불가" ? " warn" : c.v === "조기 퇴사" ? " bad" : ""; t = c.v === "입사 취소" ? "입사 취소" : hhDL(d) + " " + (c.v === "재직" ? (+d === 0 ? "출근" : "재직 확인") : c.v) } else if (D.st !== "진행") { t = hhDL(d) + " —" } else if (TODAY >= addD(due, -1)) cls += " warn";
   return '<span class="' + cls + '" title="' + esc(c ? (c.by || "") + " " + (c.at || "") + (c.memo ? " · " + c.memo : "") : "확인일 " + due) + '">' + esc(t) + '</span>' }
 function hhCiTxt(D) { D = D || {}; return { wk: D.wk || (D.ci && D.ci.wh) || "", pay: D.pay || "" } }
 function vHH() { var t = S.hhTab || "due", A = DB.hh || [], W = hhWaiting();
-  var T = [["due", "확인 예정"], ["on", "진행 중"], ["bill", "청구 대상"], ["done", "완료"], ["quit", "조기 퇴사"], ["all", "전체"]];
-  var q = A.filter(function (h) { return hhD(h).st === "조기 퇴사" }).length, ok90 = A.filter(function (h) { return ((hhD(h).chk || {})[90] || {}).v === "재직" }).length, due90 = A.filter(function (h) { return TODAY >= hhDue(h, 90) }).length;
-  var tile = function (lab, v, sub, tab) { return '<button type="button" class="prdt hh382t' + (t === tab ? " on" : "") + '" data-act="hh-tab" data-v="' + tab + '"><span class="small muted">' + lab + '</span><b class="num">' + v + '</b>' + (sub ? '<span class="small muted">' + sub + '</span>' : "") + '</button>' };
-  var h = (HH_OK ? "" : '<div class="applied warnish">헤드헌팅 입사자 표가 아직 없어요 · 관리자에게 SQL v380 실행을 요청해 주세요</div>') +
-    '<div class="prdk hh382k">' + tile("헤드헌팅 입사", A.length, "", "all") + tile("사후관리 중", A.filter(function (x) { return hhD(x).st === "진행" }).length, "확인 예정 " + hhPend("day1").length, "on") + tile("90일 유지율", due90 ? Math.round(ok90 / due90 * 100) + "%" : "—", due90 ? ok90 + " / " + due90 + "명" : "D+90 지난 사람 없음", "done") + tile("조기 퇴사", q, "", "quit") + tile("청구 대상", A.filter(hhBillDue).length, "", "bill") + '</div>';
+  var T = [["due", "확인 예정"], ["on", "진행 중"], ["bill", "청구 대상"], ["done", "완료"], ["quit", "조기 퇴사 · 취소"], ["all", "전체"]];
+  var adm = S.role === "admin"; if (!adm) { T = T.filter(function (x) { return x[0] !== "bill" }); if (t === "bill") t = "due" }/* v384 청구는 관리자만 · 위쪽 숫자 칸 뺌 (유지율 · 조기 퇴사 · 청구는 채용 대시보드) */
+  var h = (HH_OK ? "" : '<div class="applied warnish">헤드헌팅 입사자 표가 아직 없어요 · 관리자에게 SQL v380 실행을 요청해 주세요</div>');
   if (W.length) h += '<div class="applied hh382w"><b>헤드헌팅 합격 · 입사 등록 전 ' + W.length + '명</b> ' + W.map(function (o) { var ok = !!(o.c.ci && o.c.ci.cs);
     return '<span class="hh382wi">' + esc(o.c.name || "") + ' <span class="muted">(' + esc((coR(o.r) || {}).name || "") + ')</span> ' + (ok ? '<button class="btn xs pri" data-act="hh-reg" data-x="' + o.x.id + '" data-i="' + o.i + '">입사 등록</button>' : '<button class="btn xs" data-act="ci-open" data-id="' + o.x.id + '" data-i="' + o.i + '">계약 정보 입력</button>') + '</span>' }).join("") + '</div>';
   h += '<div class="seg hh382seg" role="group" aria-label="헤드헌팅 보기">' + T.map(function (x) { var n = A.filter(function (y) { return hhTab(y, x[0]) }).length; return '<button class="' + (t === x[0] ? "on" : "") + '" data-act="hh-tab" data-v="' + x[0] + '">' + x[1] + ' <span class="c">' + n + '</span></button>' }).join("") + '</div>';
   var rows = A.filter(function (x) { return hhTab(x, t) });
-  var cols = [{ k: "n", h: "이름", t: "text", f: function (x) { return hhD(x).name } }, { k: "c", h: "기업", t: "text", f: function (x) { return (comp(hhD(x).co) || {}).name || "" } }, { k: "j", h: "직무", t: "text", f: function (x) { return hhD(x).job || "" } },
+  var cols = [{ k: "n", h: "이름", t: "text", f: function (x) { return hhD(x).name } }, { k: "ph", h: "연락처", t: "text", f: function (x) { return hhD(x).phone || "" } }, { k: "c", h: "기업", t: "text", f: function (x) { return (comp(hhD(x).co) || {}).name || "" } }, { k: "j", h: "직무", t: "text", f: function (x) { return hhD(x).job || "" } },
     { k: "s", h: "입사일", t: "date", v: function (x) { return hhD(x).start } }, { k: "w", h: "근무", t: "none", f: function (x) { return hhCiTxt(hhD(x)).wk } }, { k: "p", h: "급여", t: "none", f: function (x) { return hhCiTxt(hhD(x)).pay } },
-    { k: "r", h: "채용 담당", t: "text", f: function (x) { return (st(hhD(x).rec) || {}).name || "" } }, { k: "d", h: "사후관리 (D+30 · 60 · 90)", t: "none" }, { k: "b", h: "청구", t: "date", v: function (x) { return hhBill(x) } }, { k: "st", h: "상태", t: "text", f: function (x) { return hhD(x).st } }, { k: "a", h: "처리", t: "none" }];
+    { k: "r", h: "채용 담당", t: "text", f: function (x) { return (st(hhD(x).rec) || {}).name || "" } }, { k: "d", h: "사후관리 (입사 · D+30 · 60 · 90)", t: "none" }, { k: "b", h: adm ? "청구" : "청구 시점", t: "date", v: function (x) { return hhBill(x) } }, { k: "st", h: "상태", t: "text", f: function (x) { return hhD(x).st } }, { k: "a", h: "처리", t: "none" }];
   h += dtable("hh382", cols, rows.sort(function (a, b) { return String(hhD(a).start).localeCompare(String(hhD(b).start)) }), function (x) { var D = hhD(x), nx = hhNext(x), bill = hhBill(x), past = TODAY >= bill, ct = hhCiTxt(D);
-    var act = D.st === "진행" ? (nx ? '<button class="btn xs pri" data-act="hh-chk" data-id="' + x.id + '" data-d="' + nx + '" data-v="재직">D+' + nx + ' 재직 확인</button> <button class="btn xs" data-act="hh-chk" data-id="' + x.id + '" data-d="' + nx + '" data-v="연락 불가">연락 불가</button> ' : "") + '<div class="hh382a2"><button class="linkbtn small" data-act="hh-quit" data-id="' + x.id + '">조기 퇴사</button>' + (past ? ' · <button class="linkbtn small" data-act="hh-end" data-id="' + x.id + '" title="청구 시점이 지나 남은 확인을 연락 없이 마쳐요">종결</button>' : "") : '<div class="hh382a2">';
-    if (S.role === "admin" && hhBillDue(x)) act += ' · <button class="linkbtn small" data-act="hh-bill" data-id="' + x.id + '">청구 완료</button>';
-    act += ' · <button class="linkbtn small" data-act="hh-memo" data-id="' + x.id + '" title="' + esc(D.memo || "") + '">메모' + (D.memo ? " ●" : "") + '</button></div>';
-    return '<tr><td><b>' + esc(D.name) + '</b></td><td>' + clink(D.co) + '</td><td>' + esc(D.job || "") + '</td><td class="num">' + esc(D.start || "") + '</td><td class="hh382wk">' + esc(ct.wk || "—") + '</td><td>' + esc(ct.pay || "—") + '</td><td>' + esc((st(D.rec) || {}).name || "") + '</td>' +
+    var act = D.st === "진행" ? (nx != null ? '<button class="btn xs pri" data-act="hh-chk" data-id="' + x.id + '" data-d="' + nx + '" data-v="재직">' + (nx === 0 ? "출근 확인" : "D+" + nx + " 재직 확인") + '</button> <button class="btn xs" data-act="hh-chk" data-id="' + x.id + '" data-d="' + nx + '" data-v="연락 불가">연락 불가</button> ' : "") + '<div class="hh382a2">' + (nx === 0 ? '<button class="linkbtn small" data-act="hh-cancel" data-id="' + x.id + '">입사 취소</button>' : '<button class="linkbtn small" data-act="hh-quit" data-id="' + x.id + '">조기 퇴사</button>') + (past ? ' · <button class="linkbtn small" data-act="hh-end" data-id="' + x.id + '" title="청구 시점이 지나 남은 확인을 연락 없이 마쳐요">종결</button>' : "") : '<div class="hh382a2">';
+    if (adm && hhBillDue(x)) act += ' · <button class="linkbtn small" data-act="hh-bill" data-id="' + x.id + '">청구 완료</button>'; if (adm) act += ' · <button class="linkbtn small" data-act="hh-fee" data-id="' + x.id + '">수수료 수정</button>';
+    act += ' · <button class="linkbtn small" data-act="hh-memo" data-id="' + x.id + '" title="' + esc(D.memo || "") + '">메모' + (D.memo ? " ●" : "") + '</button></div>'; act = act.replace('<div class="hh382a2"> · ', '<div class="hh382a2">');
+    return '<tr><td><b>' + esc(D.name) + '</b></td><td class="num">' + (D.phone ? esc(D.phone) : '<span class="small muted">연락처 없음</span> <button class="btn xs" data-act="hh-phone" data-id="' + x.id + '">입력</button>') + '</td><td>' + clink(D.co) + '</td><td>' + esc(D.job || "") + '</td><td class="num">' + esc(D.start || "") + '</td><td class="hh382wk">' + esc(ct.wk || "—") + '</td><td>' + esc(ct.pay || "—") + '</td><td>' + esc((st(D.rec) || {}).name || "") + '</td>' +
       '<td><span class="hh380chips">' + HH_D.map(function (d) { return hhChip(x, d) }).join("") + '</span></td>' +
-      '<td class="num">' + esc(bill) + (D.billed ? ' <span class="b sm ok">청구 완료</span>' : past && D.st !== "조기 퇴사" ? ' <span class="b sm warn">청구 대상</span>' : "") + (hhAmt(D) ? '<div class="small muted">' + wonK(hhAmt(D)) + '</div>' : "") + '</td>' +
+      '<td class="num">' + esc(bill) + (adm ? (D.billed ? ' <span class="b sm ok">청구 완료</span>' : hhBillDue(x) ? ' <span class="b sm warn">청구 대상</span>' : "") + '<div class="small muted">' + hhAmtTxt(D) + '</div>' : "") + '</td>' +
       '<td>' + stBadge0(D.st) + (D.why ? '<div class="small muted">' + esc(D.why) + '</div>' : "") + '</td><td class="hh382act">' + act + '</td></tr>' }, "해당하는 사람이 없어요");
   return h }
-function stBadge0(v) { return '<span class="b sm ' + (v === "완료" ? "ok" : v === "조기 퇴사" ? "bad" : v === "종결" ? "" : "p") + '">' + esc(v) + '</span>' }
+function stBadge0(v) { return '<span class="b sm ' + (v === "완료" ? "ok" : v === "조기 퇴사" || v === "입사 취소" ? "bad" : v === "종결" ? "" : "p") + '">' + esc(v) + '</span>' }
 vOnb = layer("vOnb", vOnb, 12833, "v380 헤드헌팅 탭", function (p) { return function () { var hh = S.onbTab === "hh", h;
   if (hh) { S.onbTab = "emp"; try { h = p.apply(this, arguments) } finally { S.onbTab = "hh" } } else h = p.apply(this, arguments);
   var k = h.indexOf('<div class="tabs" role="tablist">'), n = hhPend("biz3").length;
@@ -30420,17 +30423,17 @@ regActs({
   "hh-reg": function (D0, el) { hhRegDlg(D0.x, D0.i); return true },
   "hh-tab": function (D0, el) { S.hhTab = D0.v; render(); return true },
   "hh-chk": function (D0, el) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h), d = +D0.d, v = D0.v; D.chk = D.chk || {}; var b = (D.chk[d] || {}).v || ""; D.chk[d] = { v: v, by: (st(S.me) || {}).name || "", at: stamp() };
-    if (v === "재직" && d === 90) D.st = "완료"; hhSet(h, "D+" + d, b, v === "재직" ? "재직 확인" : v); toast("D+" + d + " " + (v === "재직" ? "재직 확인" : v) + (D.st === "완료" ? " · 사후관리 완료" : "")); render(); return true },
+    var vl = v === "재직" ? (d === 0 ? "출근 확인" : "재직 확인") : v; if (v === "재직" && d === 90) D.st = "완료"; hhSet(h, hhDL(d), b, vl); toast(hhDL(d) + " " + vl + (D.st === "완료" ? " · 사후관리 완료" : "")); render(); return true },
   "hh-quit": function (D0, el) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h);
     var ov = ovAsk("조기 퇴사 · " + D.name, '<label class="f"><span>사유</span><select data-hq="why">' + HH_QUIT.map(function (x) { return '<option>' + esc(x) + '</option>' }).join("") + '</select></label><label class="f"><span>퇴사일 (모르면 비움)</span><input type="date" data-hq="on"></label><label class="f"><span>메모</span><input data-hq="memo"></label>',
-      [{ k: "x", l: "취소" }, { k: "ok", l: "조기 퇴사로 기록", pri: true }], function (a) { if (a !== "ok") return; var g = function (k) { var e = ov.querySelector('[data-hq="' + k + '"]'); return e ? String(e.value || "").trim() : "" }; var nx = hhNext(h) || 90;
+      [{ k: "x", l: "취소" }, { k: "ok", l: "조기 퇴사로 기록", pri: true }], function (a) { if (a !== "ok") return; var g = function (k) { var e = ov.querySelector('[data-hq="' + k + '"]'); return e ? String(e.value || "").trim() : "" }; var nx = hhNext(h); if (nx == null) nx = 90;
         D.chk = D.chk || {}; D.chk[nx] = { v: "조기 퇴사", by: (st(S.me) || {}).name || "", at: stamp(), memo: g("memo") }; D.st = "조기 퇴사"; D.why = g("why"); D.quit_on = g("on"); hhSet(h, "조기 퇴사", "", D.why + (D.quit_on ? " · " + D.quit_on : "")); toast("조기 퇴사로 기록했어요 · 기업 담당과 소통해 주세요"); render() }); return true },
   "hh-end": function (D0, el) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h); D.chk = D.chk || {}; HH_D.forEach(function (d) { if (!D.chk[d] || D.chk[d].v === "연락 불가") D.chk[d] = { v: "종결", by: (st(S.me) || {}).name || "", at: stamp() } }); D.st = "종결"; hhSet(h, "사후관리", "진행", "종결 (청구 시점 이후 · 연락 없이)"); toast("사후관리를 종결했어요"); render(); return true },
   "hh-bill": function (D0, el) { var h = hhOf(D0.id); if (!h || S.role !== "admin") return true; var D = hhD(h); D.billed = TODAY; hhSet(h, "청구", "", "청구 완료 " + TODAY + (hhAmt(D) ? " · " + won(hhAmt(D)) + "원" : "")); toast("청구 완료로 표시했어요"); render(); return true },
   "hh-memo": function (D0, el) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h); var ov = ovAsk("메모 · " + D.name, '<textarea data-hm="m" rows="4" style="width:100%">' + esc(D.memo || "") + '</textarea>', [{ k: "x", l: "취소" }, { k: "ok", l: "저장", pri: true }], function (a) { if (a !== "ok") return; var v = String((ov.querySelector('[data-hm="m"]') || {}).value || "").trim(); if (v === (D.memo || "")) return; hhSet(h, "메모", D.memo || "", v); D.memo = v; render() }); return true } });
 /* 알림: 확인일 하루 전부터 (채용 담당 · 채널톡 묶음 알림) · 신규입사자 관리 상단 안내는 3영업일 전부터 */
 if (typeof shDigest === "function") { var _shDigest380 = shDigest; shDigest = function () { var G = _shDigest380.apply(this, arguments); try { hhPend("day1").forEach(function (h) { var D = hhD(h), d = hhNext(h), due = hhDue(h, d), w = (st(D.rec) || {}).name || "공통";
-  shDgAdd(G, "채용파트", w, "[" + ((comp(D.co) || {}).name || "") + "] " + D.name + " 헤드헌팅 D+" + d + " 재직 확인 " + md(due) + (due < TODAY ? " (" + dd(due, TODAY) + "일 지남)" : due === TODAY ? " (오늘)" : " (내일)")) }) } catch (e) {} return G } }
+  shDgAdd(G, "채용파트", w, "[" + ((comp(D.co) || {}).name || "") + "] " + D.name + " 헤드헌팅 " + hhDL(d) + (d === 0 ? " (출근) " : " 재직 확인 ") + md(due) + (due < TODAY ? " (" + dd(due, TODAY) + "일 지남)" : due === TODAY ? " (오늘)" : " (내일)")) }) } catch (e) {} return G } }
 
 /* ---------- v382 ---------- */
 /* 후보 줄: [신규입사 등록] → 헤드헌팅 입사 등록 · 계약정보 표시는 시작일 기준 */
@@ -30465,6 +30468,59 @@ document.addEventListener("click", function (ev) { var b = ev.target.closest && 
   var g = function (k) { var e = document.querySelector('[data-hhci="' + k + '"]'); return e ? String(e.value || "").trim() : "" }, pay = g("pay"), sal = +g("salary").replace(/[^\d]/g, "") || null, xid = o.F.id, i = o.F.i;
   setTimeout(function () { var x = DB.rrr.find(function (y) { return y.id === xid }), c = x && x.cands && x.cands[i]; if (!c || !c.ci) return; var ci = Object.assign({}, c.ci); delete ci.flip; ci.pay = pay; ci.salary = sal; x.cands = x.cands.slice(); x.cands[i] = Object.assign({}, c, { ci: ci }); try { render() } catch (e) {} }, 0) }, true);
 rrCoCell = layer("rrCoCell", rrCoCell, 12851, "v383 헤드헌팅 배지는 구분 열로", function (p) { return function (r) { var h = p.apply(this, arguments); return hhIs(r) && typeof h === "string" ? h.replace(/\s*<span class="b sm\s*">헤드헌팅<\/span>/, "") : h } });
+
+/* ---------- v384 ----------
+   · 헤드헌팅: 금액(수수료)은 관리자만 · 연락처 열 · 입사 확인 단계(입사일) · 위쪽 숫자 칸 빼기 · 중복 등록 막기 · 수수료 수정(관리자) · 연봉은 입사 조건에서 한 번만
+   · 채용 요청 목록: 수급 요청 배지
+   · 조율 넘기기: 후보별 정리로 한 줄 써서 기록 · 알림에 같이 · 다른 파트 방에 처음 가는 알림도 넘긴 내용 · 보낸 사람으로 */
+function hhFeeSrc(r) { var f = (r && r.hh_fee) || {}, co = r ? hhCo(r.company) : {}, has = function (o) { return ["mode", "amt", "pct", "months"].some(function (k) { return o && o[k] != null && o[k] !== "" }) }; return has(f) ? "이 요청" : has(co) ? "기업" : "기본값" }
+function hhAmtTxt(D) { var f = D.fee || {}, a = hhAmt(D); if (f.mode === "연봉 %" && !+D.salary) return "연봉 " + (+f.pct || 0) + "% · 연봉 없음"; return a ? wonK(a) + (f.mode === "연봉 %" ? " (" + (+f.pct || 0) + "%)" : "") + (f.src === "기본값" ? " · 기본값" : "") : "—" }
+function hhFeeDlg(h) { var D = hhD(h), f = Object.assign({ mode: "건당", amt: 0, pct: 10, months: 3 }, D.fee || {});
+  var ov = ovAsk("수수료 수정 · " + (D.name || ""), '<label class="f"><span>방식</span><select data-hf="mode">' + HH_MODES.map(function (m) { return '<option' + (m === f.mode ? " selected" : "") + '>' + m + '</option>' }).join("") + '</select></label>' +
+    '<label class="f"><span>건당 금액 (원)</span><input inputmode="numeric" data-hf="amt" value="' + (+f.amt || 0) + '"></label><label class="f"><span>연봉의 %</span><input inputmode="decimal" data-hf="pct" value="' + (+f.pct || 0) + '"></label>' +
+    '<label class="f"><span>연봉 (원)</span><input inputmode="numeric" data-hf="salary" value="' + (+D.salary || +(D.ci || {}).salary || "") + '"></label><label class="f"><span>청구 시점 (입사 후 개월)</span><input inputmode="numeric" data-hf="months" value="' + (+f.months || 3) + '"></label>',
+    [{ k: "x", l: "취소" }, { k: "ok", l: "저장", pri: true }], function (a) { if (a !== "ok") return; var g = function (k) { var e = ov.querySelector('[data-hf="' + k + '"]'); return e ? String(e.value || "").trim() : "" }, n = function (v) { return +String(v).replace(/[^\d.]/g, "") || 0 };
+      var nf = { mode: g("mode") || "건당", amt: n(g("amt")), pct: n(g("pct")), months: n(g("months")) || 3, src: "직접" }, sl = n(g("salary")) || null; if (nf.mode === "연봉 %" && !sl) { toast("연봉 % 방식이라 연봉이 필요해요"); return }
+      var b = hhFeeTxt(f) + (D.salary ? " · 연봉 " + won(D.salary) : ""); D.fee = nf; D.salary = sl; hhSet(h, "수수료", b, hhFeeTxt(nf) + (sl ? " · 연봉 " + won(sl) : "")); toast("수수료를 고쳤어요 · " + hhAmtTxt(D)); render() }) }
+regActs({
+  "hh-fee": function (D0) { var h = hhOf(D0.id); if (h && S.role === "admin") hhFeeDlg(h); return true },
+  "hh-phone": function (D0) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h);
+    var ov = ovAsk("연락처 · " + (D.name || ""), '<label class="f"><span>연락처</span><input data-hp="v" inputmode="tel" placeholder="010-0000-0000" value="' + esc(D.phone || "") + '"></label>', [{ k: "x", l: "취소" }, { k: "ok", l: "저장", pri: true }], function (a) { if (a !== "ok") return; var v = String((ov.querySelector('[data-hp="v"]') || {}).value || "").trim(); if (!/\d{3,}/.test(v)) { toast("연락처를 넣어 주세요"); return } var b = D.phone ? "있음" : ""; D.phone = v; hhSet(h, "연락처", b, "입력"); toast("연락처를 넣었어요"); render() }); return true },
+  "hh-cancel": function (D0) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h);
+    var ov = ovAsk("입사 취소 · " + (D.name || ""), '<p class="small muted">출근하지 않았거나 입사가 취소된 경우예요 · 조기 퇴사와 따로 집계해요</p><label class="f"><span>사유</span><input data-hc="why" placeholder="예: 출근 당일 연락 두절 · 다른 곳 입사"></label>', [{ k: "x", l: "취소" }, { k: "ok", l: "입사 취소로 기록", pri: true }], function (a) { if (a !== "ok") return; var w = String((ov.querySelector('[data-hc="why"]') || {}).value || "").trim();
+      D.chk = D.chk || {}; D.chk[0] = { v: "입사 취소", by: (st(S.me) || {}).name || "", at: stamp(), memo: w }; D.st = "입사 취소"; D.why = w; hhSet(h, "입사 취소", "", w || "사유 없음"); toast("입사 취소로 기록했어요 · 기업 담당과 소통하고 필요하면 채용 요청을 다시 열어 주세요"); render() }); return true } });
+
+/* 채용 요청 목록: 수급 요청 배지 */
+function sq384Of(rid) { return (DB.supq || []).filter(function (q) { return q && q.rr === rid && q.status !== "취소" }) }
+function sq384Badge(rid) { var L = sq384Of(rid); if (!L.length) return ""; var on = L.filter(function (q) { return q.status === "요청" || q.status === "진행" }), hold = L.filter(function (q) { return q.status === "보류" }), G = on.length ? on : hold.length ? hold : L;
+  var lab = on.length ? "수급 요청 중" : hold.length ? "수급 보류" : "수급 완료", cls = on.length ? "on" : hold.length ? "hold" : "done", tip = G.map(function (q) { return "요청 " + (q.at || "") + (q.round ? " · " + q.round + "차" : "") + " · " + q.status }).join("\n");
+  return ' <span class="b sm sq384 ' + cls + '" title="' + esc(tip) + '">' + lab + (G.length > 1 ? " " + G.length : "") + '</span>' }
+rrCoCell = layer("rrCoCell", rrCoCell, 12861, "v384 수급 요청 배지", function (p) { return function (r) { var h = p.apply(this, arguments); try { if (r && typeof h === "string" && h.indexOf("sq384") < 0) { var b = sq384Badge(r.id); if (b) h += b } } catch (e) {} return h } });
+
+/* 조율 넘기기: 한 줄 써서 기록 + 알림 */
+function tk384How(v) { return { "온라인": "화상", "방문": "대면", "전화": "전화" }[v] || v || "" }
+function tk384Sum(t) { try { var M = tk3M(t), G = tk3G(t), ok = false; var L = M.A.map(function (r) { var c = r.c || {}, s = (r.o && r.o.name || "") + " " + r.st; if (r.st === "가능") { ok = true; if (c.d) s += " · " + tk3Wd(c.d) + (c.t ? " " + c.t : "") } if (c.m) s += " (" + String(c.m).trim() + ")"; return s });
+  return L.join(" / ") + (ok && G.how ? " · " + tk384How(G.how) : "") } catch (e) { return "" } }
+(function () { var A = REG().act, o = A["tk3-hand"]; if (!o) return; A["tk3-hand"] = function (D0) { var t = tkOf(D0.id), self = this, args = arguments; if (!t) return o.apply(self, args); if (document.querySelector(".holov [data-tk384]")) return true;
+  var to = tk2Side(t) === "rec" ? "운영파트" : "채용파트", txt = tk384Sum(t);
+  var ov = ovAsk(to + "에 넘기기", '<p class="small muted" style="margin:0 0 6px">이 내용이 기록(' + (to === "운영파트" ? "채용 → 운영" : "운영 → 채용") + ')과 알림에 같이 들어가요 · 고치거나 덧붙여도 돼요</p><textarea data-tk384="1" rows="4" style="width:100%">' + esc(txt) + '</textarea>',
+    [{ k: "x", l: "취소" }, { k: "ok", l: "넘기기", pri: true }], function (k) { if (k !== "ok") return; var v = String((ov.querySelector("[data-tk384]") || {}).value || "").trim(); if (v) tkMsg(t, "내부", v); o.apply(self, args) }); return true } })();
+/* 다른 파트 방에 처음 가는 넘기기 알림 = 넘긴 내용 · 보낸 사람 (방마다 스레드가 따로라서) */
+var _tk349Fmt384 = tk349Fmt; tk349Fmt = function (t, toRec, who) { var F = _tk349Fmt384.apply(this, arguments);
+  try { var M = (t.msgs || []).filter(function (m) { return m && m.who !== "자동" }); if (M.length < 2) return F; var last = M[M.length - 1], lt = String(last.text || "").replace(/\s+/g, " ").trim(); if (lt.length > 160) lt = lt.slice(0, 159) + "…";
+    var co = v369Co(t), nm = co.list || v369Names(t), rq = v369Req(t), G = v369Tags(t, toRec, who), from = toRec ? "운영파트" : "채용파트", to = toRec ? "채용파트" : "운영파트", sd = tk349Tag(S.me, toRec ? "ops" : "rec"), A = t.asg || {};
+    var iv = t.kind === "면접 일정" && A.how ? "면접: " + tk384How(A.how) + (A.place ? " · " + A.place : "") : "";
+    var mk = function (k) { var L = []; if (nm) L.push(nm); L.push("↩ " + from + " → " + to + " · " + lt); if (rq && rq !== lt) L.push("(처음 요청: " + rq + (t.due ? " · ~" + md(t.due) : "") + ")"); if (iv) L.push(iv); L.push("▶ 보낸 사람: " + sd[k]); L.push("▶ 처리자: " + G.pr[k]); L.push("· 처음 요청자: " + G.rq[k]); if (typeof V369_LINE !== "undefined") L.push(V369_LINE); return L.join("\n") };
+    F.body = mk("ch"); F.app = mk("app"); F.reply = "↩ " + from + " → " + to + " · " + lt + "\n▶ 보낸 사람: " + sd.ch + "\n▶ 처리자: " + G.pr.ch } catch (e) { console.warn("[v384 넘기기 알림]", e) } return F };
+/* 채용 대시보드 › 성과: 헤드헌팅 (기간 = 입사일 기준) */
+vRdash = layer("vRdash", vRdash, 12862, "v384 헤드헌팅 성과", function (p) { return function () { var h = p.apply(this, arguments); try { if (typeof h !== "string" || !(DB.hh || []).length) return h;
+  var k = h.indexOf('<div class="rd2s"><h2><span class="rd2n">3</span>'); if (k < 0) return h; var e = divEnd(h, k); if (e < 0) return h;
+  var P = typeof rdPeriod === "function" ? rdPeriod() : [TODAY.slice(0, 7) + "-01", addM(TODAY.slice(0, 7) + "-01", 1)], L = DB.hh.filter(function (x) { var s = hhD(x).start || ""; return s >= P[0] && s < P[1] });
+  var q = L.filter(function (x) { return hhD(x).st === "조기 퇴사" }).length, c = L.filter(function (x) { return hhD(x).st === "입사 취소" }).length, d90 = L.filter(function (x) { return TODAY >= hhDue(x, 90) && hhD(x).st !== "입사 취소" }), ok90 = d90.filter(function (x) { return ((hhD(x).chk || {})[90] || {}).v === "재직" || hhD(x).st === "완료" || hhD(x).st === "종결" }).length;
+  var bill = L.filter(function (x) { return hhD(x).billed }), adm = S.role === "admin", amt = bill.reduce(function (a, x) { return a + hhAmt(hhD(x)) }, 0);
+  var t = function (lab, v, sub) { return '<div class="prdt"><span class="small muted">' + lab + '</span><b class="num">' + v + '</b>' + (sub ? '<span class="small muted">' + sub + '</span>' : "") + '</div>' };
+  var box = '<div class="hh384rd"><b>헤드헌팅</b> <span class="small muted">' + esc(P[2] || "") + ' 입사 기준</span><div class="prdk">' + t("입사", L.length + "명") + t("90일 유지율", d90.length ? Math.round(ok90 / d90.length * 100) + "%" : "—", d90.length ? ok90 + " / " + d90.length + "명" : "D+90 지난 사람 없음") + t("조기 퇴사", q + "명") + t("입사 취소", c + "명") + (adm ? t("청구 완료", bill.length + "건", amt ? wonK(amt) : "") : "") + '</div></div>';
+  return h.slice(0, e - 6) + box + h.slice(e - 6) } catch (er) { console.warn("[v384 헤드헌팅 성과]", er); return h } } });
 
 /* ============ 렌더 ============ */
 function renderMain(){
