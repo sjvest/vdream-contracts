@@ -2387,6 +2387,10 @@ tr.rr388hot>td:first-child{box-shadow:inset 3px 0 0 #DC2626}tr.rr388hot{backgrou
 .rr388p{margin:8px 12px;padding:8px 10px;border:1px solid #F1E3C8;background:#FFFBF2;border-radius:8px}
 .rr388set .rr388sw{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sw388{display:inline-flex;align-items:center;gap:4px;font-weight:600}
 .rr388g{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:10px}.rr388g.off{opacity:.45}.rr388g input{margin:0 2px}
+/* v389 목록 한 줄 */
+.rr388l{white-space:nowrap}.rr388n{font-size:12px;color:#6B7280;font-variant-numeric:tabular-nums;cursor:help}.rr388n.rr388o{color:#C2410C;font-weight:600}.rr388b{cursor:pointer;margin-left:2px}
+/* v389 입구서 칩 */
+#main .inlks{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;max-width:320px}.inlk.more389{cursor:pointer}
 </style>
 </head>
 <body>
@@ -19650,7 +19654,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v388";APP_VER_ON="12/10";APP_NOTE="채용 요청 단계 경과(영업일) · 충원 판단 · 면접 회신 · 입구서 · 서류 기한 강조 (관리자 › 마감 · 일정에서 켜기/끄기)";
+APP_VER="v389";APP_VER_ON="12/10";APP_NOTE="채용 요청 목록: 경과 한 줄(n일 경과) · 묶인 줄 배지 위치 · 입구서 칩 2개까지";
 
 /* ================================================================
    v208
@@ -30666,24 +30670,29 @@ function rfInfo(r) { var cf = rfCfg(), s = rfBase(r); if (!s) return null; var s
   var lim = cf.st[s]; if (lim && n > lim) B.push({ c: "warn", t: s + " " + n + "일째 (기준 " + lim + "일)" });
   var sup = (DB.supq || []).some(function (q) { return q && q.rr === r.id && q.status !== "취소" }), fill = (r.flow || {}).fill || (sup ? "수급" : ""), left = r.due_date ? (r.due_date >= TODAY ? rfBiz(TODAY, r.due_date) : -1) : null, A = rrCands(r.id).filter(function (c) { return !cdClosed(c) });
   var ask = false;
-  if ((s === "요청" || s === "이력서 전달") && left != null && left <= cf.fill) {
-    if (!fill) { ask = true; var bad = left <= cf.hot; B.push({ c: bad ? "bad" : "warn", t: "충원 판단 필요 · 마감 " + (left < 0 ? "지남" : "영업일 " + left + "일 전") }); hot = hot || bad }
-    else if (fill === "직접" && left <= cf.hot && !A.length) { B.push({ c: "bad", t: "직접 충원 · 후보 0명 · 마감 영업일 " + Math.max(0, left) + "일 전" }); hot = true; ask = true }
-    else B.push({ c: "", t: fill === "수급" ? "수급 요청" : "직접 충원" }) }
+  if ((s === "요청" || s === "이력서 전달") && left != null && left >= 0 && left <= cf.fill) {/* v389 마감 지난 건은 마감 초과로 충분 */
+    if (!fill) { ask = true; var bad = left <= cf.hot; B.push({ c: bad ? "bad" : "warn", t: "충원 판단 필요 · 마감 영업일 " + left + "일 전", s: "판단 필요" }); hot = hot || bad }
+    else if (fill === "직접" && left <= cf.hot && !A.length) { B.push({ c: "bad", t: "직접 충원 · 후보 0명 · 마감 영업일 " + Math.max(0, left) + "일 전", s: "후보 0명" }); hot = true; ask = true }
+    else B.push({ c: "", t: fill === "수급" ? "수급 요청" : "직접 충원", s: "" }) }
   rrRounds(r.id).forEach(function (x) { (x.cands || []).forEach(function (c, i) { if (!c || cdClosed(c) && c.final !== "합격") return; var nm = c.name || "";
-    if (c.iv === "진행 예정" && rfDay(c.iv_on) && rfDay(c.iv_on) < TODAY) { var k = rfBiz(rfDay(c.iv_on), TODAY); if (k >= cf.iv) { B.push({ c: "bad", t: "면접 결과 대기 " + k + "일 · " + nm }); hot = true } }
+    if (c.iv === "진행 예정" && rfDay(c.iv_on) && rfDay(c.iv_on) < TODAY) { var k = rfBiz(rfDay(c.iv_on), TODAY); if (k >= cf.iv) { B.push({ c: "bad", t: "면접 결과 대기 " + k + "일 · " + nm, s: "면접 회신 " + k + "일" }); hot = true } }
     if (c.final === "합격" && !c.hired) { var a = rfIn(x, i), cs = rfDay((c.ci || {}).cs);
       if (!a || !a.sent_at) { var due = rfIoDue(c);
-        if (cs && cs <= nextBiz(addD(TODAY, 1))) { B.push({ c: "bad", t: "입사 임박 " + md(cs) + " · 입구서 미발송 · " + nm }); hot = true }
-        else if (due && TODAY > due) { B.push({ c: "bad", t: "입구서 기한 지남 (" + md(due) + ") · " + nm }); hot = true }
-        else if (due && TODAY === due) B.push({ c: "warn", t: "입구서 오늘까지 · " + nm }) }
+        if (cs && cs <= nextBiz(addD(TODAY, 1))) { B.push({ c: "bad", t: "입사 임박 " + md(cs) + " · 입구서 미발송 · " + nm, s: "입사 임박" }); hot = true }
+        else if (due && TODAY > due) { B.push({ c: "bad", t: "입구서 기한 지남 (" + md(due) + ") · " + nm, s: "입구서 지남" }); hot = true }
+        else if (due && TODAY === due) B.push({ c: "warn", t: "입구서 오늘까지 · " + nm, s: "입구서 오늘" }) }
       else if (!a.completed) { var sd = rfDay(a.sent_at), rv = a.receive || "", pdfOk = /received|postal/.test(rv), orgOk = rv === "postal", hc = !!c.hc388;
         var dd2 = function (due2) { return TODAY > due2 ? "지남" : "D-" + rfBiz(TODAY, due2) };
-        if (!pdfOk) { var pd2 = addBiz(sd, cf.pdf); B.push({ c: TODAY > pd2 ? "bad" : TODAY === pd2 ? "warn" : "", t: "서류 PDF " + dd2(pd2) + " · " + nm }); if (TODAY > pd2) hot = true }
-        else if (!orgOk) { var od = addBiz(sd, hc ? cf.hc : cf.orig); B.push({ c: TODAY > od ? "bad" : TODAY === od ? "warn" : "", t: "원본 " + dd2(od) + (hc ? " (검진)" : "") + " · " + nm, hc: { x: x.id, i: i, v: hc } }); if (TODAY > od) hot = true } } } }) });
+        if (!pdfOk) { var pd2 = addBiz(sd, cf.pdf); B.push({ c: TODAY > pd2 ? "bad" : TODAY === pd2 ? "warn" : "", t: "서류 PDF " + dd2(pd2) + " · " + nm, s: "PDF " + dd2(pd2) }); if (TODAY > pd2) hot = true }
+        else if (!orgOk) { var od = addBiz(sd, hc ? cf.hc : cf.orig); B.push({ c: TODAY > od ? "bad" : TODAY === od ? "warn" : "", t: "원본 " + dd2(od) + (hc ? " (검진)" : "") + " · " + nm, s: "원본 " + dd2(od), hc: { x: x.id, i: i, v: hc } }); if (TODAY > od) hot = true } } } }) });
   return { s: s, n: n, est: st.est, tot: tot, B: B, hot: hot, ask: ask, id: r.id } }
 
-function rfHtml(I, full) { if (!I) return ""; var h = '<div class="rr388"><span class="small' + (I.B.some(function (b) { return b.c === "warn" && /기준/.test(b.t) }) ? " rr388o" : " muted") + '">' + esc(I.s) + " " + (I.est ? "~" : "") + I.n + "일째 · 총 " + I.tot + '일</span>';
+/* v389 목록: 한 줄 (단계 배지 옆 경과) + 가장 급한 배지 하나 (+n · 마우스 올리면 전체) · 버튼은 상세에만 */
+function rfLine(I) { if (!I) return ""; var over = I.B.some(function (b) { return /기준 \d+일/.test(b.t) }), tot = I.tot !== I.n ? ' <span class="small muted">· 총 ' + I.tot + '일</span>' : "";
+  var L = I.B.filter(function (b) { return b.s }), rk = function (b) { return b.c === "bad" ? 0 : b.c === "warn" ? 1 : 2 }; L.sort(function (a, b) { return rk(a) - rk(b) });
+  var top = L[0], tip = I.B.map(function (b) { return b.t }).join("\n");
+  return '<span class="rr388n' + (over ? " rr388o" : "") + '" data-tip385="' + esc(I.s + " " + (I.est ? "약 " : "") + I.n + "영업일째" + (I.est ? " (지난 건이라 후보 날짜로 추정)" : "") + " · 요청부터 " + I.tot + "영업일" + (tip ? "\n" + tip : "")) + '">' + I.n + '일 경과</span>' + tot + (top ? ' <span class="b sm ' + top.c + ' rr388b"' + (top.s === "판단 필요" || top.s === "후보 0명" ? ' data-act="rr-open" data-id="' + I.id + '"' : "") + ' data-tip385="' + esc(tip) + '">' + esc(top.s) + (L.length > 1 ? " +" + (L.length - 1) : "") + '</span>' : "") }
+function rfHtml(I, full) { if (!I) return ""; var h = '<div class="rr388"><span class="small' + (I.B.some(function (b) { return b.c === "warn" && /기준/.test(b.t) }) ? " rr388o" : " muted") + '">' + esc(I.s) + " " + I.n + "일 경과" + (I.tot !== I.n ? " · 총 " + I.tot + "일" : "") + (I.est ? ' <span class="small muted">(추정)</span>' : "") + '</span>';
   I.B.forEach(function (b) { if (/기준 \d+일/.test(b.t)) return; h += '<div><span class="b sm ' + b.c + '">' + esc(b.t) + '</span>' + (b.hc && full ? ' <button class="linkbtn small" data-act="rf-hc" data-x="' + b.hc.x + '" data-i="' + b.hc.i + '">' + (b.hc.v ? "검진 없음으로" : "채용검진 있음") + '</button>' : "") + '</div>' });
   if (I.ask) h += '<div class="rr388f"><button class="btn xs" data-act="rf-fill" data-id="' + I.id + '" data-v="직접">직접 충원</button> <button class="btn xs pri" data-act="rf-fill" data-id="' + I.id + '" data-v="수급">수급 요청</button>' + (full ? rfHint(I.id) : "") + '</div>';
   return h + '</div>' }
@@ -30697,8 +30706,8 @@ function rfHint(rid) { var r = rcOf(rid); if (!r) return ""; var job = ((r.jobs 
 /* 목록 · 상세에 그리기 */
 regAfter("v388 단계 경과 · 강조", function () { try { rfRecord() } catch (e) { console.warn("[v388 기록]", e) } if (S.view !== "rreq" || !rfCfg().on) return; var M = $("#main"); if (!M) return;
   var tb = M.querySelector("table"), th = tb ? [].slice.call(tb.querySelectorAll("thead th")) : [], ci = th.findIndex(function (t) { return /^진행/.test(t.textContent.replace(/\s/g, "")) });
-  if (ci >= 0) [].forEach.call(tb.querySelectorAll("tbody tr[data-id]"), function (tr) { var r = rcOf(tr.dataset.id), td = tr.children[ci]; if (!r || !td) return; var I = null; try { I = rfInfo(r) } catch (e) { console.warn("[v388]", r.id, e) } var h = rfHtml(I, false), old = td.querySelector(".rr388");
-    if (old) { if (old.outerHTML === h) return; old.remove() } if (h) td.insertAdjacentHTML("beforeend", h); tr.classList.toggle("rr388hot", !!(I && I.hot)) });
+  if (ci >= 0) [].forEach.call(tb.querySelectorAll("tbody tr[data-id]"), function (tr) { var r = rcOf(tr.dataset.id), td = tr.children[ci - Math.max(0, th.length - tr.children.length)];/* v389 묶음 줄(기업 칸 합침)은 칸이 하나 적음 */ if (!r || !td) return; var I = null; try { I = rfInfo(r) } catch (e) { console.warn("[v388]", r.id, e) } var h = I ? '<span class="rr388l"> ' + rfLine(I) + '</span>' : "", old = td.querySelector(".rr388l"), host = td.firstElementChild || td;
+    if (old) { if (old.outerHTML === h) return; old.remove() } if (h) host.insertAdjacentHTML("beforeend", h); tr.classList.toggle("rr388hot", !!(I && I.hot)) });
   var P = M.querySelector("aside.pnl"); if (P && S.rrSel) { var r = rcOf(S.rrSel), I = null; try { I = r && rfInfo(r) } catch (e) { console.warn("[v388]", e) } var h = I ? '<div class="rr388p">' + rfHtml(I, true) + '</div>' : "", o = P.querySelector(".rr388p");
     if (o) { if (o.outerHTML === h) return; o.remove() } if (h) { var hd = P.querySelector(".ph") || P.firstElementChild; if (hd) hd.insertAdjacentHTML("afterend", h) } } });
 
@@ -30724,6 +30733,28 @@ vSet = layer("vSet", vSet, 12891, "v388 채용 요청 강조 설정", function (
     '<div><b class="small">입사 서류 (입구서 발송일부터 · KPI)</b><div>PDF ' + I("pdf", c.pdf) + ' 원본 ' + I("orig", c.orig) + ' 채용검진 있으면 원본 ' + I("hc", c.hc) + ' 영업일</div></div></div>' +
     '<div style="margin-top:8px"><button class="btn sm pri" data-act="rf-save">저장</button>' + (LIVE && !RF_OK ? ' <span class="small warnish">단계 기록 · 충원 판단 칸은 SQL v388 실행 후 생겨요 (그 전엔 추정으로만 표시)</span>' : "") + '</div></div>' } });
 document.addEventListener("change", function (ev) { var t = ev.target; if (!t || !t.matches || !t.matches('input[data-rf388="on"]')) return; ev.stopPropagation(); if (S.role !== "admin") return; var c = rfCfg(); if (c.on === t.checked) return; c.on = t.checked; appSetPut(RF_K, c); try { if (LIVE && READY) schedulePersist() } catch (e) {} logChange("app_settings", RF_K, "채용 요청 강조 표기", "켜기", c.on ? "끔" : "켬", c.on ? "켬" : "끔", "내부"); toast("채용 요청 강조 표기를 " + (c.on ? "켰어요" : "껐어요")); render() }, true);
+
+/* ==========================================================
+   v389 채용 요청 목록
+     · 단계 경과 한 줄 'n일 경과' (v388 모듈의 rfLine) · 묶인 줄도 진행 칸에
+     · 입구서 칩(이름 · 입구서 …)과 '입구서 전원 완료'는 그 줄의 진행 칸으로 (묶인 줄에서 구분 칸에 뜨던 것)
+     · 칩은 2개까지 · 나머지 '+n명' (누르면 펼침) · 전원 완료면 '입구서 완료 n명 ▾' 하나로
+   ========================================================== */
+var INX389 = {};
+regAfter("v389 입구서 칩 정리", function () { if (S.view !== "rreq") return; var M = $("#main"), tb = M && M.querySelector("table"); if (!tb) return;
+  var th = [].slice.call(tb.querySelectorAll("thead th")), ci = th.findIndex(function (t) { return /^진행/.test(t.textContent.replace(/\s/g, "")) }); if (ci < 0) return;
+  [].forEach.call(tb.querySelectorAll("tbody tr[data-id]"), function (tr) { var td = tr.children[ci - Math.max(0, th.length - tr.children.length)]; if (!td) return;
+    var box = tr.querySelector(".inlks"), hd = tr.querySelector(".hdone");
+    if (hd && !td.contains(hd)) td.appendChild(hd);
+    if (!box) return; if (!td.contains(box)) td.appendChild(box); if (box.dataset.v389) return; box.dataset.v389 = 1;
+    var K0 = [].slice.call(box.querySelectorAll(".inlk")), K = K0.filter(function (k) { return /입구서/.test(k.textContent) }), X = K0.filter(function (k) { return K.indexOf(k) < 0 }), rid = tr.dataset.id, all = K.length > 0 && K.every(function (k) { return k.classList.contains("done") }); if (K.length <= 2 && !all) return;
+    if (!INX389[rid]) X.forEach(function (k) { k.style.display = "none" });/* 폴더 버튼 등은 펼쳤을 때만 */
+    var open = !!INX389[rid], n = K.length, btn = document.createElement("button"); btn.type = "button"; btn.className = "inlk more389" + (all ? " done" : ""); btn.dataset.rid = rid;
+    btn.title = K.map(function (k) { return k.textContent.replace(/ ?↗$/, "") }).join("\n");
+    if (all) { K.forEach(function (k) { k.style.display = open ? "" : "none" }); btn.textContent = open ? "접기 ▴" : (hd ? "파일 보기 " : "입구서 완료 ") + n + "명 ▾" }
+    else { K.forEach(function (k, i) { if (i >= 2) k.style.display = open ? "" : "none" }); btn.textContent = open ? "접기 ▴" : "+" + (n - 2) + "명" }
+    box.appendChild(btn) }) });
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest(".more389"); if (!b) return; ev.stopPropagation(); ev.preventDefault(); INX389[b.dataset.rid] = !INX389[b.dataset.rid]; render() }, true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
