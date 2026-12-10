@@ -10861,9 +10861,15 @@ function rrLastRd(r){var R=rrRounds(r.id);return R[R.length-1]||null}
 function rrSent(r){var L=rrLastRd(r);return!!(L&&(L.cands||[]).length)}
 function rrLate(r){return!!(r.due_date&&r.due_date<TODAY&&!rrSent(r))}
 S._rrDue=S._rrDue||{};
+var RR385Q={};
+function rr385Srv(r){/* v385a 서버 확인 → 있으면 받아오고 · 없으면 1차를 직접 저장 · 성공해야 화면에 넣음 (실패해도 다른 저장은 계속) */if(RR385Q[r.id]||typeof sb==="undefined"||!sb)return;RR385Q[r.id]=1;var d=TB.find(function(z){return z.k==="rrr"});if(!d)return;
+  Promise.resolve(sb.from("recruit_rounds").select("*").eq("request_id",r.id)).then(function(q){if(!q||q.error||!Array.isArray(q.data))return;var ch=false;
+    if(q.data.length){q.data.forEach(function(row){var o=fromRow(d,row);if((DB.rrr||[]).some(function(y){return y.id===o.id}))return;DB.rrr.push(o);if(SNAP.rrr)SNAP.rrr[o.id]=JSON.stringify(toRow(d,o));ch=true});if(ch){try{render()}catch(e){}}return}
+    if(rrRounds(r.id).length)return;var o={id:rr385Id(r.id),req:r.id,seq:1,channel:RR_CH[0],notice:"",docs:"",comm:[],cands:[],raw:"",due:r.due_date||""},row=toRow(d,o);
+    return Promise.resolve(sb.from("recruit_rounds").upsert([row],{onConflict:colName(d.cols[0])})).then(function(w){if(w&&w.error){console.warn("[v385a 1차 만들기]",w.error.message||w.error.code);return}if(rrRounds(r.id).length)return;DB.rrr.push(o);if(SNAP.rrr)SNAP.rrr[o.id]=JSON.stringify(row);S._rrDue[r.id]=r.due_date||"";try{render()}catch(e){}})},function(e){console.warn("[v385a 1차 확인]",e)})}
 function rr385Id(rid){/* v385 1차 차수 id = 요청 id 로 정해지는 uuid 모양 */var h=function(seed){var x=seed>>>0,t="r1:"+rid;for(var i=0;i<t.length;i++){x^=t.charCodeAt(i);x=Math.imul(x,16777619)>>>0}return("00000000"+x.toString(16)).slice(-8)},s=h(2166136261)+h(1315423911)+h(2654435761)+h(97);return s.slice(0,8)+"-"+s.slice(8,12)+"-5"+s.slice(13,16)+"-a"+s.slice(17,20)+"-"+s.slice(20,32)}
 function rrDueSync(){(DB.rr||[]).forEach(function(r){var R=rrRounds(r.id);
-  if(!R.length){if(r.status==="취소"||r.status==="완료")return;/* v385 서버에서 온 요청도 1차를 만들되 id 를 요청마다 정해진 값으로 → 여러 명이 만들어도 하나로 합쳐짐 (v238 은 아예 안 만들어서 차수 없는 요청이 생겼음) */DB.rrr.push({id:rr385Id(r.id),req:r.id,seq:1,channel:RR_CH[0],notice:"",docs:"",comm:[],cands:[],raw:"",due:r.due_date||""});S._rrDue[r.id]=r.due_date||"";return}
+  if(!R.length){if(r.status==="취소"||r.status==="완료")return;if(LIVE&&typeof SNAP!=="undefined"&&SNAP.rr&&SNAP.rr[r.id]){rr385Srv(r);return}/* v385a 서버에 있는 요청: 서버에 차수가 정말 없을 때만 따로 저장 (일반 저장에 섞지 않음) */DB.rrr.push({id:rr385Id(r.id),req:r.id,seq:1,channel:RR_CH[0],notice:"",docs:"",comm:[],cands:[],raw:"",due:r.due_date||""});S._rrDue[r.id]=r.due_date||"";return}
   var L=R[R.length-1],pv=S._rrDue[r.id],cur=r.due_date||"";
   if(pv!==undefined&&cur!==pv){if((L.due||"")!==cur)L.due=cur}
   else if(L.due&&L.due!==cur){r.due_date=L.due}
@@ -19636,7 +19642,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v385";APP_VER_ON="12/10";APP_NOTE="헤드헌팅 담당자 배분 · 연락 최초 · n차 · 최종(월 단위 · 횟수 설정) · 메모 툴팁";
+APP_VER="v385a";APP_VER_ON="12/10";APP_NOTE="저장 실패 고침: 서버 요청의 1차 차수는 서버 확인 뒤 따로 저장";
 
 /* ================================================================
    v208
