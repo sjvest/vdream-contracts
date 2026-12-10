@@ -2363,6 +2363,7 @@ input.holbad{border-color:var(--bad,#d33)!important;box-shadow:0 0 0 2px rgba(22
 .hh380chips{display:flex;gap:4px;flex-wrap:wrap}
 .hh380act{white-space:nowrap}.hh380act .btn{margin:1px}
 .hh380wait{margin:10px 0}.hh380warn{background:#FDECEC;color:#8A1F1F}
+.hh381b{background:#EEEDFB;color:#433594;border-color:#D8D3F5}
 </style>
 </head>
 <body>
@@ -19619,7 +19620,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v380";APP_VER_ON="12/10";APP_NOTE="헤드헌팅: 채용 구분 · 배정 규칙 · 기업 계약 형태 · 수수료(건당 · 연봉 %) · 헤드헌팅 입사 등록 · 신규입사자 › 헤드헌팅(D+30 · 60 · 90 · 청구)";
+APP_VER="v381";APP_VER_ON="12/10";APP_NOTE="채용 요청서 구분 줄에 [헤드헌팅으로 바꾸기] · 헤드헌팅 계약 기업은 자동 헤드헌팅 · 혼합 기업은 골라야 등록";
 
 /* ================================================================
    v208
@@ -30304,17 +30305,25 @@ function hhCoDlg(cid) { var c = hhCfg(), x = cid ? (c.co[cid] || {}) : {}, d = c
       var n = function (v) { v = String(v).replace(/[^\d.]/g, ""); return v === "" ? null : +v }; var y = { type: g("type") }; if (g("mode")) y.mode = g("mode"); if (n(g("amt")) != null) y.amt = n(g("amt")); if (n(g("pct")) != null) y.pct = n(g("pct")); if (n(g("months")) != null) y.months = n(g("months"));
       c.co[id] = y; hhPut(c, "기업 계약 형태 · " + ((comp(id) || {}).name || ""), b, JSON.stringify(y)); toast("저장했어요"); render() }) }
 
-/* ---------- ③ 채용 요청 등록 ---------- */
-document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="rr-fk"]'); if (b && S.rrF) S.rrF._kp = 1 }, true);
+/* ---------- ③ 채용 요청 등록 (v381: 요청서 구분은 v332 자동 줄 → 그 줄에 헤드헌팅 단추) ---------- */
+if (typeof rr332Auto === "function") { var _rr332Auto381 = rr332Auto; rr332Auto = function (F) { if (F && F.company && !F.co_new && hhCt(F.company) === "헤드헌팅") return "헤드헌팅"; return _rr332Auto381.apply(this, arguments) } }
+if (typeof rr332Kinds === "function") { var _rr332Kinds381 = rr332Kinds; rr332Kinds = function (r) { if (r && r.kind === "헤드헌팅" && !rr332Repl(r)) return ["헤드헌팅"]; return _rr332Kinds381.apply(this, arguments) } }
+if (typeof rr332Badge === "function") { var _rr332Badge381 = rr332Badge; rr332Badge = function (k) { return k === "헤드헌팅" ? '<span class="b sm hh381b">헤드헌팅</span>' : _rr332Badge381.apply(this, arguments) } }
+if (typeof rr332KindRow === "function") { var _rr332KindRow381 = rr332KindRow; rr332KindRow = function (F) { var h = _rr332KindRow381.apply(this, arguments); if (!F || F.kind === "대체") return h;
+  var t = F.company && !F.co_new ? hhCt(F.company) : "", hh = F.kind === "헤드헌팅";
+  var tip = hh ? (t === "헤드헌팅" ? "헤드헌팅 계약 기업" : "직접 고름") + " · 합격 후 신규입사자 › 헤드헌팅으로" : "";
+  if (hh) h = h.replace(/<span class="small muted">자동 · [^<]*<\/span>/, '<span class="small muted">' + esc(tip) + '</span>').replace(/<button type="button" class="linkbtn small" data-act="r332-k"[^>]*>[^<]*<\/button>/, "");
+  var mix = t === "혼합" && !F._kp ? ' <span class="b sm warn">혼합 계약 · 구분을 골라 주세요</span> <button type="button" class="linkbtn small" data-act="r381-keep">일반 채용 그대로</button>' : "";
+  var sw = '<button type="button" class="linkbtn small" data-act="r381-hh">' + (hh ? "헤드헌팅 해제" : "헤드헌팅으로 바꾸기") + '</button>';
+  var k = h.lastIndexOf("</div>"); return k > 0 ? h.slice(0, k) + " " + sw + mix + h.slice(k) : h + sw + mix } }
+regActs({ "r381-hh": function () { var F = S.rrF; if (!F || F.kind === "대체") return true; if (typeof rrFormRead === "function") rrFormRead(F);
+    if (F.kind === "헤드헌팅") { F.kind = F.company && (DB.employments || []).some(function (e) { return e && e.company === F.company && !e.cancelled }) ? "추가" : "신규" } else F.kind = "헤드헌팅"; F._k332m = 1; F._kp = 1; render(); return true },
+  "r381-keep": function () { var F = S.rrF; if (!F) return true; if (typeof rrFormRead === "function") rrFormRead(F); F._kp = 1; F._k332m = 1; render(); return true } });
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="rr-fk"],[data-act="r332-k"]'); if (b && S.rrF) S.rrF._kp = 1 }, true);
 document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="rr-save"]'); if (!b || !S.rrF || S.rrSel !== "new") return; try { rrFormRead(S.rrF) } catch (e) {}
-  var F = S.rrF; if (F.company && hhCt(F.company) === "혼합" && !F._kp) { ev.preventDefault(); ev.stopImmediatePropagation(); toast("혼합 계약 기업이에요 · 구분(신규 / 추가 / 대체 / 헤드헌팅)을 직접 골라 주세요") } }, true);
-regAfter("v380 헤드헌팅 요청 등록", function () { var F = S.rrF; if (!F) return;
-  if (S.rrSel === "new" && F.company && F._hhco !== F.company) { F._hhco = F.company; var t = hhCt(F.company); if (!F._kp) { if (t === "헤드헌팅" && F.kind !== "헤드헌팅") { F.kind = "헤드헌팅"; setTimeout(render, 0); return } if (t === "채용연계" && F.kind === "헤드헌팅") { F.kind = "신규"; setTimeout(render, 0); return } } }
-  var b = document.querySelector('[data-act="rr-save"]'), root = b && b.closest(".pnl,.dlg,aside"); if (!root) return;
-  var seg = root.querySelector('[data-act="rr-fk"]'), fx = seg && seg.closest(".f");
-  if (fx && !fx.querySelector(".hh380hint")) { var t2 = F.company ? hhCt(F.company) : "", s = document.createElement("div"); s.className = "small muted hh380hint";
-    s.textContent = t2 === "혼합" ? "혼합 계약 기업 · 구분을 직접 골라 주세요" + (F._kp ? "" : " (아직 안 고름)") : t2 === "헤드헌팅" ? "헤드헌팅 계약 기업 · 구분 기본값 헤드헌팅" : (F.kind === "헤드헌팅" ? "헤드헌팅 · 합격 후 근로자 DB가 아닌 신규입사자 › 헤드헌팅으로 가요" : ""); if (s.textContent) fx.appendChild(s) }
-  if (F.kind === "헤드헌팅") [].forEach.call(root.querySelectorAll("label.f, .f"), function (l) { var sp = l.querySelector("span"); if (sp && /계약 ?기간|수습|브이워크|휴게/.test(sp.textContent || "")) l.style.display = "none" }) });
+  var F = S.rrF; if (F.company && !F.co_new && hhCt(F.company) === "혼합" && !F._kp && F.kind !== "대체") { ev.preventDefault(); ev.stopImmediatePropagation(); toast("혼합 계약 기업이에요 · 구분 줄에서 [헤드헌팅으로 바꾸기] 또는 [일반 채용 그대로]를 골라 주세요") } }, true);
+regAfter("v380 헤드헌팅 요청 등록", function () { var F = S.rrF; if (!F || F.kind !== "헤드헌팅") return; var b = document.querySelector('[data-act="rr-save"]'), root = b && b.closest(".pnl,.dlg,aside"); if (!root) return;
+  [].forEach.call(root.querySelectorAll("label.f, .f, .rr2r, tr"), function (l) { var sp = l.querySelector("span, th, .rr2l"); if (sp && /^(계약 ?기간|수습|브이워크|휴게)/.test((sp.textContent || "").trim())) l.style.display = "none" }) });
 
 /* ---------- ④ 채용 요청 창 ---------- */
 regSection("rr", { id: "pRr380", order: 10, transform: function (h) { if (!h || S.rrSel === "new") return h; var r = rcOf(S.rrSel); if (!hhIs(r)) return h;
