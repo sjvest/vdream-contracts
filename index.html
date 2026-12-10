@@ -2376,6 +2376,9 @@ td.hh382wk{white-space:normal!important;max-width:170px!important;overflow-wrap:
 .b.sq384.on{background:#FFF1E0;color:#C2410C;border-color:#FBD3A8}.b.sq384.hold{background:#F3F4F6;color:#6B7280}.b.sq384.done{background:transparent;color:#9CA3AF;border-color:#E5E7EB}
 .hh384rd{margin-top:12px}.hh384rd .prdk{margin-top:6px}
 #main td.hh382wk{white-space:nowrap;min-width:150px}
+/* v385 헤드헌팅 담당 · 툴팁 */
+.hh385bar{display:flex;align-items:center;gap:8px;margin:8px 0}.hh385m{cursor:help}
+.tip385{position:fixed;z-index:9999;max-width:360px;padding:8px 10px;border-radius:8px;background:#1F2937;color:#fff;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:keep-all;box-shadow:0 6px 18px rgba(0,0,0,.18);pointer-events:none;display:none}
 </style>
 </head>
 <body>
@@ -9503,7 +9506,7 @@ function rrCnt(r){var C=rrCands(r.id);return{a:C.length,ok:C.filter(function(c){
 function rrPay(r){if(r.pay_type==="최저시급"||(!r.pay_type&&!r.pay_amount))return r.pay_type==="최저시급"?"최저시급":"-";return(r.pay_type==="시급"?"시급 ":"")+won(r.pay_amount)+"원"}
 function rrHrs(r){var a=[];if(r.wk_days)a.push("주"+r.wk_days);if(r.day_hours)a.push("일"+(+r.day_hours));if(r.time_note&&r.time_note!=="무관")a.push(r.time_note);return a.join(" · ")||"-"}
 function rrDisT(r){var q=r.dis_require||[],x=r.dis_exclude||[];return q.length?esc(q.map(function(v){return v.replace(/장애$/,"")}).join("·")):x.length?'<span class="muted">제외 '+esc(x.map(function(v){return v.replace(/장애$/,"")}).join("·"))+'</span>':"-"}
-function rrJobsH(r){/* v238 같은 직무 + 상세는 한 줄 · 대체 자리는 아래 */return rrJobG238(r).map(function(g){var nm=g.repl.map(function(id){var e=emp(id),w=e&&wk(e.worker);return w?w.name:"대체"});return esc(g.job||"")+(g.detail?'<span class="small muted">('+esc(g.detail)+')</span>':"")+" "+g.n+"명"+(nm.length?'<div class="small muted rrseat238">대체: '+esc(nm.join(" · "))+' 자리</div>':"")}).join("")||"-"}
+function rrJobsH(r){/* v238 같은 직무 + 상세는 한 줄 · 대체 자리는 아래 */return rrJobG238(r).map(function(g){var nm=g.repl.map(function(id){var e=emp(id),w=e&&wk(e.worker);return w?w.name:"대체"}).concat(g.rnm||[])/* v385 */;return esc(g.job||"")+(g.detail?'<span class="small muted">('+esc(g.detail)+')</span>':"")+" "+g.n+"명"+(nm.length?'<div class="small muted rrseat238">대체: '+esc(nm.join(" · "))+' 자리</div>':"")}).join("")||"-"}
 function yymd(d){return d?String(d).slice(2,10).replace(/-/g,"."):""}
 vRreq=layer("vRreq",vRreq,3336,"v35 이슈보고 보고 관리자 00 (정리)",function(p){return function(){var tab=S.rrTab;if(["요청","이력서 전달","마감 초과","면접","채용 예정","보류","전체","완료"].indexOf(tab)<0)tab=S.rrTab="요청";
   var base=DB.rr.filter(function(r){return qcOK(r.company)&&rrScope(r)&&(!S.rrKind||rr332Has(r,S.rrKind)/* v332 */)}),cnt={};base.forEach(function(r){var s=rrStage(r);cnt[s]=(cnt[s]||0)+1});
@@ -10858,8 +10861,9 @@ function rrLastRd(r){var R=rrRounds(r.id);return R[R.length-1]||null}
 function rrSent(r){var L=rrLastRd(r);return!!(L&&(L.cands||[]).length)}
 function rrLate(r){return!!(r.due_date&&r.due_date<TODAY&&!rrSent(r))}
 S._rrDue=S._rrDue||{};
+function rr385Id(rid){/* v385 1차 차수 id = 요청 id 로 정해지는 uuid 모양 */var h=function(seed){var x=seed>>>0,t="r1:"+rid;for(var i=0;i<t.length;i++){x^=t.charCodeAt(i);x=Math.imul(x,16777619)>>>0}return("00000000"+x.toString(16)).slice(-8)},s=h(2166136261)+h(1315423911)+h(2654435761)+h(97);return s.slice(0,8)+"-"+s.slice(8,12)+"-5"+s.slice(13,16)+"-a"+s.slice(17,20)+"-"+s.slice(20,32)}
 function rrDueSync(){(DB.rr||[]).forEach(function(r){var R=rrRounds(r.id);
-  if(!R.length){if(r.status==="취소")return;if(LIVE&&typeof SNAP!=="undefined"&&SNAP.rr&&SNAP.rr[r.id])return;/* v238 이미 저장된(다른 사람이 만든 · 서버에서 온) 요청엔 만들지 않음 → 접속한 사람 수만큼 1차가 생기던 것 */DB.rrr.push({id:nid(),req:r.id,seq:1,channel:RR_CH[0],notice:"",docs:"",comm:[],cands:[],raw:"",due:r.due_date||""});S._rrDue[r.id]=r.due_date||"";return}
+  if(!R.length){if(r.status==="취소"||r.status==="완료")return;/* v385 서버에서 온 요청도 1차를 만들되 id 를 요청마다 정해진 값으로 → 여러 명이 만들어도 하나로 합쳐짐 (v238 은 아예 안 만들어서 차수 없는 요청이 생겼음) */DB.rrr.push({id:rr385Id(r.id),req:r.id,seq:1,channel:RR_CH[0],notice:"",docs:"",comm:[],cands:[],raw:"",due:r.due_date||""});S._rrDue[r.id]=r.due_date||"";return}
   var L=R[R.length-1],pv=S._rrDue[r.id],cur=r.due_date||"";
   if(pv!==undefined&&cur!==pv){if((L.due||"")!==cur)L.due=cur}
   else if(L.due&&L.due!==cur){r.due_date=L.due}
@@ -19632,7 +19636,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v384";APP_VER_ON="12/10";APP_NOTE="헤드헌팅 금액 관리자만 · 연락처 · 입사 확인 · 중복 등록 막기 · 수수료 수정 · 수급 요청 배지 · 조율 넘기기 알림";
+APP_VER="v385";APP_VER_ON="12/10";APP_NOTE="헤드헌팅 담당자 배분 · 연락 최초 · n차 · 최종(월 단위 · 횟수 설정) · 메모 툴팁";
 
 /* ================================================================
    v208
@@ -21297,7 +21301,7 @@ regAfter("v238 설정 중복 차수",function(){if(S.view!=="set"||S.role!=="adm
 
 /* ---------- A 같은 직무 합치기 · 제목 ---------- */
 /* 직무 + 상세가 같으면 한 묶음 (인원 합 · 대체 자리 목록) · 저장은 그대로 자리별 */
-function rrJobG238(r){var o=[],m={};(r&&r.jobs||[]).forEach(function(j){if(!j||!j.job)return;var k=j.job+"|"+(j.detail||"");if(!m[k]){m[k]={job:j.job,detail:j.detail||"",n:0,repl:[]};o.push(m[k])}m[k].n+=(+j.n||1);if(j.repl)m[k].repl.push(j.repl)});return o}
+function rrJobG238(r){var o=[],m={};(r&&r.jobs||[]).forEach(function(j){if(!j||!j.job)return;var k=j.job+"|"+(j.detail||"");if(!m[k]){m[k]={job:j.job,detail:j.detail||"",n:0,repl:[]};o.push(m[k])}m[k].n+=(+j.n||1);if(j.repl)m[k].repl.push(j.repl);if(j.rnm)(m[k].rnm=m[k].rnm||[]).push(j.rnm)/* v385 이름만 자리 */});return o}
 function rrJobLab238(g){return g.job==="기타"&&g.detail?g.detail:g.job}
 /* 제목: 1개 = 직무(상세) n명 · 2개 = a n · b m · 3개 이상 = a n 외 k개 직무 (총 N명) */
 function rrTitleLab238(g){return g.job==="기타"&&g.detail?g.detail:g.job+(g.detail?"("+g.detail+")":"")}
@@ -27181,10 +27185,10 @@ regActs({"r327-mix":function(){var F=S.rrF;if(!F)return;if(typeof rrFormRead==="
 /* ---------- ④ 직무 줄 분리 ---------- */
 function rr327Links(r){var to=[],from=null;(DB.appset||[]).forEach(function(o){if(!o||!/^rr327:/.test(o.key)||!o.value||o.value.joined)return;var id=o.key.slice(6);if(o.value.from===r.id){var n=rcOf(id);if(n)to.push(n)}if(id===r.id)from=Object.assign({id:o.value.from},o.value)});return{to:to,from:from}}
 function rr327CanSplit(r,li){var j=(r.jobs||[])[li];if(!j||!(j.job||j.repl))return false;var lines=(r.jobs||[]).filter(function(z){return z&&(z.job||z.repl)}).length;return lines>1||(!j.repl&&(+j.n||1)>1)}
-function rr327LineLab(r,j){var e=j.repl&&emp(j.repl);return(j.job||"직무 미정")+(j.detail?"("+j.detail+")":"")+(e?" · "+((wk(e.worker)||{}).name||"")+" 자리":" "+(+j.n||1)+"명")}
+function rr327LineLab(r,j){var e=j.repl&&emp(j.repl);return(j.job||"직무 미정")+(j.detail?"("+j.detail+")":"")+(e?" · "+((wk(e.worker)||{}).name||"")+" 자리":j.rnm?" · "+j.rnm+" 자리 (DB 없음)"/* v385 이름만 넣은 대체 자리 */:" "+(+j.n||1)+"명")}
 regAfter("v327 직무 줄 분리",function(){var rid=S.rrSel;if(!rid||rid==="new")return;var r=rcOf(rid);if(!r)return;var P=document.querySelector("aside.pnl .rr2v");if(!P)return;var td=P.querySelector(".rr2t tr td");if(!td||td.querySelector(".rr2f"))return;
   var can=!!P.querySelector('[data-act="rr-edit"]')&&r.status!=="취소"&&r.status!=="완료",J=(r.jobs||[]),Lk=rr327Links(r),mix=rr327Mixed(r);
-  var rows=J.map(function(j,li){if(!j||!(j.job||j.repl))return"";var k=jlLineKind(r,j);return'<div class="ln327r"><span class="k327b '+(j.repl?"rp":"ad")+'">'+esc(k)+'</span><span>'+esc(rr327LineLab(r,j))+'</span>'+(can&&rr327CanSplit(r,li)?'<button type="button" class="linkbtn small" data-act="r327-split" data-id="'+r.id+'" data-li="'+li+'" title="이 줄(또는 몇 명)을 새 채용 요청으로 떼어 내요 · 예) 1명은 다음 달 건으로">분리</button>':"")+'</div>'}).filter(Boolean);
+  var rows=J.map(function(j,li){if(!j||!(j.job||j.repl))return"";var k=jlLineKind(r,j);return'<div class="ln327r"><span class="k327b '+(k==="대체"||j.repl||j.rnm?"rp":"ad")/* v385 색은 글자 기준 */+'">'+esc(k)+'</span><span>'+esc(rr327LineLab(r,j))+'</span>'+(can&&rr327CanSplit(r,li)?'<button type="button" class="linkbtn small" data-act="r327-split" data-id="'+r.id+'" data-li="'+li+'" title="이 줄(또는 몇 명)을 새 채용 요청으로 떼어 내요 · 예) 1명은 다음 달 건으로">분리</button>':"")+'</div>'}).filter(Boolean);
   var lk=(Lk.from?'<div class="ln327l">↖ 원래 요청에서 분리됨 · <button type="button" class="linkbtn small" data-act="r327-open" data-id="'+esc(Lk.from.id)+'">'+esc(rcOf(Lk.from.id)?rr265Lab(rcOf(Lk.from.id)):"원래 요청")+'</button>'+(can&&!rrCands(r.id).length?' · <button type="button" class="linkbtn small" data-act="r327-join" data-id="'+r.id+'">다시 합치기</button>':"")+'</div>':"")+
     Lk.to.map(function(n){return'<div class="ln327l">↘ 분리한 요청 · <button type="button" class="linkbtn small" data-act="r327-open" data-id="'+n.id+'">'+esc(rr265Lab(n))+'</button>'+(n.status==="취소"?' <span class="small muted">(취소)</span>':"")+'</div>'}).join("");
   if(!(lk||mix||rows.some(function(x){return/r327-split/.test(x)})))return;
@@ -27193,7 +27197,7 @@ function rr327NextMonth(){var d=pd(TODAY.slice(0,7)+"-01");d.setMonth(d.getMonth
 function rr327Dlg(r,li){var j=(r.jobs||[])[li];if(!j)return;var lines=(r.jobs||[]).filter(function(z){return z&&(z.job||z.repl)}).length,n=+j.n||1,max=j.repl?1:(lines>1?n:n-1),ok=rrHired(r),left=rrHead(r);
   S.r327={id:r.id,li:li};
   $("#modal").innerHTML=('<div class="ov" id="r327dlg"><div class="dlg" role="dialog" aria-modal="true" aria-label="직무 줄 분리" style="max-width:520px"><div class="ph"><div><div class="k">'+esc((coR(r)||{}).name||"")+' · '+esc(rr265Lab(r))+'</div><h2>새 채용 요청으로 분리</h2></div><button class="close" data-act="r327-x" aria-label="닫기">×</button></div><div class="ps"><div class="fg">'+
-    '<div class="f full"><span>떼어 낼 줄</span><div class="ro"><span class="k327b '+(j.repl?"rp":"ad")+'">'+esc(jlLineKind(r,j))+'</span> '+esc(rr327LineLab(r,j))+'</div></div>'+
+    '<div class="f full"><span>떼어 낼 줄</span><div class="ro"><span class="k327b '+(jlLineKind(r,j)==="대체"||j.repl||j.rnm?"rp":"ad")+'">'+esc(jlLineKind(r,j))+'</span> '+esc(rr327LineLab(r,j))+'</div></div>'+
     (j.repl?'':'<label class="f"><span>옮길 인원</span><input type="number" id="r327n" min="1" max="'+max+'" value="1" style="width:90px"> <small class="muted">최대 '+max+'명</small></label>')+
     '<div class="f full"><span>새 요청 입사 시기</span><div class="rrrow"><select id="r327sm"><option value="month">월 지정</option><option value="date">날짜 지정</option></select><input id="r327m" value="'+esc(rr327NextMonth())+'" style="width:150px"><input type="date" id="r327d" hidden></div></div>'+
     '<label class="f"><span>이력서 전달 마감</span><input type="date" id="r327due" value="'+esc(addD(TODAY,7))+'"></label></div>'+
@@ -30265,17 +30269,21 @@ var _wkSave2Dg = wkSave2; wkSave2 = function (el) { var root = el && el.closest(
         · 청구 시점이 지나면 남은 확인은 [종결] (연락 없이)
    ========================================================== */
 if (RR_KIND.indexOf("헤드헌팅") < 0) RR_KIND.push("헤드헌팅");
-var HH_K = "hh_cfg", HH_MODES = ["건당", "연봉 %"], HH_CT = ["채용연계", "헤드헌팅", "혼합"], HH_D = [0, 30, 60, 90];/* v384 입사 확인(입사일) 추가 */
-function hhDL(d) { return +d === 0 ? "입사 확인" : "D+" + d }
+var HH_K = "hh_cfg", HH_MODES = ["건당", "연봉 %"], HH_CT = ["채용연계", "헤드헌팅", "혼합"], HH_D = [0, 30, 60, 90];/* (v384 · v385부터 안 씀: 회차 = 0 · 1 · 2 … n) */
+/* v385 연락 회차: 0 = 최초(입사일) · k = 입사 k개월 (주말 · 공휴일이면 다음 영업일) · 횟수 = 사람 > 요청 > 기업 > 기본값 > 청구 개월 (기본 3) */
+function hhCnt(h) { var D = hhD(h), f = D.fee || {}; return Math.max(1, +D.cnt || +f.cnt || +f.months || 3) }
+function hhSteps(h) { var n = hhCnt(h), L = []; for (var k = 0; k <= n; k++) L.push(k); return L }
+function hhDL(d, h) { d = +d; return d === 0 ? "최초 연락" : h && d === hhCnt(h) ? "최종 연락" : d + "차 연락" }
+function hhNb(d) { var x = d, g = 0; while (x && isOff(x) && g++ < 14) x = addD(x, 1); return x }
 var HH_QUIT = ["근무 조건 불일치 (급여 · 근무시간 · 근무지)", "업무 적응 곤란", "건강 또는 치료 사정", "장애 편의 제공 미흡", "고객사 사정", "기타"];
-function hhCfg() { var c = appSet(HH_K, null) || {}; return { def: Object.assign({ mode: "건당", amt: 500000, pct: 10, months: 3 }, c.def || {}), co: c.co || {} } }
+function hhCfg() { var c = appSet(HH_K, null) || {}; return { def: Object.assign({ mode: "건당", amt: 500000, pct: 10, months: 3, cnt: "" }, c.def || {}), co: c.co || {} } }
 function hhPut(c, field, b, a) { appSetPut(HH_K, JSON.parse(JSON.stringify(c))); try { if (LIVE && READY) schedulePersist() } catch (e) {} if (field) logChange("app_settings", HH_K, "헤드헌팅 설정", field, b || "", a || "", "내부") }
 function hhCo(cid) { return hhCfg().co[cid] || {} }
 function hhCt(cid) { return hhCo(cid).type || "채용연계" }
 function hhIs(r) { return !!(r && r.kind === "헤드헌팅") }
 /* 수수료: 요청 > 기업 > 기본값 */
-function hhFee(r) { var c = hhCfg(), o = Object.assign({}, c.def), co = r ? hhCo(r.company) : {}; ["mode", "amt", "pct", "months"].forEach(function (k) { if (co[k] != null && co[k] !== "") o[k] = co[k] }); var f = r && r.hh_fee || {}; ["mode", "amt", "pct", "months"].forEach(function (k) { if (f[k] != null && f[k] !== "") o[k] = f[k] }); o.months = +o.months || 3; return o }
-function hhFeeTxt(f) { return (f.mode === "연봉 %" ? "연봉의 " + (+f.pct || 0) + "%" : "건당 " + wonK(f.amt)) + " · 청구 " + (+f.months) + "개월" }
+function hhFee(r) { var c = hhCfg(), o = Object.assign({}, c.def), co = r ? hhCo(r.company) : {}; ["mode", "amt", "pct", "months", "cnt"].forEach(function (k) { if (co[k] != null && co[k] !== "") o[k] = co[k] }); var f = r && r.hh_fee || {}; ["mode", "amt", "pct", "months", "cnt"].forEach(function (k) { if (f[k] != null && f[k] !== "") o[k] = f[k] }); o.months = +o.months || 3; return o }
+function hhFeeTxt(f) { return (f.mode === "연봉 %" ? "연봉의 " + (+f.pct || 0) + "%" : "건당 " + wonK(f.amt)) + " · 청구 " + (+f.months) + "개월 · 연락 " + (+f.cnt || +f.months || 3) + "번" }
 function hhAmt(h) { var f = h.fee || {}; return f.mode === "연봉 %" ? Math.round((+h.salary || 0) * (+f.pct || 0) / 100) : (+f.amt || 0) }
 
 /* ---------- 표 hh_hires (SQL v380) ---------- */
@@ -30287,7 +30295,9 @@ loadAll = layer("loadAll", loadAll, 12831, "v380 헤드헌팅 표 확인", funct
   return Promise.all([Promise.resolve(sb.from("hh_hires").select("id").limit(1)).then(function (r) { HH_OK = !!(r && !r.error) }, function () {}), Promise.resolve(sb.from("recruit_requests").select("hh_fee").limit(1)).then(function (r) { RRHH_OK = !!(r && !r.error) }, function () {})]).then(function () { hhTbAdd(); return p.apply(self, a) }) } });
 function hhNeedSql() { if (HH_OK) return false; toast("헤드헌팅 입사자 표가 아직 없어요 · 관리자에게 SQL v380 실행을 요청해 주세요"); return true }
 function hhOf(id) { return (DB.hh || []).find(function (h) { return h.id === id }) }
-function hhD(h) { return h.data || (h.data = {}) }
+function hhD(h) { var D = h.data || (h.data = {}); if (D.chk && !D.m385) { var M = { 30: 1, 60: 2, 90: 3 }, C = {}; Object.keys(D.chk).forEach(function (k) { C[M[k] != null ? M[k] : k] = D.chk[k] }); D.chk = C; D.m385 = 1 }/* v385 D+30 · 60 · 90 → 1 · 2 · 3회차 */ return D }
+function hhOwn(D) { return D.own || D.rec || "" }
+function hhCanAsg() { return S.role === "admin" || ((st(S.me) || {}).role === "관리자") }
 function hhByCand(xid, i) { return (DB.hh || []).find(function (h) { return h.ref === xid + "|" + i }) }
 
 /* ---------- ① 배정 규칙 ---------- */
@@ -30299,10 +30309,10 @@ if (typeof v354Pick === "function") { var _v354Pick380 = v354Pick; v354Pick = fu
 
 /* ---------- ② 관리자 설정 ---------- */
 vSet = layer("vSet", vSet, 12832, "v380 헤드헌팅 설정", function (p) { return function () { var h = p.apply(this, arguments); if (S.role !== "admin") return h; var c = hhCfg(), d = c.def;
-  var co = Object.keys(c.co).filter(function (k) { return comp(k) }).map(function (k) { var x = c.co[k]; return '<tr><td>' + esc((comp(k) || {}).name || "") + '</td><td>' + esc(x.type || "채용연계") + '</td><td>' + esc(x.mode || x.amt || x.pct || x.months ? hhFeeTxt(Object.assign({}, d, x)) : "기본값") + '</td><td><button class="btn xs" data-act="hh-co" data-id="' + k + '">수정</button></td></tr>' }).join("");
+  var co = Object.keys(c.co).filter(function (k) { return comp(k) }).map(function (k) { var x = c.co[k]; return '<tr><td>' + esc((comp(k) || {}).name || "") + '</td><td>' + esc(x.type || "채용연계") + '</td><td>' + esc(x.mode || x.amt || x.pct || x.months || x.cnt ? hhFeeTxt(Object.assign({}, d, x)) : "기본값") + '</td><td><button class="btn xs" data-act="hh-co" data-id="' + k + '">수정</button></td></tr>' }).join("");
   var card = '<div class="card hh380card"><b>헤드헌팅 수수료 · 계약 형태</b> <span class="small muted">요청 &gt; 기업 &gt; 기본값 순서로 써요 · 청구 시점이 지나면 남은 사후관리 확인은 종결할 수 있어요</span>' +
     '<div class="hh380row"><label>방식 <select data-hhd="mode">' + HH_MODES.map(function (m) { return '<option' + (m === d.mode ? " selected" : "") + '>' + m + '</option>' }).join("") + '</select></label>' +
-    '<label>건당 <input inputmode="numeric" data-hhd="amt" value="' + (+d.amt || 0) + '"> 원</label><label>연봉의 <input inputmode="decimal" data-hhd="pct" value="' + (+d.pct || 0) + '"> %</label><label>청구 <input inputmode="numeric" data-hhd="months" value="' + (+d.months || 3) + '"> 개월 뒤</label><button class="btn sm pri" data-act="hh-def">저장</button></div>' +
+    '<label>건당 <input inputmode="numeric" data-hhd="amt" value="' + (+d.amt || 0) + '"> 원</label><label>연봉의 <input inputmode="decimal" data-hhd="pct" value="' + (+d.pct || 0) + '"> %</label><label>청구 <input inputmode="numeric" data-hhd="months" value="' + (+d.months || 3) + '"> 개월 뒤</label><label>연락 <input inputmode="numeric" data-hhd="cnt" value="' + (d.cnt || "") + '" placeholder="' + (+d.months || 3) + '"> 번 <span class="small muted">(비우면 청구 개월)</span></label><button class="btn sm pri" data-act="hh-def">저장</button></div>' +
     '<div class="hh380row"><b class="small">기업별 계약 형태</b> <button class="btn xs" data-act="hh-co" data-id="">기업 추가</button> <span class="small muted">헤드헌팅 기업은 채용 요청 구분이 헤드헌팅으로 · 혼합 기업은 직접 골라야 등록돼요 · 헤드헌팅 담당자는 채용 담당 자동 배정 › 배정 규칙에서 구분 「헤드헌팅」으로</span></div>' +
     (co ? '<table class="mini"><thead><tr><th>기업</th><th>계약 형태</th><th>수수료</th><th></th></tr></thead><tbody>' + co + '</tbody></table>' : '<p class="small muted">아직 지정한 기업이 없어요 · 지정하지 않은 기업은 채용연계예요</p>') + '</div>';
   var k = h.indexOf('<div class="card upcard"'); if (k >= 0) { var e = divEnd(h, k); if (e > 0) return h.slice(0, e) + card + h.slice(e) } return h + card } });
@@ -30311,11 +30321,11 @@ function hhCoDlg(cid) { var c = hhCfg(), x = cid ? (c.co[cid] || {}) : {}, d = c
     (cid ? "" : '<label class="f"><span>기업</span><input data-hco="co" list="hh380co" placeholder="기업명"><datalist id="hh380co">' + DB.companies.map(function (o) { return '<option value="' + esc(o.name) + '">' }).join("") + '</datalist></label>') +
     '<label class="f"><span>계약 형태</span><select data-hco="type">' + HH_CT.map(function (t) { return '<option' + ((x.type || "채용연계") === t ? " selected" : "") + '>' + t + '</option>' }).join("") + '</select></label>' +
     '<div class="small muted" style="margin:8px 0 4px">수수료 (비우면 기본값 · ' + esc(hhFeeTxt(d)) + ')</div><div class="hh380row"><label>방식 <select data-hco="mode"><option value="">기본값</option>' + HH_MODES.map(function (m) { return '<option' + (x.mode === m ? " selected" : "") + '>' + m + '</option>' }).join("") + '</select></label>' +
-    '<label>건당 <input inputmode="numeric" data-hco="amt" value="' + (x.amt != null ? x.amt : "") + '"></label><label>% <input inputmode="decimal" data-hco="pct" value="' + (x.pct != null ? x.pct : "") + '"></label><label>청구 개월 <input inputmode="numeric" data-hco="months" value="' + (x.months != null ? x.months : "") + '"></label></div>',
+    '<label>건당 <input inputmode="numeric" data-hco="amt" value="' + (x.amt != null ? x.amt : "") + '"></label><label>% <input inputmode="decimal" data-hco="pct" value="' + (x.pct != null ? x.pct : "") + '"></label><label>청구 개월 <input inputmode="numeric" data-hco="months" value="' + (x.months != null ? x.months : "") + '"></label><label>연락 횟수 <input inputmode="numeric" data-hco="cnt" value="' + (x.cnt != null ? x.cnt : "") + '"></label></div>',
     [{ k: "x", l: "취소" }].concat(cid ? [{ k: "del", l: "지정 해제" }] : []).concat([{ k: "ok", l: "저장", pri: true }]), function (a) { var g = function (k) { var e = ov.querySelector('[data-hco="' + k + '"]'); return e ? String(e.value || "").trim() : "" };
       var id = cid; if (!id) { var nm = g("co"), o = DB.companies.find(function (y) { return y.name === nm }); if (!o) { toast("기업을 목록에서 골라 주세요"); return } id = o.id }
       var b = JSON.stringify(c.co[id] || {}); if (a === "del") { delete c.co[id]; hhPut(c, "기업 계약 형태 · " + ((comp(id) || {}).name || ""), b, "해제"); render(); return }
-      var n = function (v) { v = String(v).replace(/[^\d.]/g, ""); return v === "" ? null : +v }; var y = { type: g("type") }; if (g("mode")) y.mode = g("mode"); if (n(g("amt")) != null) y.amt = n(g("amt")); if (n(g("pct")) != null) y.pct = n(g("pct")); if (n(g("months")) != null) y.months = n(g("months"));
+      var n = function (v) { v = String(v).replace(/[^\d.]/g, ""); return v === "" ? null : +v }; var y = { type: g("type") }; if (g("mode")) y.mode = g("mode"); if (n(g("amt")) != null) y.amt = n(g("amt")); if (n(g("pct")) != null) y.pct = n(g("pct")); if (n(g("months")) != null) y.months = n(g("months")); if (n(g("cnt")) != null) y.cnt = n(g("cnt"));
       c.co[id] = y; hhPut(c, "기업 계약 형태 · " + ((comp(id) || {}).name || ""), b, JSON.stringify(y)); toast("저장했어요"); render() }) }
 
 /* ---------- ③ 채용 요청 등록 (v381: 요청서 구분은 v332 자동 줄 → 그 줄에 헤드헌팅 단추) ---------- */
@@ -30350,9 +30360,9 @@ regAfter("v380 헤드헌팅 요청 창", function () { if (!S.rrSel || S.rrSel =
 if (typeof rrLoadable === "function") { var _rrLoadable380 = rrLoadable; rrLoadable = function () { return _rrLoadable380.apply(this, arguments).filter(function (o) { return !hhIs(o.r) }) } }
 function hhRFee(rid) { var r = rcOf(rid); if (!r) return; var f = r.hh_fee || {}, d = hhFee(Object.assign({}, r, { hh_fee: {} }));
   if (LIVE && !RRHH_OK) { toast("요청별 수수료 칸이 아직 없어요 · 관리자에게 SQL v380 실행을 요청해 주세요 (지금은 기업 · 기본값으로 계산)"); return }
-  var ov = ovAsk("이 요청의 수수료 · 청구 시점", '<div class="small muted" style="margin-bottom:6px">비우면 ' + esc(hhFeeTxt(d)) + ' (기업 · 기본값)</div><div class="hh380row"><label>방식 <select data-hrf="mode"><option value="">기본값</option>' + HH_MODES.map(function (m) { return '<option' + (f.mode === m ? " selected" : "") + '>' + m + '</option>' }).join("") + '</select></label><label>건당 <input inputmode="numeric" data-hrf="amt" value="' + (f.amt != null ? f.amt : "") + '"></label><label>% <input inputmode="decimal" data-hrf="pct" value="' + (f.pct != null ? f.pct : "") + '"></label><label>청구 개월 <input inputmode="numeric" data-hrf="months" value="' + (f.months != null ? f.months : "") + '"></label></div>',
+  var ov = ovAsk("이 요청의 수수료 · 청구 시점", '<div class="small muted" style="margin-bottom:6px">비우면 ' + esc(hhFeeTxt(d)) + ' (기업 · 기본값)</div><div class="hh380row"><label>방식 <select data-hrf="mode"><option value="">기본값</option>' + HH_MODES.map(function (m) { return '<option' + (f.mode === m ? " selected" : "") + '>' + m + '</option>' }).join("") + '</select></label><label>건당 <input inputmode="numeric" data-hrf="amt" value="' + (f.amt != null ? f.amt : "") + '"></label><label>% <input inputmode="decimal" data-hrf="pct" value="' + (f.pct != null ? f.pct : "") + '"></label><label>청구 개월 <input inputmode="numeric" data-hrf="months" value="' + (f.months != null ? f.months : "") + '"></label><label>연락 횟수 <input inputmode="numeric" data-hrf="cnt" value="' + (f.cnt != null ? f.cnt : "") + '"></label></div>',
     [{ k: "x", l: "취소" }, { k: "ok", l: "저장", pri: true }], function (a) { if (a !== "ok") return; var g = function (k) { var e = ov.querySelector('[data-hrf="' + k + '"]'); return e ? String(e.value || "").trim() : "" }, n = function (v) { v = String(v).replace(/[^\d.]/g, ""); return v === "" ? null : +v };
-      var y = {}; if (g("mode")) y.mode = g("mode"); ["amt", "pct", "months"].forEach(function (k) { if (n(g(k)) != null) y[k] = n(g(k)) }); var b = hhFeeTxt(hhFee(r)); r.hh_fee = y; logChange("recruit_requests", r.id, (coR(r) || {}).name || "", "헤드헌팅 수수료", b, hhFeeTxt(hhFee(r)), "내부"); toast("저장했어요"); render() }) }
+      var y = {}; if (g("mode")) y.mode = g("mode"); ["amt", "pct", "months", "cnt"].forEach(function (k) { if (n(g(k)) != null) y[k] = n(g(k)) }); var b = hhFeeTxt(hhFee(r)); r.hh_fee = y; logChange("recruit_requests", r.id, (coR(r) || {}).name || "", "헤드헌팅 수수료", b, hhFeeTxt(hhFee(r)), "내부"); toast("저장했어요"); render() }) }
 
 /* ---------- ⑤ 헤드헌팅 입사 등록 ---------- */
 function hhRegDlg(xid, i) { if (hhNeedSql()) return; if (document.querySelector('.holov [data-hhr="start"]')) return;/* v384 창 하나만 */ var x = DB.rrr.find(function (y) { return y.id === xid }), c = x && x.cands && x.cands[+i], r = x && rcOf(x.req); if (!c || !r) return; if (hhByCand(xid, i)) { toast("이미 등록했어요"); return }
@@ -30374,42 +30384,44 @@ function hhReg(x, i, start, salary) { if (hhByCand(x.id, i)) { toast("이미 등
   toast((c.name || "") + "님 헤드헌팅 입사를 등록했어요 · 신규입사자 › 헤드헌팅"); render() }
 
 /* ---------- ⑥ 사후관리 ---------- */
-function hhDue(h, d) { return addD(hhD(h).start, d) }
+function hhDue(h, d) { var s = hhD(h).start; if (!s) return ""; return +d === 0 ? s : hhNb(addM(s, +d)) }
 function hhBill(h) { var D = hhD(h); return addM(D.start, +((D.fee || {}).months) || 3) }
-function hhNext(h) { var D = hhD(h); if (D.st !== "진행") return null; for (var k = 0; k < HH_D.length; k++) { var c = (D.chk || {})[HH_D[k]]; if (!c || c.v === "연락 불가") return HH_D[k] } return null }
+function hhNext(h) { var D = hhD(h); if (D.st !== "진행") return null; var K = hhSteps(h); for (var k = 0; k < K.length; k++) { var c = (D.chk || {})[K[k]]; if (!c || c.v === "연락 불가") return K[k] } return null }
 function hhBizBack(d, n) { var x = d; while (n > 0) { x = addD(x, -1); if (!isOff(x)) n-- } return x }
 function hhPend(lead) { return (DB.hh || []).filter(function (h) { var d = hhNext(h); if (d == null) return false; return TODAY >= (lead === "biz3" ? hhBizBack(hhDue(h, d), 3) : addD(hhDue(h, d), -1)) }) }
 function hhBillDue(h) { var D = hhD(h); return D.st !== "조기 퇴사" && D.st !== "입사 취소" && !D.billed && TODAY >= hhBill(h) }
 function hhTab(h, t) { var D = hhD(h); if (t === "due") return hhPend("day1").indexOf(h) >= 0; if (t === "on") return D.st === "진행"; if (t === "bill") return hhBillDue(h); if (t === "done") return D.st === "완료" || D.st === "종결"; if (t === "quit") return D.st === "조기 퇴사" || D.st === "입사 취소"; return true }
 function hhWaiting() { var L = []; DB.rr.forEach(function (r) { if (!hhIs(r)) return; rrRounds(r.id).forEach(function (x) { (x.cands || []).forEach(function (c, i) { if (c && c.final === "합격" && !hhByCand(x.id, i)) L.push({ r: r, x: x, c: c, i: i }) }) }) }); return L }
-function hhChip(h, d) { var D = hhD(h), c = (D.chk || {})[d], due = hhDue(h, d), cls = "b", t = hhDL(d) + " " + md(due);
-  if (c) { cls += c.v === "재직" ? " ok" : c.v === "연락 불가" ? " warn" : c.v === "조기 퇴사" ? " bad" : ""; t = c.v === "입사 취소" ? "입사 취소" : hhDL(d) + " " + (c.v === "재직" ? (+d === 0 ? "출근" : "재직 확인") : c.v) } else if (D.st !== "진행") { t = hhDL(d) + " —" } else if (TODAY >= addD(due, -1)) cls += " warn";
-  return '<span class="' + cls + '" title="' + esc(c ? (c.by || "") + " " + (c.at || "") + (c.memo ? " · " + c.memo : "") : "확인일 " + due) + '">' + esc(t) + '</span>' }
+function hhChip(h, d) { var D = hhD(h), c = (D.chk || {})[d], due = hhDue(h, d), cls = "b", L = hhDL(d, h), t = L + " " + md(due), tip = (d === 0 ? "입사일" : "입사 " + d + "개월") + " · " + due;
+  if (c) { cls += c.v === "재직" ? " ok" : c.v === "연락 불가" ? " warn" : c.v === "조기 퇴사" || c.v === "입사 취소" ? " bad" : ""; t = c.v === "입사 취소" ? "입사 취소" : c.v === "재직" ? L + " ✓" : L + " · " + c.v; tip += " · " + (c.by || "") + " " + (c.at || "") + (c.memo ? " · " + c.memo : "") } else if (D.st !== "진행") { t = L + " —" } else if (TODAY >= addD(due, -1)) cls += " warn";
+  return '<span class="' + cls + '" data-tip385="' + esc(tip) + '">' + esc(t) + '</span>' }
 function hhCiTxt(D) { D = D || {}; return { wk: D.wk || (D.ci && D.ci.wh) || "", pay: D.pay || "" } }
-function vHH() { var t = S.hhTab || "due", A = DB.hh || [], W = hhWaiting();
+function vHH() { var t = S.hhTab || "due", A0 = DB.hh || [], A = S.hhMine ? A0.filter(function (x) { return hhOwn(hhD(x)) === S.me }) : A0, W = hhWaiting(), ca = hhCanAsg(), SEL = S.hhSel || (S.hhSel = {});
   var T = [["due", "확인 예정"], ["on", "진행 중"], ["bill", "청구 대상"], ["done", "완료"], ["quit", "조기 퇴사 · 취소"], ["all", "전체"]];
   var adm = S.role === "admin"; if (!adm) { T = T.filter(function (x) { return x[0] !== "bill" }); if (t === "bill") t = "due" }/* v384 청구는 관리자만 · 위쪽 숫자 칸 뺌 (유지율 · 조기 퇴사 · 청구는 채용 대시보드) */
   var h = (HH_OK ? "" : '<div class="applied warnish">헤드헌팅 입사자 표가 아직 없어요 · 관리자에게 SQL v380 실행을 요청해 주세요</div>');
   if (W.length) h += '<div class="applied hh382w"><b>헤드헌팅 합격 · 입사 등록 전 ' + W.length + '명</b> ' + W.map(function (o) { var ok = !!(o.c.ci && o.c.ci.cs);
     return '<span class="hh382wi">' + esc(o.c.name || "") + ' <span class="muted">(' + esc((coR(o.r) || {}).name || "") + ')</span> ' + (ok ? '<button class="btn xs pri" data-act="hh-reg" data-x="' + o.x.id + '" data-i="' + o.i + '">입사 등록</button>' : '<button class="btn xs" data-act="ci-open" data-id="' + o.x.id + '" data-i="' + o.i + '">계약 정보 입력</button>') + '</span>' }).join("") + '</div>';
   h += '<div class="seg hh382seg" role="group" aria-label="헤드헌팅 보기">' + T.map(function (x) { var n = A.filter(function (y) { return hhTab(y, x[0]) }).length; return '<button class="' + (t === x[0] ? "on" : "") + '" data-act="hh-tab" data-v="' + x[0] + '">' + x[1] + ' <span class="c">' + n + '</span></button>' }).join("") + '</div>';
+  var nSel = A.filter(function (x) { return SEL[x.id] }).length;
+  h += '<div class="hh385bar"><div class="seg" role="group" aria-label="담당"><button class="' + (S.hhMine ? "" : "on") + '" data-act="hh-mine" data-v="">전체 <span class="c">' + A0.length + '</span></button><button class="' + (S.hhMine ? "on" : "") + '" data-act="hh-mine" data-v="1">내 담당 <span class="c">' + A0.filter(function (x) { return hhOwn(hhD(x)) === S.me }).length + '</span></button></div>' + (ca ? '<span class="grow"></span>' + (nSel ? '<span class="small">' + nSel + '명 고름</span> <button class="btn xs pri" data-act="hh-own" data-id="">담당자 바꾸기</button> <button class="linkbtn small" data-act="hh-selx">고르기 해제</button>' : '<span class="small muted">체크해서 담당자를 한 번에 바꿀 수 있어요</span>') : "") + '</div>';
   var rows = A.filter(function (x) { return hhTab(x, t) });
-  var cols = [{ k: "n", h: "이름", t: "text", f: function (x) { return hhD(x).name } }, { k: "ph", h: "연락처", t: "text", f: function (x) { return hhD(x).phone || "" } }, { k: "c", h: "기업", t: "text", f: function (x) { return (comp(hhD(x).co) || {}).name || "" } }, { k: "j", h: "직무", t: "text", f: function (x) { return hhD(x).job || "" } },
+  var cols = (ca ? [{ k: "sel", h: "", t: "none" }] : []).concat([{ k: "n", h: "이름", t: "text", f: function (x) { return hhD(x).name } }, { k: "ph", h: "연락처", t: "text", f: function (x) { return hhD(x).phone || "" } }, { k: "c", h: "기업", t: "text", f: function (x) { return (comp(hhD(x).co) || {}).name || "" } }, { k: "j", h: "직무", t: "text", f: function (x) { return hhD(x).job || "" } },
     { k: "s", h: "입사일", t: "date", v: function (x) { return hhD(x).start } }, { k: "w", h: "근무", t: "none", f: function (x) { return hhCiTxt(hhD(x)).wk } }, { k: "p", h: "급여", t: "none", f: function (x) { return hhCiTxt(hhD(x)).pay } },
-    { k: "r", h: "채용 담당", t: "text", f: function (x) { return (st(hhD(x).rec) || {}).name || "" } }, { k: "d", h: "사후관리 (입사 · D+30 · 60 · 90)", t: "none" }, { k: "b", h: adm ? "청구" : "청구 시점", t: "date", v: function (x) { return hhBill(x) } }, { k: "st", h: "상태", t: "text", f: function (x) { return hhD(x).st } }, { k: "a", h: "처리", t: "none" }];
+    { k: "own", h: "담당자", t: "text", f: function (x) { return (st(hhOwn(hhD(x))) || {}).name || "" } }, { k: "d", h: "연락 (최초 · n차 · 최종)", t: "none" }, { k: "b", h: adm ? "청구" : "청구 시점", t: "date", v: function (x) { return hhBill(x) } }, { k: "st", h: "상태", t: "text", f: function (x) { return hhD(x).st } }, { k: "a", h: "처리", t: "none" }]);
   h += dtable("hh382", cols, rows.sort(function (a, b) { return String(hhD(a).start).localeCompare(String(hhD(b).start)) }), function (x) { var D = hhD(x), nx = hhNext(x), bill = hhBill(x), past = TODAY >= bill, ct = hhCiTxt(D);
-    var act = D.st === "진행" ? (nx != null ? '<button class="btn xs pri" data-act="hh-chk" data-id="' + x.id + '" data-d="' + nx + '" data-v="재직">' + (nx === 0 ? "출근 확인" : "D+" + nx + " 재직 확인") + '</button> <button class="btn xs" data-act="hh-chk" data-id="' + x.id + '" data-d="' + nx + '" data-v="연락 불가">연락 불가</button> ' : "") + '<div class="hh382a2">' + (nx === 0 ? '<button class="linkbtn small" data-act="hh-cancel" data-id="' + x.id + '">입사 취소</button>' : '<button class="linkbtn small" data-act="hh-quit" data-id="' + x.id + '">조기 퇴사</button>') + (past ? ' · <button class="linkbtn small" data-act="hh-end" data-id="' + x.id + '" title="청구 시점이 지나 남은 확인을 연락 없이 마쳐요">종결</button>' : "") : '<div class="hh382a2">';
+    var act = D.st === "진행" ? (nx != null ? '<button class="btn xs pri" data-act="hh-chk" data-id="' + x.id + '" data-d="' + nx + '" data-v="재직">' + hhDL(nx, x) + " 완료" + '</button> <button class="btn xs" data-act="hh-chk" data-id="' + x.id + '" data-d="' + nx + '" data-v="연락 불가">연락 불가</button> ' : "") + '<div class="hh382a2">' + (nx === 0 ? '<button class="linkbtn small" data-act="hh-cancel" data-id="' + x.id + '">입사 취소</button>' : '<button class="linkbtn small" data-act="hh-quit" data-id="' + x.id + '">조기 퇴사</button>') + ' · <button class="linkbtn small" data-act="hh-cnt" data-id="' + x.id + '" data-tip385="연락을 한 번 더 해요 (한 달 뒤)">연락 1회 추가</button>' + (nx != null && nx > 0 ? ' · <button class="linkbtn small" data-act="hh-stop" data-id="' + x.id + '" data-tip385="남은 연락 없이 사후관리를 마쳐요">여기서 마치기</button>' : "") + (past ? ' · <button class="linkbtn small" data-act="hh-end" data-id="' + x.id + '" title="청구 시점이 지나 남은 확인을 연락 없이 마쳐요">종결</button>' : "") : '<div class="hh382a2">';
     if (adm && hhBillDue(x)) act += ' · <button class="linkbtn small" data-act="hh-bill" data-id="' + x.id + '">청구 완료</button>'; if (adm) act += ' · <button class="linkbtn small" data-act="hh-fee" data-id="' + x.id + '">수수료 수정</button>';
-    act += ' · <button class="linkbtn small" data-act="hh-memo" data-id="' + x.id + '" title="' + esc(D.memo || "") + '">메모' + (D.memo ? " ●" : "") + '</button></div>'; act = act.replace('<div class="hh382a2"> · ', '<div class="hh382a2">');
-    return '<tr><td><b>' + esc(D.name) + '</b></td><td class="num">' + (D.phone ? esc(D.phone) : '<span class="small muted">연락처 없음</span> <button class="btn xs" data-act="hh-phone" data-id="' + x.id + '">입력</button>') + '</td><td>' + clink(D.co) + '</td><td>' + esc(D.job || "") + '</td><td class="num">' + esc(D.start || "") + '</td><td class="hh382wk">' + esc(ct.wk || "—") + '</td><td>' + esc(ct.pay || "—") + '</td><td>' + esc((st(D.rec) || {}).name || "") + '</td>' +
-      '<td><span class="hh380chips">' + HH_D.map(function (d) { return hhChip(x, d) }).join("") + '</span></td>' +
+    act += ' · <button class="linkbtn small" data-act="hh-memo" data-id="' + x.id + '"' + (D.memo ? ' data-tip385="' + esc(D.memo) + '"' : "") + '>메모' + (D.memo ? " ●" : "") + '</button></div>'; act = act.replace('<div class="hh382a2"> · ', '<div class="hh382a2">');
+    return '<tr>' + (ca ? '<td><input type="checkbox" data-hh385s="' + x.id + '"' + (SEL[x.id] ? " checked" : "") + ' aria-label="고르기"></td>' : "") + '<td><b>' + esc(D.name) + '</b>' + (D.memo ? ' <span class="hh385m" data-tip385="' + esc(D.memo) + '">📝</span>' : "") + '</td><td class="num">' + (D.phone ? esc(D.phone) : '<span class="small muted">연락처 없음</span> <button class="btn xs" data-act="hh-phone" data-id="' + x.id + '">입력</button>') + '</td><td>' + clink(D.co) + '</td><td>' + esc(D.job || "") + '</td><td class="num">' + esc(D.start || "") + '</td><td class="hh382wk">' + esc(ct.wk || "—") + '</td><td>' + esc(ct.pay || "—") + '</td><td>' + (ca ? '<button class="linkbtn" data-act="hh-own" data-id="' + x.id + '" data-tip385="담당자 바꾸기">' + esc((st(hhOwn(D)) || {}).name || "미배정") + '</button>' : esc((st(hhOwn(D)) || {}).name || "미배정")) + '</td>' +
+      '<td><span class="hh380chips">' + hhSteps(x).map(function (d) { return hhChip(x, d) }).join("") + '</span></td>' +
       '<td class="num">' + esc(bill) + (adm ? (D.billed ? ' <span class="b sm ok">청구 완료</span>' : hhBillDue(x) ? ' <span class="b sm warn">청구 대상</span>' : "") + '<div class="small muted">' + hhAmtTxt(D) + '</div>' : "") + '</td>' +
       '<td>' + stBadge0(D.st) + (D.why ? '<div class="small muted">' + esc(D.why) + '</div>' : "") + '</td><td class="hh382act">' + act + '</td></tr>' }, "해당하는 사람이 없어요");
   return h }
 function stBadge0(v) { return '<span class="b sm ' + (v === "완료" ? "ok" : v === "조기 퇴사" || v === "입사 취소" ? "bad" : v === "종결" ? "" : "p") + '">' + esc(v) + '</span>' }
 vOnb = layer("vOnb", vOnb, 12833, "v380 헤드헌팅 탭", function (p) { return function () { var hh = S.onbTab === "hh", h;
   if (hh) { S.onbTab = "emp"; try { h = p.apply(this, arguments) } finally { S.onbTab = "hh" } } else h = p.apply(this, arguments);
-  var k = h.indexOf('<div class="tabs" role="tablist">'), n = hhPend("biz3").length;
+  var k = h.indexOf('<div class="tabs" role="tablist">'), n = hhPend("biz3").filter(function (x) { return hhCanAsg() || hhOwn(hhD(x)) === S.me }).length;/* v385 담당자 기준 */
   var bn = n ? '<div class="hh380bn">📌 헤드헌팅 사후관리 확인 예정 <b>' + n + '명</b> (3영업일 안) <button class="btn xs" data-act="onb-tab" data-v="hh">헤드헌팅 보기</button></div>' : "";
   if (k < 0) return bn + h + (hh ? vHH() : ""); var e = divEnd(h, k); if (e < 0) return h;
   var tabs = h.slice(k, e); if (hh) tabs = tabs.replace(/class="on"/g, 'class=""'); tabs = tabs.slice(0, -6) + '<button class="' + (hh ? "on" : "") + '" data-act="onb-tab" data-v="hh">헤드헌팅<span class="c">' + (DB.hh || []).filter(function (x) { return hhD(x).st === "진행" }).length + '</span></button></div>';
@@ -30417,23 +30429,23 @@ vOnb = layer("vOnb", vOnb, 12833, "v380 헤드헌팅 탭", function (p) { return
 function hhSet(h, f, b, a) { var D = hhD(h); logChange("recruit_requests", h.req, (comp(D.co) || {}).name || "", "헤드헌팅 · " + D.name + " · " + f, b || "", a || "", "내부"); h.at2 = stamp() }
 regActs({
   "hh-def": function (D0, el) { var c = hhCfg(), b = hhFeeTxt(c.def), g = function (k) { var e = document.querySelector('[data-hhd="' + k + '"]'); return e ? String(e.value || "").trim() : "" }, n = function (v) { return +String(v).replace(/[^\d.]/g, "") || 0 };
-    c.def = { mode: g("mode") || "건당", amt: n(g("amt")), pct: n(g("pct")), months: n(g("months")) || 3 }; hhPut(c, "헤드헌팅 수수료 기본값", b, hhFeeTxt(c.def)); toast("저장했어요"); render(); return true },
+    c.def = { mode: g("mode") || "건당", amt: n(g("amt")), pct: n(g("pct")), months: n(g("months")) || 3, cnt: n(g("cnt")) || "" }; hhPut(c, "헤드헌팅 수수료 기본값", b, hhFeeTxt(c.def)); toast("저장했어요"); render(); return true },
   "hh-co": function (D0, el) { hhCoDlg(D0.id || ""); return true },
   "hh-rfee": function (D0, el) { hhRFee(D0.id); return true },
   "hh-reg": function (D0, el) { hhRegDlg(D0.x, D0.i); return true },
   "hh-tab": function (D0, el) { S.hhTab = D0.v; render(); return true },
   "hh-chk": function (D0, el) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h), d = +D0.d, v = D0.v; D.chk = D.chk || {}; var b = (D.chk[d] || {}).v || ""; D.chk[d] = { v: v, by: (st(S.me) || {}).name || "", at: stamp() };
-    var vl = v === "재직" ? (d === 0 ? "출근 확인" : "재직 확인") : v; if (v === "재직" && d === 90) D.st = "완료"; hhSet(h, hhDL(d), b, vl); toast(hhDL(d) + " " + vl + (D.st === "완료" ? " · 사후관리 완료" : "")); render(); return true },
+    var vl = v === "재직" ? "완료 (재직)" : v; if (v === "재직" && d >= hhCnt(h)) D.st = "완료"; hhSet(h, hhDL(d, h), b, vl); toast(hhDL(d, h) + " " + vl + (D.st === "완료" ? " · 사후관리 완료" : "")); render(); return true },
   "hh-quit": function (D0, el) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h);
     var ov = ovAsk("조기 퇴사 · " + D.name, '<label class="f"><span>사유</span><select data-hq="why">' + HH_QUIT.map(function (x) { return '<option>' + esc(x) + '</option>' }).join("") + '</select></label><label class="f"><span>퇴사일 (모르면 비움)</span><input type="date" data-hq="on"></label><label class="f"><span>메모</span><input data-hq="memo"></label>',
-      [{ k: "x", l: "취소" }, { k: "ok", l: "조기 퇴사로 기록", pri: true }], function (a) { if (a !== "ok") return; var g = function (k) { var e = ov.querySelector('[data-hq="' + k + '"]'); return e ? String(e.value || "").trim() : "" }; var nx = hhNext(h); if (nx == null) nx = 90;
+      [{ k: "x", l: "취소" }, { k: "ok", l: "조기 퇴사로 기록", pri: true }], function (a) { if (a !== "ok") return; var g = function (k) { var e = ov.querySelector('[data-hq="' + k + '"]'); return e ? String(e.value || "").trim() : "" }; var nx = hhNext(h); if (nx == null) nx = hhCnt(h);
         D.chk = D.chk || {}; D.chk[nx] = { v: "조기 퇴사", by: (st(S.me) || {}).name || "", at: stamp(), memo: g("memo") }; D.st = "조기 퇴사"; D.why = g("why"); D.quit_on = g("on"); hhSet(h, "조기 퇴사", "", D.why + (D.quit_on ? " · " + D.quit_on : "")); toast("조기 퇴사로 기록했어요 · 기업 담당과 소통해 주세요"); render() }); return true },
-  "hh-end": function (D0, el) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h); D.chk = D.chk || {}; HH_D.forEach(function (d) { if (!D.chk[d] || D.chk[d].v === "연락 불가") D.chk[d] = { v: "종결", by: (st(S.me) || {}).name || "", at: stamp() } }); D.st = "종결"; hhSet(h, "사후관리", "진행", "종결 (청구 시점 이후 · 연락 없이)"); toast("사후관리를 종결했어요"); render(); return true },
+  "hh-end": function (D0, el) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h); D.chk = D.chk || {}; hhSteps(h).forEach(function (d) { if (!D.chk[d] || D.chk[d].v === "연락 불가") D.chk[d] = { v: "종결", by: (st(S.me) || {}).name || "", at: stamp() } }); D.st = "종결"; hhSet(h, "사후관리", "진행", "종결 (청구 시점 이후 · 연락 없이)"); toast("사후관리를 종결했어요"); render(); return true },
   "hh-bill": function (D0, el) { var h = hhOf(D0.id); if (!h || S.role !== "admin") return true; var D = hhD(h); D.billed = TODAY; hhSet(h, "청구", "", "청구 완료 " + TODAY + (hhAmt(D) ? " · " + won(hhAmt(D)) + "원" : "")); toast("청구 완료로 표시했어요"); render(); return true },
   "hh-memo": function (D0, el) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h); var ov = ovAsk("메모 · " + D.name, '<textarea data-hm="m" rows="4" style="width:100%">' + esc(D.memo || "") + '</textarea>', [{ k: "x", l: "취소" }, { k: "ok", l: "저장", pri: true }], function (a) { if (a !== "ok") return; var v = String((ov.querySelector('[data-hm="m"]') || {}).value || "").trim(); if (v === (D.memo || "")) return; hhSet(h, "메모", D.memo || "", v); D.memo = v; render() }); return true } });
 /* 알림: 확인일 하루 전부터 (채용 담당 · 채널톡 묶음 알림) · 신규입사자 관리 상단 안내는 3영업일 전부터 */
-if (typeof shDigest === "function") { var _shDigest380 = shDigest; shDigest = function () { var G = _shDigest380.apply(this, arguments); try { hhPend("day1").forEach(function (h) { var D = hhD(h), d = hhNext(h), due = hhDue(h, d), w = (st(D.rec) || {}).name || "공통";
-  shDgAdd(G, "채용파트", w, "[" + ((comp(D.co) || {}).name || "") + "] " + D.name + " 헤드헌팅 " + hhDL(d) + (d === 0 ? " (출근) " : " 재직 확인 ") + md(due) + (due < TODAY ? " (" + dd(due, TODAY) + "일 지남)" : due === TODAY ? " (오늘)" : " (내일)")) }) } catch (e) {} return G } }
+if (typeof shDigest === "function") { var _shDigest380 = shDigest; shDigest = function () { var G = _shDigest380.apply(this, arguments); try { hhPend("day1").forEach(function (h) { var D = hhD(h), d = hhNext(h), due = hhDue(h, d), w = (st(hhOwn(D)) || {}).name || "공통";
+  shDgAdd(G, "채용파트", w, "[" + ((comp(D.co) || {}).name || "") + "] " + D.name + " 헤드헌팅 " + hhDL(d, h) + " " + md(due) + (due < TODAY ? " (" + dd(due, TODAY) + "일 지남)" : due === TODAY ? " (오늘)" : " (내일)")) }) } catch (e) {} return G } }
 
 /* ---------- v382 ---------- */
 /* 후보 줄: [신규입사 등록] → 헤드헌팅 입사 등록 · 계약정보 표시는 시작일 기준 */
@@ -30473,14 +30485,14 @@ rrCoCell = layer("rrCoCell", rrCoCell, 12851, "v383 헤드헌팅 배지는 구�
    · 헤드헌팅: 금액(수수료)은 관리자만 · 연락처 열 · 입사 확인 단계(입사일) · 위쪽 숫자 칸 빼기 · 중복 등록 막기 · 수수료 수정(관리자) · 연봉은 입사 조건에서 한 번만
    · 채용 요청 목록: 수급 요청 배지
    · 조율 넘기기: 후보별 정리로 한 줄 써서 기록 · 알림에 같이 · 다른 파트 방에 처음 가는 알림도 넘긴 내용 · 보낸 사람으로 */
-function hhFeeSrc(r) { var f = (r && r.hh_fee) || {}, co = r ? hhCo(r.company) : {}, has = function (o) { return ["mode", "amt", "pct", "months"].some(function (k) { return o && o[k] != null && o[k] !== "" }) }; return has(f) ? "이 요청" : has(co) ? "기업" : "기본값" }
+function hhFeeSrc(r) { var f = (r && r.hh_fee) || {}, co = r ? hhCo(r.company) : {}, has = function (o) { return ["mode", "amt", "pct", "months", "cnt"].some(function (k) { return o && o[k] != null && o[k] !== "" }) }; return has(f) ? "이 요청" : has(co) ? "기업" : "기본값" }
 function hhAmtTxt(D) { var f = D.fee || {}, a = hhAmt(D); if (f.mode === "연봉 %" && !+D.salary) return "연봉 " + (+f.pct || 0) + "% · 연봉 없음"; return a ? wonK(a) + (f.mode === "연봉 %" ? " (" + (+f.pct || 0) + "%)" : "") + (f.src === "기본값" ? " · 기본값" : "") : "—" }
 function hhFeeDlg(h) { var D = hhD(h), f = Object.assign({ mode: "건당", amt: 0, pct: 10, months: 3 }, D.fee || {});
   var ov = ovAsk("수수료 수정 · " + (D.name || ""), '<label class="f"><span>방식</span><select data-hf="mode">' + HH_MODES.map(function (m) { return '<option' + (m === f.mode ? " selected" : "") + '>' + m + '</option>' }).join("") + '</select></label>' +
     '<label class="f"><span>건당 금액 (원)</span><input inputmode="numeric" data-hf="amt" value="' + (+f.amt || 0) + '"></label><label class="f"><span>연봉의 %</span><input inputmode="decimal" data-hf="pct" value="' + (+f.pct || 0) + '"></label>' +
     '<label class="f"><span>연봉 (원)</span><input inputmode="numeric" data-hf="salary" value="' + (+D.salary || +(D.ci || {}).salary || "") + '"></label><label class="f"><span>청구 시점 (입사 후 개월)</span><input inputmode="numeric" data-hf="months" value="' + (+f.months || 3) + '"></label>',
     [{ k: "x", l: "취소" }, { k: "ok", l: "저장", pri: true }], function (a) { if (a !== "ok") return; var g = function (k) { var e = ov.querySelector('[data-hf="' + k + '"]'); return e ? String(e.value || "").trim() : "" }, n = function (v) { return +String(v).replace(/[^\d.]/g, "") || 0 };
-      var nf = { mode: g("mode") || "건당", amt: n(g("amt")), pct: n(g("pct")), months: n(g("months")) || 3, src: "직접" }, sl = n(g("salary")) || null; if (nf.mode === "연봉 %" && !sl) { toast("연봉 % 방식이라 연봉이 필요해요"); return }
+      var nf = { mode: g("mode") || "건당", amt: n(g("amt")), pct: n(g("pct")), months: n(g("months")) || 3, cnt: f.cnt || "", src: "직접" }, sl = n(g("salary")) || null; if (nf.mode === "연봉 %" && !sl) { toast("연봉 % 방식이라 연봉이 필요해요"); return }
       var b = hhFeeTxt(f) + (D.salary ? " · 연봉 " + won(D.salary) : ""); D.fee = nf; D.salary = sl; hhSet(h, "수수료", b, hhFeeTxt(nf) + (sl ? " · 연봉 " + won(sl) : "")); toast("수수료를 고쳤어요 · " + hhAmtTxt(D)); render() }) }
 regActs({
   "hh-fee": function (D0) { var h = hhOf(D0.id); if (h && S.role === "admin") hhFeeDlg(h); return true },
@@ -30516,11 +30528,37 @@ var _tk349Fmt384 = tk349Fmt; tk349Fmt = function (t, toRec, who) { var F = _tk34
 vRdash = layer("vRdash", vRdash, 12862, "v384 헤드헌팅 성과", function (p) { return function () { var h = p.apply(this, arguments); try { if (typeof h !== "string" || !(DB.hh || []).length) return h;
   var k = h.indexOf('<div class="rd2s"><h2><span class="rd2n">3</span>'); if (k < 0) return h; var e = divEnd(h, k); if (e < 0) return h;
   var P = typeof rdPeriod === "function" ? rdPeriod() : [TODAY.slice(0, 7) + "-01", addM(TODAY.slice(0, 7) + "-01", 1)], L = DB.hh.filter(function (x) { var s = hhD(x).start || ""; return s >= P[0] && s < P[1] });
-  var q = L.filter(function (x) { return hhD(x).st === "조기 퇴사" }).length, c = L.filter(function (x) { return hhD(x).st === "입사 취소" }).length, d90 = L.filter(function (x) { return TODAY >= hhDue(x, 90) && hhD(x).st !== "입사 취소" }), ok90 = d90.filter(function (x) { return ((hhD(x).chk || {})[90] || {}).v === "재직" || hhD(x).st === "완료" || hhD(x).st === "종결" }).length;
+  var q = L.filter(function (x) { return hhD(x).st === "조기 퇴사" }).length, c = L.filter(function (x) { return hhD(x).st === "입사 취소" }).length, d90 = L.filter(function (x) { return TODAY >= hhDue(x, hhCnt(x)) && hhD(x).st !== "입사 취소" }), ok90 = d90.filter(function (x) { return ((hhD(x).chk || {})[hhCnt(x)] || {}).v === "재직" || hhD(x).st === "완료" || hhD(x).st === "종결" }).length;
   var bill = L.filter(function (x) { return hhD(x).billed }), adm = S.role === "admin", amt = bill.reduce(function (a, x) { return a + hhAmt(hhD(x)) }, 0);
   var t = function (lab, v, sub) { return '<div class="prdt"><span class="small muted">' + lab + '</span><b class="num">' + v + '</b>' + (sub ? '<span class="small muted">' + sub + '</span>' : "") + '</div>' };
-  var box = '<div class="hh384rd"><b>헤드헌팅</b> <span class="small muted">' + esc(P[2] || "") + ' 입사 기준</span><div class="prdk">' + t("입사", L.length + "명") + t("90일 유지율", d90.length ? Math.round(ok90 / d90.length * 100) + "%" : "—", d90.length ? ok90 + " / " + d90.length + "명" : "D+90 지난 사람 없음") + t("조기 퇴사", q + "명") + t("입사 취소", c + "명") + (adm ? t("청구 완료", bill.length + "건", amt ? wonK(amt) : "") : "") + '</div></div>';
+  var box = '<div class="hh384rd"><b>헤드헌팅</b> <span class="small muted">' + esc(P[2] || "") + ' 입사 기준</span><div class="prdk">' + t("입사", L.length + "명") + t("유지율 (최종 연락)", d90.length ? Math.round(ok90 / d90.length * 100) + "%" : "—", d90.length ? ok90 + " / " + d90.length + "명" : "최종 연락 지난 사람 없음") + t("조기 퇴사", q + "명") + t("입사 취소", c + "명") + (adm ? t("청구 완료", bill.length + "건", amt ? wonK(amt) : "") : "") + '</div></div>';
   return h.slice(0, e - 6) + box + h.slice(e - 6) } catch (er) { console.warn("[v384 헤드헌팅 성과]", er); return h } } });
+
+/* ---------- v385 ----------
+   · 헤드헌팅 연락: 최초(입사일) · 1차 · 2차 … 최종 = 입사 n개월 (주말 · 공휴일이면 다음 영업일) · 횟수 기본 3 (요청 > 기업 > 기본값 > 청구 개월) · 사람마다 [연락 1회 추가] · [여기서 마치기]
+   · '채용 담당' → 담당자 · 관리자 · 파트 관리자가 배분 (한 명 · 여러 명) · 내 담당 보기 · 알림 · 위쪽 안내는 담당자 기준
+   · 메모 툴팁: 칸 위에 뜸 (마우스에 안 가려짐) */
+function hh385OwnDlg(ids) { var L = ids.map(hhOf).filter(Boolean); if (!L.length) return; var cur = L.length === 1 ? hhOwn(hhD(L[0])) : "";
+  var P = (DB.staff || []).filter(function (x) { return x && x.active !== false && (x.part === "채용파트" || x.id === cur) }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)) });
+  var ov = ovAsk("담당자 바꾸기 · " + (L.length === 1 ? hhD(L[0]).name : L.length + "명"), '<label class="f"><span>담당자</span><select data-ho="v"><option value="">미배정</option>' + P.map(function (x) { return '<option value="' + x.id + '"' + (x.id === cur ? " selected" : "") + '>' + esc(x.name) + (x.part !== "채용파트" ? " (" + esc(x.part || "") + ")" : "") + '</option>' }).join("") + '</select></label><p class="small muted">연락 예정 알림 · 신규입사자 관리 위쪽 안내가 바뀐 담당자에게 가요</p>',
+    [{ k: "x", l: "취소" }, { k: "ok", l: "바꾸기", pri: true }], function (a) { if (a !== "ok") return; var v = (ov.querySelector('[data-ho="v"]') || {}).value || "", nm = (st(v) || {}).name || "미배정", n = 0;
+      L.forEach(function (h) { var D = hhD(h), b = hhOwn(D); if (b === v) return; D.own = v; hhSet(h, "담당자", (st(b) || {}).name || "미배정", nm); n++ }); S.hhSel = {}; toast(n ? n + "명 담당자를 " + nm + "(으)로 바꿨어요" : "바뀐 게 없어요"); render() }) }
+regActs({
+  "hh-mine": function (D0) { S.hhMine = !!D0.v; render(); return true },
+  "hh-selx": function () { S.hhSel = {}; render(); return true },
+  "hh-own": function (D0) { if (!hhCanAsg()) return true; var ids = D0.id ? [D0.id] : Object.keys(S.hhSel || {}).filter(function (k) { return S.hhSel[k] }); hh385OwnDlg(ids); return true },
+  "hh-cnt": function (D0) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h), b = hhCnt(h); D.cnt = b + 1; hhSet(h, "연락 횟수", b + "번", D.cnt + "번 (1회 추가)"); toast("연락을 한 번 더 해요 · " + hhDL(b + 1, h) + " " + md(hhDue(h, b + 1))); render(); return true },
+  "hh-stop": function (D0) { var h = hhOf(D0.id); if (!h) return true; var D = hhD(h), nx = hhNext(h); if (nx == null) return true;
+    askConfirm("여기서 마치기 · " + D.name, hhDL(nx, h) + "부터 남은 연락 없이 사후관리를 마칠까요? (변경 이력에 남아요)", "마치기", function () { D.chk = D.chk || {}; hhSteps(h).forEach(function (d) { if (d >= nx && (!D.chk[d] || D.chk[d].v === "연락 불가")) D.chk[d] = { v: "마침", by: (st(S.me) || {}).name || "", at: stamp() } }); D.st = "완료"; hhSet(h, "사후관리", "진행", "완료 (" + hhDL(nx, h) + "부터 연락 없이 마침)"); toast("사후관리를 마쳤어요"); render() }); return true } });
+document.addEventListener("change", function (ev) { var t = ev.target; if (!t || !t.dataset || !t.dataset.hh385s) return; ev.stopPropagation(); S.hhSel = S.hhSel || {}; S.hhSel[t.dataset.hh385s] = t.checked; render() }, true);
+/* 툴팁: 칸 위쪽 고정 (커서를 따라가지 않음) */
+(function () { var tip = null, cur = null;
+  function hide() { if (tip) tip.style.display = "none"; cur = null }
+  function show(el) { var v = el.getAttribute("data-tip385"); if (!v) return; if (!tip) { tip = document.createElement("div"); tip.className = "tip385"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip) }
+    tip.textContent = v; tip.style.display = "block"; tip.style.left = "0px"; tip.style.top = "0px"; var r = el.getBoundingClientRect(), w = tip.offsetWidth, hgt = tip.offsetHeight, vw = window.innerWidth;
+    var x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), vw - w - 8), y = r.top - hgt - 8; if (y < 8) y = r.bottom + 8; tip.style.left = x + "px"; tip.style.top = y + "px"; cur = el }
+  document.addEventListener("mouseover", function (ev) { var el = ev.target.closest && ev.target.closest("[data-tip385]"); if (el === cur) return; if (!el) { hide(); return } show(el) });
+  document.addEventListener("scroll", hide, true); document.addEventListener("click", hide, true) })();
 
 /* ============ 렌더 ============ */
 function renderMain(){
