@@ -2416,6 +2416,10 @@ tr.rr388hot>td:first-child{box-shadow:inset 3px 0 0 #DC2626}tr.rr388hot{backgrou
 .rst394 b{color:#9A4B08}
 .rst394 .small{color:#7A4A12}
 .rst394i{display:flex;gap:6px;align-items:center;padding:4px 0}
+/* v395 후보 중복 · 빈 줄 */
+.dup395{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#EEF2FF;border:1px solid #C7D0F5;border-radius:8px;padding:8px 12px;margin:8px 0}
+.dup395 b{color:#3A3FA0}
+.dup395i{display:flex;gap:6px;align-items:flex-start;padding:5px 0}
 </style>
 </head>
 <body>
@@ -19679,7 +19683,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v394";APP_VER_ON="12/11";APP_NOTE="후보가 0명이 되는 저장 막기 · 일부러 지움 표시는 실제로 지울 때만 · 비어 버린 차수 변경 이력에서 되살리기";
+APP_VER="v395";APP_VER_ON="12/11";APP_NOTE="후보 이름 고칠 때 중복 막기 · 빈 줄은 이름 넣어야 저장 · 같은 이름 · 이름 없는 줄 정리하기";
 
 /* ================================================================
    v208
@@ -31065,6 +31069,57 @@ regActs({ "rst394": function (D0) { var x = (DB.rrr || []).find(function (y) { r
         x2.cands = pick.map(function (c) { return { name: c.name, job: c.job || (JL.length === 1 ? JL[0] : ""), sent: "", doc: c.doc || "", iv: "", final: c.final || "", why: "", ho_on: x2.ho_on || "", ho_by: x2.ho_by || "", rst394: TODAY } });
         logChange("recruit_requests", x2.req, r ? cdCoName(r) : "", x2.seq + "차 후보 되살림 (변경 이력)", "", pick.map(function (c) { return c.name }).join(", "), "내부");
         try { if (LIVE && READY) schedulePersist() } catch (e) {} toast(pick.length + "명을 되살렸어요 · 서류 · 면접 결과를 확인해 주세요"); render() }) });
+  return true } });
+
+/* ==========================================================
+   v395 후보자 중복 · 빈 줄
+     ① 이름 고침 = 일부러 바꿈(cands_cut) → 서버 보호(v375)가 예전 이름을 다시 붙여 같은 사람이 두 줄 되던 문제
+        · 이름 칸을 바꾸면 바로 표시 · 다른 경로로 같은 자리 이름이 바뀐 것도 저장 직전에 알아봄
+     ② [+ 후보자]로 만든 빈 줄은 이름을 넣어야 서버에 저장 (맨 뒤에 있을 때)
+        · 중간 줄은 번호(자리)가 밀리지 않게 그대로 둠
+     ③ 이미 생긴 '같은 이름 여러 줄' · '이름 없는 줄': 차수 위 안내 + [정리하기]
+        · 같은 이름은 첫 줄에 합침 (빈 칸은 다른 줄 값으로 채움) · 이름 없는 줄은 지움 · 고를 수 있음
+   ========================================================== */
+function nm395(c) { return String(c && c.name || "").trim() }
+/* ① 이름 칸을 바꾸면 = 일부러 바꿈 */
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset || !el.dataset.cd) return; var p = el.dataset.cd.split("|"); if (p[2] !== "name") return;
+  var x = (DB.rrr || []).find(function (y) { return y.id === p[0] }); if (!x) return; var o = nm395((x.cands || [])[+p[1]]), n = String(el.value || "").trim();
+  if (o && n !== o && typeof cut375 === "function") cut375(x) }, true);
+/* 저장 직전: 같은 자리 이름이 바뀌었으면 일부러 바꿈 */
+if (typeof c375Cut === "function") { var _c375Cut395 = c375Cut;
+  c375Cut = function () { _c375Cut395.apply(this, arguments); if (!SNAP.rrr || typeof cut375 !== "function") return;
+    (DB.rrr || []).forEach(function (x) { var old = SNAP.rrr[x.id]; if (!old) return; var o; try { o = JSON.parse(old) } catch (e) { return } var oc = o.cands; if (typeof oc === "string") { try { oc = JSON.parse(oc) } catch (e) { return } } if (!Array.isArray(oc)) return;
+      var L = x.cands || [], cur = {}; L.forEach(function (c) { var n = nm395(c); if (n) cur[n] = 1 });
+      var ren = oc.some(function (c, i) { var a = nm395(c), b = nm395(L[i]); return a && b && a !== b && !cur[a] });
+      if (ren && (x.cut || null) === (o.cands_cut || null)) cut375(x) }) } }
+/* ② 맨 뒤 이름 없는 줄은 저장 안 함 */
+var _toRow395 = toRow;
+toRow = function (d, o) { var r = _toRow395.apply(this, arguments); if (d && d.k === "rrr" && r && Array.isArray(r.cands)) { var c = r.cands, n = c.length; while (n > 0 && !nm395(c[n - 1]) && c[n - 1] && c[n - 1]._n395) n--;
+    var cut = n !== c.length, fl = c.some(function (z) { return z && z._n395 }); if (cut || fl) r.cands = c.slice(0, n).map(function (z) { if (!z || !z._n395) return z; var y = Object.assign({}, z); delete y._n395; return y }) } return r };
+/* [+ 후보자]로 만든 빈 줄 표시 (이름 넣기 전까지 저장 안 함) */
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="cd-add"]'); if (!b) return; var id = b.dataset.id;
+  setTimeout(function () { var x = (DB.rrr || []).find(function (y) { return y.id === id }), C = x && x.cands, c = C && C[C.length - 1]; if (c && !nm395(c) && !c._n395) { C[C.length - 1] = Object.assign({}, c, { _n395: 1 }) } }, 0) });
+/* ③ 중복 · 이름 없는 줄 */
+function dup395(x) { var C = x.cands || [], cnt = {}, G = []; C.forEach(function (c) { var n = nm395(c); if (n) cnt[n] = (cnt[n] || 0) + 1 }); Object.keys(cnt).forEach(function (n) { if (cnt[n] > 1) G.push({ n: n, k: cnt[n] }) });
+  var B = []; C.forEach(function (c, i) { if (!nm395(c) && !(c && c._n395)) B.push(i) });/* 방금 [+ 후보자]로 만든 줄은 입력 중 */
+  return { G: G, B: B } }
+function fill395(a, b) { var o = Object.assign({}, a); Object.keys(b || {}).forEach(function (k) { var v = o[k]; if ((v == null || v === "" || v === false) && b[k] != null && b[k] !== "" && b[k] !== false) o[k] = b[k] }); return o }
+rrRoundHtml = layer("rrRoundHtml", rrRoundHtml, 12911, "v395 후보 중복 · 빈 줄", function (p) { return function (x) { var h = p.apply(this, arguments); if (typeof h !== "string" || !x) return h;
+  var D = dup395(x); if (!D.G.length && !D.B.length) return h;
+  var t = [D.G.length ? "같은 이름 여러 줄 · " + D.G.map(function (g) { return esc(g.n) + " " + g.k + "줄" }).join(", ") : "", D.B.length ? "이름 없는 줄 " + D.B.length + "개" : ""].filter(Boolean).join(" · ");
+  var box = '<div class="dup395"><b>후보 목록 정리가 필요해요</b> <span class="small">' + t + '</span><span class="grow"></span><button class="btn xs pri" data-act="dup395" data-id="' + esc(x.id) + '">정리하기</button></div>';
+  var i = h.indexOf('<div class="rrcomm">'); return i > 0 ? h.slice(0, i) + box + h.slice(i) : h + box } });
+regActs({ "dup395": function (D0) { var x = (DB.rrr || []).find(function (y) { return y.id === D0.id }); if (!x) return true; var D = dup395(x); if (!D.G.length && !D.B.length) { render(); return true }
+  var C = x.cands || [], bl = D.B.map(function (i) { var c = C[i] || {}, v = ["job", "sent", "doc", "iv", "final"].filter(function (k) { return c[k] }).map(function (k) { return c[k] }); return (i + 1) + "번째 줄" + (v.length ? " (" + v.join(" · ") + ")" : "") });
+  var ov = ovAsk(x.seq + "차 후보 정리", (D.G.length ? '<label class="ckl dup395i"><input type="checkbox" data-dup395="g" checked> <b>같은 이름 합치기</b> <span class="small muted">' + D.G.map(function (g) { return esc(g.n) + " " + g.k + "줄 → 1줄" }).join(", ") + ' · 첫 줄에 합치고 빈 칸은 다른 줄 값으로 채워요</span></label>' : "") +
+    (D.B.length ? '<label class="ckl dup395i"><input type="checkbox" data-dup395="b" checked> <b>이름 없는 줄 지우기</b> <span class="small muted">' + esc(bl.join(", ")) + '</span></label>' : "") +
+    '<p class="small muted" style="margin:8px 0 0">동명이인이면 \'같은 이름 합치기\'는 체크를 풀고 이름을 구분해 주세요 · 변경 이력에 남아요</p>',
+    [{ k: "x", l: "닫기" }, { k: "ok", l: "정리하기", pri: true }], function (a) { if (a !== "ok") return; var g = ov.querySelector('[data-dup395="g"]'), b = ov.querySelector('[data-dup395="b"]'), doG = !!(g && g.checked), doB = !!(b && b.checked); if (!doG && !doB) return;
+      var x2 = (DB.rrr || []).find(function (y) { return y.id === x.id }); if (!x2) return; var L = (x2.cands || []).slice(), n0 = L.length, firstAt = {}, out = [], ng = 0, nb = 0, D2 = dup395(x2), bset = {}; D2.B.forEach(function (i) { bset[i] = 1 });
+      L.forEach(function (c, i) { var n = nm395(c); if (doB && bset[i]) { nb++; return } if (doG && n && firstAt[n] != null) { out[firstAt[n]] = fill395(out[firstAt[n]], c); ng++; return } if (n) firstAt[n] = out.length; out.push(c) });
+      if (out.length === n0) return; if (typeof cut375 === "function") cut375(x2); x2.cands = out; var r = rcOf(x2.req);
+      logChange("recruit_requests", x2.req, r ? cdCoName(r) : "", x2.seq + "차 후보 정리", n0 + "줄", out.length + "줄" + (ng ? " · 같은 이름 " + ng + "줄 합침" : "") + (nb ? " · 이름 없는 줄 " + nb + "개 지움" : ""), "내부");
+      try { if (LIVE && READY) schedulePersist() } catch (e) {} toast("후보 목록을 정리했어요"); render() });
   return true } });
 
 /* ============ 렌더 ============ */
