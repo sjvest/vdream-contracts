@@ -2445,6 +2445,30 @@ input.tbd398on{border-color:#E5A23A!important;box-shadow:0 0 0 1px #E5A23A inset
 /* v400 조율 종류 설명 */
 .tk400d{margin:6px 0 2px;padding:7px 10px;border-radius:8px;background:#F4F2FE;font-size:13px;line-height:1.5}
 .tk400d>div{margin:1px 0}.tk400d .b{margin-right:4px}
+/* v403 단가표 카드 · 레벨 칩 */
+.jl403y{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;margin-bottom:8px;background:#F3F2F9;border:1px solid #E5E3EF;border-radius:8px}
+.jl403y label{font-size:12px;font-weight:700;color:#433594}
+.jl403g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:12px}
+.jl403c{border:1px solid #E5E3EF;border-radius:12px;padding:12px 14px;background:#fff}
+.jl403c.jl403z{opacity:.6}
+.jl403h{display:flex;justify-content:space-between;align-items:center;gap:8px}.jl403h b{font-size:15px}
+.jl403r{color:#584C9D;letter-spacing:1px;font-size:12px;white-space:nowrap}
+.jl403s{margin:2px 0 6px}
+.jl403l{display:flex;align-items:center;gap:10px;padding-top:8px;border-top:1px dashed #ECEAF4}
+.jl403l .jl403w{flex:1;min-width:0}
+.jl403ls{margin:2px 0 6px}
+.jl403big{font-size:17px}
+.jl403min{display:inline-block;padding:1px 8px;border-radius:999px;background:#E8F7F5;color:#178F84;font-weight:700;font-size:12px;border:1px solid #BFE9E4}
+.jl403min.big{font-size:15px;padding:2px 10px}
+.jl403up{font-size:11px;color:#433594;background:#EFEDFA;border-radius:4px;padding:0 5px;font-weight:600;white-space:nowrap}
+.jl403fit{font-size:11px;color:#B86A00;background:#FFF2DF;border-radius:4px;padding:0 5px;font-weight:600;white-space:nowrap}
+.jl403d{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:middle}
+.jl403d.a{background:#F7941C}.jl403d.b{border:1.5px solid #A9A6B8;width:5px;height:5px}
+.jl403leg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:#6B6880;margin:10px 2px}
+.jl403x{margin:6px 2px;font-size:13px}.jl403xt{margin-top:6px;max-width:640px}
+.jl309L.lv403a{border:1px dashed currentColor;background:transparent}
+select.lv403a{border-style:dashed}
+.jl403xt th.num,.jl403xt td.num{text-align:right}
 </style>
 </head>
 <body>
@@ -19708,7 +19732,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v402";APP_VER_ON="12/14";APP_NOTE="조율 근무 조건 변경에 입사일 · 계약기간(개월 · 날짜까지) · 처우 협의에 계약기간 · 근무 조건 변경 완료 때 동의한 사람 계약일 · 입구서 반영";
+APP_VER="v403";APP_VER_ON="12/14";APP_NOTE="단가표 직무 카드 · 기준 연도(내년 최저시급) · 레벨 없는 기록 빼기 · 자동 추정 레벨 점선 · 근로자 DB 레벨 · 입사 때 레벨 저장 · 수급 요청 스레드에 이력서 전달 완료 · 조건 변경 답글";
 
 /* ================================================================
    v208
@@ -31487,6 +31511,129 @@ regAct("t402-go", function (D0) { var R = S.t402; if (!R) { $("#modal").innerHTM
       names.push((x.o.name || "") + " " + md(x.ncs) + "~" + md(x.nce)) });
     if (names.length) { tkMsg(t, "자동", "계약일 반영 · " + names.join(" · ")); if (LIVE && typeof schedulePersist === "function") schedulePersist(); toast(names.length + "명 계약일을 바꿨어요 · 입구서를 보냈다면 다시 보내 주세요") } }
   R.go(); return true });
+
+/* ==========================================================
+   v403
+     ① 단가표 B안: 직무 카드 · 레벨별 시급 크게 · 기록 수(●●●) · 기준 연도 2026 / 2027 (11 · 12월은 내년)
+        · 최저시급 칩 · '최저 +n' · 내년 최저보다 낮으면 '최저 맞춤' · 보정 / 기본값은 점
+        · '최저시급은 올해 기준' 체크박스는 기준 연도로 대신 · 충족입사만 보기는 예전 표 그대로
+     ② 레벨 없는 기록은 단가표에서 뺌 (요청 · 입사 · 과거 기록) · 맨 아래 '레벨 없는 기록 n건 빠짐' → 눌러서 목록
+     ③ 자동 추정 레벨 (SQL · employments.job_level_auto · 요청 줄 lv_auto) 은 점선 칩 · 사람이 고르면 풀림
+     ④ 근로자 DB · 기업 창 직무 옆에 레벨 칩
+     ⑤ 입사 건 레벨이 비면 뽑은 채용 요청 줄 레벨을 저장 · 요청 줄 레벨을 고치면 그 줄로 입사한 사람도 바꿀지 묻기
+     ⑥ 운영파트에 이력서 전달 → 그 차수 수급 요청 스레드에 '✅ 이력서 전달 완료' 답글 (차수마다 한 번)
+     ⑦ 채용조건 조율 반영 → 진행 중 수급 요청 스레드에 '🔄 채용 조건 변경' 답글 · 수급 요청 줄에 배지
+   ========================================================== */
+if (typeof JL312_MW === "object" && !JL312_MW[2027]) JL312_MW[2027] = 10700;
+/* ---------- 칸 확인: job_level_auto ---------- */
+var V403 = { auto: !LIVE, probed: false };
+if (!LIVE) colxAdd("employments", [["job_level_auto", null, "bool"]]);
+loadAll = layer("loadAll", loadAll, 13041, "v403 레벨 자동 추정 칸", function (p) { return function () { var a = arguments, self = this;
+  var pr = (!LIVE || V403.probed || typeof sb === "undefined" || !sb) ? Promise.resolve() : (V403.probed = true, sb.from("employments").select("job_level_auto").limit(1).then(function (R) { V403.auto = !R.error; if (V403.auto) colxAdd("employments", [["job_level_auto", null, "bool"]]) }, function () {}));
+  return pr.then(function () { return p.apply(self, a) }) } });
+
+/* ---------- ① ② 단가표 ---------- */
+function jl403Yr() { var cy = +String(TODAY).slice(0, 4), m = +String(TODAY).slice(5, 7); if (!S.jl403y) S.jl403y = m >= 11 && JL312_MW[cy + 1] ? "next" : "cur"; return S.jl403y === "next" && JL312_MW[cy + 1] ? cy + 1 : cy }
+function jl403Conv(w) { var cy = +String(TODAY).slice(0, 4), y = jl403Yr(), cur = jlMW(), nx = y > cy ? JL312_MW[y] : cur;
+  if (w == null || isNaN(w)) return { t: "-" }; if (w <= cur + 0.5) return { min: 1, v: nx }; if (w < nx) return { fit: 1, v: nx, was: w }; return { v: w, up: w - nx } }
+function jl403Row(r, F) { var mon = F.pay === "m", hh = r.dayH || 4, o = jl403Conv(r.w), dot = r.nw === 0 ? '<i class="jl403d b" title="기록 없음 · 기본값"></i>' : r.wAdj ? '<i class="jl403d a" title="기록이 적어 기본값과 섞음"></i>' : "";
+  if (mon) return '<b class="jl403big">' + jlWon(jlMonth(o.v || r.w, hh)) + '</b>' + dot + (o.min ? ' <span class="jl403min">최저시급 기준</span>' : "");
+  if (o.min) return '<span class="jl403min big">최저시급</span>' + dot;
+  return '<b class="jl403big">' + jlWon(o.v) + '</b>' + dot + (o.fit ? ' <span class="jl403fit" title="평균 ' + jlWon(o.was) + ' · ' + jl403Yr() + '년 최저보다 낮아 최저로 맞춤">최저 맞춤</span>' : o.up >= 1 ? ' <span class="jl403up">최저 +' + Math.round(o.up).toLocaleString("ko-KR") + '</span>' : "") }
+function jl403Rng(r) { if (!r.nw || r.wMin == null) return ""; var a = jl403Conv(r.wMin), b = jl403Conv(r.wMax), t = function (o) { return o.min ? "최저시급" : jlWon(o.v) }, A = t(a), B = t(b); return A === B ? A : A + " ~ " + B }
+function jl403Cards(F, L) { var pct = F.view === "pct", tot = { req: 0, hire: 0 }; L.forEach(function (r) { tot.req += r.req; tot.hire += r.hire });
+  var dc = function (d) { return d == null ? "" : d <= 17 ? "d1" : d <= 27 ? "d2" : "d3" }, G = [];
+  L.forEach(function (r) { var k = (r.job || "직무 미입력") + (r.std ? " · " + r.std : ""), g = G.find(function (x) { return x.k === k }); if (!g) G.push(g = { k: k, rows: [], req: 0, hire: 0 }); g.rows.push(r); g.req += r.req; g.hire += r.hire });
+  return '<div class="jl403g">' + G.map(function (g) { var dots = g.hire >= 10 ? "●●●" : g.hire >= 3 ? "●●○" : g.hire >= 1 ? "●○○" : "○○○";
+    return '<div class="jl403c' + (g.hire ? "" : " jl403z") + '"><div class="jl403h"><b>' + esc(g.k) + '</b><span class="jl403r" title="채용 기록 ' + g.hire + '명 · 많을수록 믿을 만해요">' + dots + '</span></div>' +
+      '<div class="small muted jl403s">요청 ' + g.req + '건 · 채용 ' + g.hire + '명' + (pct && tot.req ? ' · 요청 비중 ' + Math.round(g.req * 100 / tot.req) + '%' : "") + '</div>' +
+      g.rows.map(function (r) { var dv = r.d == null ? "-" : Math.round(r.d) + "일", rg = jl403Rng(r), fl = (r.merged ? '<span class="jl309s" title="합친 요청 포함">합침 ' + r.merged + '</span>' : '') + (r.hist ? '<span class="jl309s" title="과거 채용 기록 포함">과거 ' + r.hist + '</span>' : '');
+        return '<div class="jl403l"><span class="jl309L L' + esc(r.lv) + '" title="' + esc((typeof jl312Jd === "function" ? jl312Jd(r.job)[r.lv] : "") || "") + '">' + esc(r.lv) + '</span><span class="jl403w">' + jl403Row(r, F) + '</span><span class="pill ' + dc(r.d) + '" title="채용 요청 → 입사까지 평균">' + dv + (r.nd === 0 ? ' <i class="jl403d b"></i>' : r.dAdj ? ' <i class="jl403d a"></i>' : "") + '</span></div>' +
+          '<div class="small muted jl403ls">' + [F.split && r.cond ? esc(r.cond) : "", rg ? "범위 " + rg : "", r.hire ? "채용 " + r.hire + "명" + (pct && r.req ? " · 충원율 " + Math.round(r.hire * 100 / r.req) + "%" : "") + (r.mult != null ? " · 후보 " + (Math.round(r.mult * 10) / 10) + "배" : "") + (r.dMed != null ? " · 중간 " + Math.round(r.dMed) + "일" : "") : "채용 기록 없음"].filter(Boolean).join(" · ") + fl + '</div>' }).join("") + '</div>' }).join("") + '</div>' }
+var JL403X = null;
+var _jlTbl403 = jlTblHtml;
+jlTblHtml = function () { var F = jl312F(); F.cur = true; F.nolv = false; var all = [], h;
+  try { all = jlStats(F).slice() } catch (e) { all = [] }
+  F.nolv = true; h = _jlTbl403.apply(this, arguments); var L = jlStats(F), X = all.filter(function (r) { return !r.lv });
+  JL403X = X; var cy = +String(TODAY).slice(0, 4), y = jl403Yr(), nx = JL312_MW[cy + 1];
+  h = h.replace(/<label class="small"[^>]*><input type="checkbox" data-jl312o="nolv"[^>]*>[^<]*<\/label>\s*/, "").replace(/<label class="small"[^>]*><input type="checkbox" data-jl312o="cur"[^>]*>[^<]*<\/label>/, "");
+  var yr = '<div class="jl403y"><label>기준 연도</label><div class="seg sm"><button class="' + (y === cy ? "on" : "") + '" data-act="jl403-y" data-v="cur">' + cy + ' (올해)</button>' + (nx ? '<button class="' + (y > cy ? "on" : "") + '" data-act="jl403-y" data-v="next">' + (cy + 1) + ' (내년)</button>' : "") + '</div><span class="small muted">최저시급 <b>' + jlWon(y > cy ? nx : jlMW()) + '</b> 기준' + (y > cy ? ' · 올해 최저시급(' + jlWon(jlMW()) + ') 건은 내년 최저시급으로 계산' : "") + (nx ? " · 11 · 12월은 내년 기준으로 열려요" : "") + '</span></div>';
+  h = h.replace('<div class="jl312bar">', '<div class="jl312bar">' + yr);
+  var xs = X.reduce(function (s, r) { s.req += r.req; s.hire += r.hire; s.hist += r.hist || 0; return s }, { req: 0, hire: 0, hist: 0 });
+  var xl = X.length ? '<div class="jl403x"><button class="linkbtn" data-act="jl403-x">레벨 없는 기록 <b>' + (xs.req + xs.hire) + '건</b>은 빠졌어요 (요청 ' + Math.max(0, xs.req - xs.hist) + ' · 채용 ' + xs.hire + ' · 과거 ' + xs.hist + ') ' + (S.jl403x ? "▲" : "▼") + '</button>' +
+    (S.jl403x ? '<table class="mini jl403xt"><thead><tr><th>직무</th><th>표준 상세</th><th class="num">요청</th><th class="num">채용</th><th class="num">과거 기록</th></tr></thead><tbody>' + X.map(function (r) { return '<tr><td>' + esc(r.job || "직무 미입력") + '</td><td>' + esc(r.std || "") + '</td><td class="num">' + r.req + '</td><td class="num">' + r.hire + '</td><td class="num">' + (r.hist || 0) + '</td></tr>' }).join("") + '</tbody></table><p class="hint">레벨은 채용 요청 직무 줄 · 기업 창 \'급여 · 레벨\' 탭 · 설정 › 단가표 › 과거 채용 기록에서 넣어요</p>' : "") + '</div>' : "";
+  if (F.early === "only" || !L.length) return h + xl;
+  var i = h.indexOf('<table class="t jl309p">'); if (i < 0) return h + xl;
+  var leg = '<div class="jl403leg"><span class="jl403min">최저시급</span> ' + y + '년 최저시급 <span class="jl403up">최저 +n</span> 최저보다 높은 만큼 <span class="jl403fit">최저 맞춤</span> 평균이 최저보다 낮아 최저로 <i class="jl403d a"></i> 기록이 적어 보정 <i class="jl403d b"></i> 기록 없음 · 기본값 <span class="jl403r">●●●</span> 채용 기록 10명 이상</div>';
+  return h.slice(0, i) + jl403Cards(F, L) + leg + xl + '<p class="hint">시급 = 고용 건 입력값 → 없으면 요청서 급여 조건 · 채용까지 = 요청 등록일 → 입사(예정)일 · 레벨 없는 기록은 빼고 계산</p>' };
+regActs({ "jl403-y": function (D0) { S.jl403y = D0.v; render(); return true }, "jl403-x": function () { S.jl403x = !S.jl403x; render(); return true } });
+
+/* ---------- ③ ④ 레벨 칩 · 자동 추정 ---------- */
+function lv403Of(e) { if (!e) return null; var v = typeof jlEmpLv === "function" ? jlEmpLv(e) : { v: e.job_level || "" }; if (!v || !v.v) return null; return { v: v.v, auto: !!(e.job_level && e.job_level_auto) || v.src === "자동", src: v.src } }
+function lv403Chip(e) { var o = lv403Of(e); if (!o) return ""; return ' <span class="jl309L L' + esc(o.v) + (o.auto ? " lv403a" : "") + '" title="직무 레벨 ' + esc(o.v) + (o.auto ? " · 자동 추정 (기업 창 '급여 · 레벨' 탭에서 고르면 확정)" : o.src === "요청값" ? " · 채용 요청 줄 값" : "") + '">' + esc(o.v) + '</span>' }
+if (typeof jdHtml === "function") { var _jdHtml403 = jdHtml; jdHtml = function (e) { var h = _jdHtml403.apply(this, arguments); try { if (h) h += lv403Chip(e) } catch (x) {} return h } }
+var _jlEmpLv403 = jlEmpLv; jlEmpLv = function (e) { var o = _jlEmpLv403.apply(this, arguments); if (e && e.job_level && e.job_level_auto && o && o.src === "입력") return { v: o.v, src: "추정" }; return o };
+var _jl309Save403 = REG().act["jl309-save"];
+REG().act["jl309-save"] = function (D0) { var D = S.jl309d || {}, ch = Object.keys(D).filter(function (id) { var e = emp(id); return e && D[id].lv != null && D[id].lv !== (e.job_level || "") });
+  var r = _jl309Save403.apply(this, arguments); ch.forEach(function (id) { var e = emp(id); if (e && e.job_level_auto) e.job_level_auto = false }); return r };
+/* 요청 줄: 자동 추정 표시 · 고르면 풀림 */
+regAfter("v403 요청 줄 자동 추정 표시", function () { try { var F = S.rrF; if (!F || !F.jobs) return;
+  [].forEach.call(document.querySelectorAll('select[data-rrj="lv"]'), function (s) { var j = F.jobs[+s.dataset.i]; s.classList.toggle("lv403a", !!(j && j.lv && j.lv_auto)); if (j && j.lv && j.lv_auto) s.title = "자동 추정 레벨 · 고르면 확정돼요" }) } catch (e) {} });
+document.addEventListener("change", function (ev) { var s = ev.target; if (!s || !s.dataset || s.dataset.rrj !== "lv") return; var F = S.rrF, j = F && F.jobs && F.jobs[+s.dataset.i]; if (j && j.lv_auto) { delete j.lv_auto; s.classList.remove("lv403a") } });
+
+/* ---------- ⑤ 입사 건 레벨 = 요청 줄 레벨 · 요청 레벨 바꾸면 입사자도 ---------- */
+var LV403T = 0, LV403K = "";
+function lv403Sync() { if (!V403 || (LIVE && (!READY || !JL309.emp))) return 0; var n = 0, M = jlHireIdx();
+  (DB.employments || []).forEach(function (e) { if (!e || e.cancelled || e.job_level) return; var h = M[e.id]; if (!h || !h.j || !h.j.lv) return;
+    e.job_level = h.j.lv; if (V403.auto) e.job_level_auto = !!h.j.lv_auto; logChange("employments", e.id, (wk(e.worker) || {}).name || "", "직무 레벨", "", h.j.lv + " · 채용 요청 줄에서", "자동"); n++ });
+  if (n && LIVE && typeof schedulePersist === "function") schedulePersist(); return n }
+regAfter("v403 입사 건 레벨 저장", function () { var t = Date.now(), k = (DB.employments || []).length + "|" + (DB.rrr || []).length + "|" + (typeof RM_DIRTY !== "undefined" ? RM_DIRTY : 0); if (k === LV403K && t - LV403T < 5000) return; LV403T = t; LV403K = k; try { lv403Sync() } catch (e) { console.warn("[v403 레벨]", e) } });
+rrSave = layer("rrSave", rrSave, 13041, "v403 요청 레벨 → 입사자", function (p) { return function () { var F = S.rrF, rid = S.rrSel, r = rid && rid !== "new" ? rcOf(rid) : null, P = [];
+  try { if (r && F && F.jobs) { if (typeof rrFormRead === "function") rrFormRead(F); var M = jlHireIdx();
+      F.jobs.forEach(function (nw, i) { var old = (r.jobs || [])[i]; if (!old || !nw || !nw.lv || (old.lv || "") === nw.lv) return; delete nw.lv_auto;
+        var E = Object.keys(M).filter(function (id) { return M[id].r.id === r.id && M[id].j === old }).map(emp).filter(function (e) { return e && !e.cancelled && e.job_level !== nw.lv });
+        if (E.length) P.push({ i: i, lv: nw.lv, job: nw.job, det: jlNorm(nw.detail), E: E }) }) } } catch (e) { console.warn("[v403 요청 레벨]", e) }
+  var out = p.apply(this, arguments);
+  if (P.length) setTimeout(function () { var r2 = rcOf(rid); if (!r2) return; P = P.filter(function (x) { return (r2.jobs || []).some(function (j) { return j && j.job === x.job && jlNorm(j.detail) === x.det && j.lv === x.lv }) });/* 저장하면서 대체 줄이 앞에 붙기도 해서 줄 번호 대신 직무 · 상세로 */ if (!P.length) return;
+    var n = P.reduce(function (s, x) { return s + x.E.length }, 0);
+    askConfirm("입사한 사람 레벨도 바꿀까요?", P.map(function (x) { return (x.job || "") + " → " + x.lv + " · 이 줄로 입사한 " + x.E.length + "명 (" + x.E.map(function (e) { return (wk(e.worker) || {}).name || "" }).join(", ") + ")" }).join(" / ") + " · 근로자 DB · 단가표의 레벨이 같이 바뀌어요", n + "명 바꾸기", function () {
+      P.forEach(function (x) { x.E.forEach(function (e) { var b = e.job_level || ""; e.job_level = x.lv; if (V403.auto) e.job_level_auto = false; logChange("employments", e.id, (wk(e.worker) || {}).name || "", "직무 레벨", b, x.lv + " · 채용 요청 줄을 따라", "내부") }) });
+      if (typeof RM_DIRTY !== "undefined") RM_DIRTY++; if (LIVE && typeof schedulePersist === "function") schedulePersist(); toast(n + "명 레벨을 바꿨어요"); render() }) }, 300);
+  return out } });
+
+/* ---------- ⑥ ⑦ 수급 요청 스레드 답글 ---------- */
+function sq403D() { var v = appSet("sq403", null); return v && typeof v === "object" ? JSON.parse(JSON.stringify(v)) : {} }
+function sq403Put(fn) { var D = sq403D(); fn(D); appSetPut("sq403", D) }
+/* 수급 요청은 이력서를 전달하면 자동 완료돼요 → 취소만 빼고 · 같은 요청의 요청일 순 */
+function sq403Of(rid) { return (DB.supq || []).filter(function (q) { return q && q.rr === rid && q.status !== "취소" }).sort(function (a, b) { return String(a.at || "").localeCompare(String(b.at || "")) }) }
+function sq403To() { return (DB.staff || []).filter(function (s) { return s && s.part === "발굴파트" && s.active !== false && !s.inactive && s.id !== S.me }).map(function (s) { return s.id }) }
+function sq403Reply(q, title, txt, app) { if (typeof shOn === "function" && !shOn("sq")) return false;
+  shOut({ kind: "sq", cid: (rcOf(q.rr) || {}).company || "", key: sq276Key(q), title: title, body: "", app: app, reply: txt, to: sq403To(), wk: q.job || "" }); return true }
+/* ⑥ 이력서 전달 */
+hoOk = layer("hoOk", hoOk, 13041, "v403 수급 요청 이력서 전달 답글", function (p) { return function () { var F = S.hoF, x = F && (DB.rrr || []).find(function (y) { return y.id === F.id }), b = x ? (x.ho_on || "") + "|" + (x.ho_n || "") : null;
+  var out = p.apply(this, arguments);
+  try { if (x && x.ho_on && (x.ho_on + "|" + (x.ho_n || "")) !== b) { var seq = x.seq || 1, D = sq403D(), sent = 0;
+      sq403Of(x.req).filter(function (q) { return +q.round ? +q.round === +seq : q === sq403Of(x.req).slice(-1)[0] }).forEach(function (q) { var d = D[q.id] || {}; if ((d.ho || {})[seq]) return;
+        if (sq403Reply(q, "■ 인재 수급 요청 이력서 전달", "✅ 이력서 전달 완료", "수급 요청 · " + (q.job || "") + " · " + seq + "차 이력서 전달 완료")) { sent++; sq403Put(function (D2) { var o = D2[q.id] = D2[q.id] || {}; o.ho = o.ho || {}; o.ho[seq] = x.ho_on }) } });
+      if (sent) toast("수급 요청 스레드에 '✅ 이력서 전달 완료'를 달았어요") } } catch (e) { console.warn("[v403 이력서 전달 답글]", e) }
+  return out } });
+/* ⑦ 채용조건 조율 반영 */
+var _cc345Apply403 = cc345Apply;
+cc345Apply = function (t) { var C = cc345Of(t), r = t && rcOf(t.rr), snap = [];
+  try { if (C && r) C.items.forEach(function (it, i) { if (it.applied || !(it.res === "협의완료" || it.res === "일부 협의")) return; snap.push({ i: i, k: it.k, from: cc345Cur(r, it.k, cc345Val(it)) }) }) } catch (e) {}
+  var out = _cc345Apply403.apply(this, arguments);
+  try { if (snap.length && r) { var L = snap.filter(function (s) { var it = C.items[s.i]; return it && it.applied }).map(function (s) { var it = C.items[s.i], to = cc345Txt(it.k, cc345Val(it)); return to && to !== s.from ? "· " + cc345L(it.k) + " " + (s.from || "—") + " → " + to : "" }).filter(Boolean);
+      if (L.length) { var D = sq403D(), sent = 0;
+        (function () { var A = sq403Of(r.id), O = A.filter(sqOpen); return O.length ? O : A.slice(-1) })().forEach(function (q) { var d = D[q.id] || {}, tag = t.id + "|" + L.join("/"); if ((d.cc || []).some(function (c) { return c.tag === tag })) return;
+          if (sq403Reply(q, "■ 인재 수급 요청 조건 변경", "🔄 채용 조건 변경\n" + L.join("\n"), "수급 요청 · " + (q.job || "") + " · 채용 조건 변경 " + L.length + "건")) { sent++; sq403Put(function (D2) { var o = D2[q.id] = D2[q.id] || {}; o.cc = (o.cc || []).concat([{ tag: tag, on: TODAY, n: L.length }]) }) } });
+        if (sent) toast("수급 요청 스레드에 바뀐 조건을 달았어요") } } } catch (e) { console.warn("[v403 조건 변경 답글]", e) }
+  return out };
+/* 수급 요청 줄 배지 */
+regAfter("v403 수급 요청 배지", function () { try { var D = appSet("sq403", null) || {}; if (!Object.keys(D).length) return;
+  [].forEach.call(document.querySelectorAll('[data-act="sq-open"][data-id]'), function (el) { var d = D[el.dataset.id]; if (!d || el.querySelector(".sq403b")) return; var B = "";
+    Object.keys(d.ho || {}).sort().forEach(function (s) { B += '<span class="b sm ok sq403b" title="이 차수 이력서를 운영파트에 전달했어요">이력서 전달 ' + s + '차 ' + esc(md(d.ho[s])) + '</span>' });
+    if ((d.cc || []).length) B += '<span class="b sm warn sq403b" title="수급 요청 뒤 채용조건 조율로 조건이 바뀌었어요 · 최신 조건은 요청서 기준">조건 변경 ' + d.cc.length + '회</span>';
+    if (!B) return; var td = el.tagName === "TR" ? (el.cells[1] || el.cells[0]) : null; if (td) td.insertAdjacentHTML("beforeend", " " + B); else el.insertAdjacentHTML("afterend", " " + B) }) } catch (e) {} });
 
 /* ============ 렌더 ============ */
 function renderMain(){
