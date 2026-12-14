@@ -3191,6 +3191,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-14-6',date:'2026-12-14',tag:'수정',title:'입사 확인 목록 정렬 기준을 입사일로 통일',body:['합격 처리 건도 입사일 기준으로 줄을 세워요 (입사일이 없으면 합격일)','입사일이 오래된 순서로 위에서부터 보여요']},
  {id:'2026-12-14-5',date:'2026-12-14',tag:'새 기능',title:'운영페이지 합격 처리가 발굴페이지 확인 목록에 떠요',body:['채용지원 파트가 운영페이지에서 기관 소속 인재를 "합격"으로 처리하면 "운영페이지 입사 확인 필요" 목록에 올라와요','합격 처리된 기업 · 합격일 · 입사일(있으면)이 같이 보여요','[합격 확인 · 반영]을 눌러야 최종합격 · 기업이 반영되고, 누르면 인재 상세가 열려요','입사일이 나중에 들어오면 입사일은 자동으로 보여요']},
  {id:'2026-12-14-4',date:'2026-12-14',tag:'수정',title:'합격 집계에 퇴사(계약종료) 포함 · 운영페이지 입사일 자동 연동',body:['합격했다가 퇴사해 "계약종료"가 된 사람도 합격자로 세요','운영페이지에서 기관 소속 인재가 입사로 연결되면 입사일은 자동으로 보여요','최종합격 · 재직 기업은 발굴 담당자가 [확인 · 반영]을 눌러야 반영돼요','[확인 · 반영]을 누르면 그 인재 상세가 열려서 한 번 더 확인할 수 있어요']},
  {id:'2026-12-14-3',date:'2026-12-14',tag:'수정',title:'운영페이지 입사 확인 목록: 오래된 입사일순 정렬 · NEW 표시',body:['입사일이 오래된 순서대로 위에서부터 보여요','최근 2주 안에 입사한 건은 "NEW"로 떠요. [확인 · 반영]을 누르면 목록에서 빠져요','목록은 화면을 열 때마다 운영페이지 입사 기록을 새로 읽어 와요 (최대 100건)']},
@@ -11964,7 +11965,7 @@ function hireItems(){var L=[],tb=[["talent_picks","tl","hire_employment_id"],["p
       have[tb+":"+t.id]=1;L.push({kind:"pass",tb:tb,fk:null,t:t,key:key,I:{comp:comp,start:(c.ci&&c.ci.cs)||"",pass:c.final_on||""}})})})}catch(e){console.warn("합격 알림",e)}
   /* 입사일이 오래된 순으로 (최근 건은 맨 아래, NEW 표시) */
   L.sort(function(a,b){return String(hireKey(a)||"9999").localeCompare(String(hireKey(b)||"9999"))});return L.slice(0,100)}
-function hireKey(m){return m.kind==="pass"?(m.I.pass||m.I.start):m.I.start}
+function hireKey(m){return m.I.start||m.I.pass||""} /* 화면에 보이는 입사일 기준으로 정렬 (입사일이 없으면 합격일) */
 function hireNew(m){var s=hireKey(m)||"";if(!s)return false;var d=new Date(A.today()+"T00:00:00");d.setDate(d.getDate()-14);return s>=d.toISOString().slice(0,10)}
 function hireHost(){var tb=document.getElementById("talent-tbody");var tbl=tb&&tb.closest("table");return tbl?tbl.parentNode:null}
 function hirePaint(){var host=hireHost();var old=document.getElementById("vw-hire");if(!host){if(old)old.remove();return}
