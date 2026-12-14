@@ -3188,6 +3188,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-14-1',date:'2026-12-14',tag:'수정',title:'채용 마감 임박 알림: 같은 직무명이 여러 번 뜨던 것 정리',body:['"음악, 음악, 음악"처럼 겹쳐 나오던 직무명을 한 번만 보여줘요','구글 챗 알림과 화면 알림 모두 적용돼요']},
  {id:'2026-12-09-1',date:'2026-12-09',tag:'수정',title:'발굴페이지 첫 화면 불러오기 속도 개선',body:['운영 데이터를 한 쪽씩 차례로 받던 것을 한꺼번에 받도록 바꿨어요','소통 기록처럼 건수가 많은 표에서 특히 빨라질 수 있어요']},
  {id:'2026-12-01-10',date:'2026-12-01',tag:'새 기능',title:'운영페이지: 인재 풀 창에 소속 기관 표시',body:['운영페이지 인재 풀 창에서 이름 옆과 "한눈에" 맨 위에 소속 기관명이 떠요']},
  {id:'2026-12-01-9',date:'2026-12-01',tag:'새 기능',title:'포트폴리오를 올리면 인재 상세에 "올려짐" 표시',body:['인재 상세 위쪽에 "✅ 포트폴리오 올려짐 · 파일 n개"가 떠요','지원이력 탭 "시스템 기록"에도 포트폴리오 등록 · 파일 올림이 날짜와 함께 남아요']},
@@ -3287,10 +3288,12 @@ async function sendGChat(text){
   }catch(e){console.warn('구글 챗 알림 실패:',e);}
 }
 
+// 직무명이 '음악, 음악, 음악'처럼 겹치면 한 번만 보이게 (알림 문구 전용)
+function uniqTitle(t){const a=String(t==null?'':t).split(/\s*,\s*/).map(x=>x.trim()).filter(Boolean);return [...new Set(a)].join(', ')}
 // 채용 마감 임박 알림
 function sendGChatJobAlert(company, title, days, current, headcount, member){
   const tag=days<=3?'[긴급]':'[주의]';
-  sendGChat(tag+' *채용 마감 임박*\n고객사: '+company+'\n직무: '+title+'\nD-'+days+' · 확보 '+current+'/'+headcount+'명 · 담당: '+(member||'미배정'));
+  sendGChat(tag+' *채용 마감 임박*\n고객사: '+company+'\n직무: '+uniqTitle(title)+'\nD-'+days+' · 확보 '+current+'/'+headcount+'명 · 담당: '+(member||'미배정'));
 }
 
 // 기관 등록 알림
@@ -3322,7 +3325,7 @@ async function checkAlertsAndSendGChat(){
     const days=Math.floor((new Date(j.deadline)-now)/864e5);
     if(days>=0&&days<=7){
       hasAlert=true;
-      msg+=(days<=3?'[긴급]':'[주의]')+' *채용 마감 D-'+days+'*\n'+j.company+' · '+j.job_title+' · '+(j.current_count||0)+'/'+j.headcount+'명 · 담당: '+(j.member||'미배정')+'\n\n';
+      msg+=(days<=3?'[긴급]':'[주의]')+' *채용 마감 D-'+days+'*\n'+j.company+' · '+uniqTitle(j.job_title)+' · '+(j.current_count||0)+'/'+j.headcount+'명 · 담당: '+(j.member||'미배정')+'\n\n';
     }
   });
 
@@ -3371,7 +3374,7 @@ async function sendGChatDailySummary(){
       const d=Math.floor((new Date(j.deadline)-now)/864e5);
       const remain=(j.headcount||0)-(j.current_count||0);
       const tag=d===0?'[오늘마감]':d<=3?'[긴급]':'[주의]';
-      jobMsg+=tag+' *'+j.company+' - '+j.job_title+'*\n';
+      jobMsg+=tag+' *'+j.company+' - '+uniqTitle(j.job_title)+'*\n';
       jobMsg+=' D-'+d+' | 확보 '+(j.current_count||0)+'/'+j.headcount+'명 | 미충원 *'+remain+'명* | 담당: '+(j.member||'미배정')+'\n\n';
     });
     await sendGChat(jobMsg);
@@ -3472,11 +3475,11 @@ function checkAlerts(manual=false){
     cache.jobs.filter(j=>j.status!=='완료'&&j.deadline).forEach(j=>{
       const days=Math.floor((new Date(j.deadline)-now)/864e5);
       if(days<=3&&days>=0){
-        alerts.push({type:'danger',icon:'ti-alert-triangle',title:`채용 마감 D-${days}`,msg:`${j.company} · ${j.job_title} · ${j.current_count||0}/${j.headcount}명 확보`,link:'jobs'});
-        if(manual){sendPushNotification(`[긴급] 채용 마감 D-${days}`,`${j.company} ${j.job_title} - ${j.current_count||0}/${j.headcount}명`);sendGChatJobAlert(j.company,j.job_title,days,j.current_count||0,j.headcount,j.member);}
+        alerts.push({type:'danger',icon:'ti-alert-triangle',title:`채용 마감 D-${days}`,msg:`${j.company} · ${uniqTitle(j.job_title)} · ${j.current_count||0}/${j.headcount}명 확보`,link:'jobs'});
+        if(manual){sendPushNotification(`[긴급] 채용 마감 D-${days}`,`${j.company} ${uniqTitle(j.job_title)} - ${j.current_count||0}/${j.headcount}명`);sendGChatJobAlert(j.company,j.job_title,days,j.current_count||0,j.headcount,j.member);}
       } else if(days<=7&&days>3){
-        alerts.push({type:'warn',icon:'ti-alert-circle',title:`채용 마감 D-${days}`,msg:`${j.company} · ${j.job_title} · ${j.current_count||0}/${j.headcount}명 확보`,link:'jobs'});
-        if(manual){sendPushNotification(`[주의] 채용 마감 D-${days}`,`${j.company} ${j.job_title} - ${j.current_count||0}/${j.headcount}명`);sendGChatJobAlert(j.company,j.job_title,days,j.current_count||0,j.headcount,j.member);}
+        alerts.push({type:'warn',icon:'ti-alert-circle',title:`채용 마감 D-${days}`,msg:`${j.company} · ${uniqTitle(j.job_title)} · ${j.current_count||0}/${j.headcount}명 확보`,link:'jobs'});
+        if(manual){sendPushNotification(`[주의] 채용 마감 D-${days}`,`${j.company} ${uniqTitle(j.job_title)} - ${j.current_count||0}/${j.headcount}명`);sendGChatJobAlert(j.company,j.job_title,days,j.current_count||0,j.headcount,j.member);}
       }
     });
   }
