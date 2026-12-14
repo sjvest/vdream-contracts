@@ -3189,6 +3189,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-14-3',date:'2026-12-14',tag:'수정',title:'운영페이지 입사 확인 목록: 오래된 입사일순 정렬 · NEW 표시',body:['입사일이 오래된 순서대로 위에서부터 보여요','최근 2주 안에 입사한 건은 "NEW"로 떠요. [확인 · 반영]을 누르면 목록에서 빠져요','목록은 화면을 열 때마다 운영페이지 입사 기록을 새로 읽어 와요 (최대 100건)']},
  {id:'2026-12-14-2',date:'2026-12-14',tag:'수정',title:'합격자 자동 연결 중단 · 합격자 명단 정리',body:['운영페이지에서 입사가 등록돼도 발굴페이지 "최종합격"으로 자동 반영되지 않아요','합격은 직접 입력하거나 "입사 확인" 버튼을 눌렀을 때만 돼요','확인하신 명단 기준으로 합격 상태를 정리했어요 (기관 소속이 아닌 2명, 실제 근무 X 1명은 제외)']},
  {id:'2026-12-14-1',date:'2026-12-14',tag:'수정',title:'채용 마감 임박 알림: 같은 직무명이 여러 번 뜨던 것 정리',body:['"음악, 음악, 음악"처럼 겹쳐 나오던 직무명을 한 번만 보여줘요','구글 챗 알림과 화면 알림 모두 적용돼요']},
  {id:'2026-12-09-1',date:'2026-12-09',tag:'수정',title:'발굴페이지 첫 화면 불러오기 속도 개선',body:['운영 데이터를 한 쪽씩 차례로 받던 것을 한꺼번에 받도록 바꿨어요','소통 기록처럼 건수가 많은 표에서 특히 빨라질 수 있어요']},
@@ -11945,7 +11946,9 @@ function hireItems(){var L=[],tb=[["talent_picks","tl","hire_employment_id"],["p
       raw("employments").filter(function(e){return e.worker_id===w.id&&!e.cancelled}).forEach(function(e){var I=empInfo(e.id);if(!I||!I.start||I.start<made)return;
         var taken=raw("talent_picks").some(function(r){return r.hire_employment_id===e.id})||raw("portfolios").some(function(r){return r.hired_employment_id===e.id});if(taken)return;
         L.push({kind:"match",tb:z[0],fk:z[2],t:t,w:w,I:I})})})})});
-  return L.slice(0,30)}
+  /* 2026-12-14: 입사일이 오래된 순으로 보여준다 (최근 입사는 맨 아래, NEW 표시) */
+  L.sort(function(a,b){return String(a.I.start||"9999").localeCompare(String(b.I.start||"9999"))});return L.slice(0,100)}
+function hireNew(m){var s=m.I.start||"";if(!s)return false;var d=new Date(A.today()+"T00:00:00");d.setDate(d.getDate()-14);return s>=d.toISOString().slice(0,10)}
 function hireHost(){var tb=document.getElementById("talent-tbody");var tbl=tb&&tb.closest("table");return tbl?tbl.parentNode:null}
 function hirePaint(){var host=hireHost();var old=document.getElementById("vw-hire");if(!host){if(old)old.remove();return}
   var L=hireItems();if(!L.length){if(old)old.remove();return}
@@ -11953,6 +11956,7 @@ function hirePaint(){var host=hireHost();var old=document.getElementById("vw-hir
   var org=function(o){var x=A.find("organizations",o);return x?oShort(x):""};
   old.innerHTML='<div class="vwb"><h4>🔔 운영페이지 입사 확인 필요 <span class="vwchip a">'+L.length+'</span><span class="vwmuted" style="font-weight:500">확인하고 눌러야 상태 · 기업 · 입사일이 반영돼요</span></h4>'+L.map(function(m,i){var t=m.t,nm=E(t.name||"");
     var txt=m.kind==="linked"?'<b>'+nm+'</b> <span class="vwmuted">'+E(org(t.src_org_id))+'</span> · 운영페이지에서 <b>'+E(m.I.comp)+'</b> '+E(m.I.start)+' 입사로 연결됐어요':'<b>'+nm+'</b> <span class="vwmuted">'+E(org(t.src_org_id))+'</span> · 운영페이지 근로자 <b>'+E(m.w.name)+'</b>(이름 · 기관 · 연락처 같음)이 <b>'+E(m.I.comp)+'</b> '+E(m.I.start)+' 입사했어요';
+    if(hireNew(m))txt='<span class="vwchip a" style="margin-right:6px">NEW</span>'+txt;
     return'<div class="vwr"><span class="vwt">'+txt+'</span><button class="vwbtn p" data-hk="ok" data-i="'+i+'">'+(m.kind==="linked"?"확인 · 반영":"같은 사람 · 입사 확인")+'</button><button class="vwbtn" data-hk="no" data-i="'+i+'">다른 사람이에요</button></div>'}).join("")+'</div>';
   old._items=L}
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-hk]");if(!b)return;ev.preventDefault();var host=document.getElementById("vw-hire"),m=host&&host._items&&host._items[+b.getAttribute("data-i")];if(!m)return;var t=m.t,pl=A.plOf(t),act=b.getAttribute("data-hk");b.disabled=true;
