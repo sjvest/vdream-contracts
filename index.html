@@ -2428,6 +2428,9 @@ input.pz396d{border-color:#E5A23A!important;background:#FFF8E6}
 .tbd396t{margin-right:4px}
 .ms396t th{width:120px;text-align:left;white-space:nowrap;color:var(--sub,#8279a0);font-weight:600}
 .ms396t td{word-break:break-all}
+/* v397 */
+label.tbd396b{display:flex;gap:4px;align-items:center;cursor:pointer}
+.ms397d{background:#EEF2FF;color:#3A3FA0;margin-right:4px}
 </style>
 </head>
 <body>
@@ -19691,7 +19694,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v396";APP_VER_ON="12/14";APP_NOTE="이름 · 연락처 · 생년월일 연결된 곳 연동 · 입구서 추후 안내 · 모두싸인 양식 복사 · 헤드헌팅 휴게시간 줄바꿈";
+APP_VER="v397";APP_VER_ON="12/14";APP_NOTE="입구서 계약기간: 날짜는 그대로 · 안내만 추후 안내 예정 · 모두싸인 양식 체크한 사람 한 번에 복사 (줄마다 버튼 없앰)";
 
 /* ================================================================
    v208
@@ -31221,54 +31224,72 @@ regAfter("v396 정보 다름 표시", function () { if (!Object.keys(PZM).length
 /* ② 헤드헌팅 근무 칸 휴게시간 줄바꿈 */
 regAfter("v396 헤드헌팅 휴게 줄바꿈", function () { [].forEach.call(document.querySelectorAll("td.hh382wk"), function (td) { if (td.dataset.w396) return; td.dataset.w396 = 1; var t = td.textContent, k = t.indexOf("(휴게"); if (k <= 0) return; td.innerHTML = esc(t.slice(0, k).trim()) + '<div class="hh396b">' + esc(t.slice(k).trim()) + '</div>' }) });
 
-/* ③ 추후 안내 */
+/* ③ 추후 안내 (v397: 날짜는 그대로 · 안내만 '추후 안내 예정') */
 var TBD396 = "추후 안내 예정";
-if (typeof ciOk === "function") { var _ciOk396 = ciOk; ciOk = function (ci) { return !!(ci && ci.tbd_ct) || _ciOk396.apply(this, arguments) } }
+/* 입구서 칸: contract_tbd · ms_copied_on (SQL v397 · 없으면 화면에서만) */
+var IN397_OK = !LIVE, IN397_PR = false;
+function in397Add() { if (IN397_OK) colxAdd("intake", [["tbd", "contract_tbd", "bool"], ["msc", "ms_copied_on", "date"]]) } in397Add();
+loadAll = layer("loadAll", loadAll, 12893, "v397 입구서 추후 · 모두싸인 칸 확인", function (p) { return function () { var a = arguments, self = this;
+  if (!LIVE || IN397_PR || typeof sb === "undefined" || !sb) { in397Add(); return p.apply(self, a) } IN397_PR = true;
+  return Promise.resolve(sb.from("intake_applicants").select("contract_tbd,ms_copied_on").limit(1)).then(function (r) { IN397_OK = !!(r && !r.error) }, function () {}).then(function () { in397Add(); return p.apply(self, a) }) } });
+function in397Need() { if (IN397_OK) return false; toast("입구서 '추후 안내' 칸이 아직 없어요 · v397 SQL을 먼저 실행해 주세요"); return true }
+/* 계약 정보: 체크하면 종료일 없어도 저장 (시작일은 필수) */
+if (typeof ciOk === "function") { var _ciOk396 = ciOk; ciOk = function (ci) { return !!(ci && ci.tbd_ct && ci.cs) || _ciOk396.apply(this, arguments) } }
 ciOpen = layer("ciOpen", ciOpen, 12961, "v396 추후 안내", function (p) { return function (id, i) { var r0 = p.apply(this, arguments);
   try { var o = pzCand(id, i), ci = (o && o.o.ci) || {}; if (o && typeof hhIs === "function" && hhIs(rcOf(o.x.req))) return r0;/* 헤드헌팅은 입구서 없음 */ var md = document.querySelector("#modal"), ce = md && md.querySelector("#ci-ce"), wh = md && md.querySelector("#ci-wh");
-    if (ce && !md.querySelector("#ci-tbdct")) { var cs = md.querySelector("#ci-cs"), anc = ce.parentElement; while (anc && cs && !anc.contains(cs)) anc = anc.parentElement; var lb = ce; while (anc && lb.parentElement && lb.parentElement !== anc) lb = lb.parentElement; lb.insertAdjacentHTML("afterend", '<label class="ckl tbd396"><input type="checkbox" id="ci-tbdct"' + (ci.tbd_ct ? " checked" : "") + '> 입구서에는 계약기간 <b>추후 안내 예정</b><small class="muted"> · 날짜는 몰라도 저장돼요</small></label>') }
+    if (ce && !md.querySelector("#ci-tbdct")) { var cs = md.querySelector("#ci-cs"), anc = ce.parentElement; while (anc && cs && !anc.contains(cs)) anc = anc.parentElement; var lb = ce; while (anc && lb.parentElement && lb.parentElement !== anc) lb = lb.parentElement;
+      lb.insertAdjacentHTML("afterend", '<label class="ckl tbd396"><input type="checkbox" id="ci-tbdct"' + (ci.tbd_ct ? " checked" : "") + '> 입구서에는 계약기간 <b>추후 안내 예정</b><small class="muted"> · 종료일이 애매할 때 · 종료일 없이도 저장돼요 (시작일은 그대로 써요)</small></label>') }
     if (wh && !md.querySelector("#ci-tbdwh")) { var lw = wh.closest("label") || wh; lw.insertAdjacentHTML("afterend", '<label class="ckl tbd396"><input type="checkbox" id="ci-tbdwh"' + (ci.tbd_wh ? " checked" : "") + '> 입구서에는 근무시간 <b>추후 안내 예정</b></label>') }
   } catch (e) { console.warn("[v396 ci]", e) } return r0 } });
-ciSave = layer("ciSave", ciSave, 12961, "v396 추후 안내", function (p) { return function () { var F = S.ciF; if (!F) return p.apply(this, arguments);
+ciSave = layer("ciSave", ciSave, 12961, "v397 추후 안내", function (p) { return function () { var F = S.ciF; if (!F) return p.apply(this, arguments);
   var ct = !!($("#ci-tbdct") || {}).checked, tw = !!($("#ci-tbdwh") || {}).checked, g = function (k) { return (($("#ci-" + k) || {}).value || "").trim() }, o = pzCand(F.id, F.i);
-  if (!o) return p.apply(this, arguments);
-  if (ct && (!g("cs") || !g("ce"))) {/* 날짜 없이 저장 (추후 안내) */
-    var c = o.o, r = rcOf(o.x.req), ci = Object.assign({}, c.ci || {}, { wh: g("wh"), cs: g("cs"), ce: g("ce"), flip: g("flip") || g("cs"), tbd_ct: 1, tbd_wh: tw ? 1 : 0 });
-    if (g("cs") && g("ce") && g("ce") <= g("cs")) { toast("계약기간을 확인해 주세요"); return }
+  if (!o || !$("#ci-tbdct")) return p.apply(this, arguments);
+  if (ct && g("cs") && !g("ce")) {/* 종료일 없이 저장 */
+    var c = o.o, r = rcOf(o.x.req), ci = Object.assign({}, c.ci || {}, { wh: g("wh"), cs: g("cs"), ce: "", flip: g("flip") || g("cs"), tbd_ct: 1, tbd_wh: tw ? 1 : 0 });
     var C = o.x.cands.slice(); C[o.i] = Object.assign({}, c, { ci: ci }); o.x.cands = C;
-    logChange("recruit_requests", r.id, (coR(r) || {}).name || "", "합격자 계약 정보", "", (c.name || "") + " · 계약기간 추후 안내" + (tw ? " · 근무시간 추후 안내" : ci.wh ? " · " + ci.wh : ""), "내부");
-    S.ciF = null; $("#modal").innerHTML = ""; toast("계약 정보를 저장했어요 · 입구서에는 계약기간이 '추후 안내 예정'으로 나가요"); render(); return }
+    logChange("recruit_requests", r.id, (coR(r) || {}).name || "", "합격자 계약 정보", "", (c.name || "") + " · " + ci.cs + "~(종료일 미정) · 입구서 계약기간 추후 안내" + (tw ? " · 근무시간 추후 안내" : ci.wh ? " · " + ci.wh : ""), "내부");
+    S.ciF = null; $("#modal").innerHTML = ""; toast("계약 정보를 저장했어요 · 입구서 안내에는 계약기간이 '추후 안내 예정'으로 나가요"); render(); return }
+  if (ct && !g("cs")) { toast("계약 시작일은 넣어 주세요 · 안내에는 '추후 안내 예정'으로 나가요"); return }
   var res = p.apply(this, arguments);
   if (!S.ciF) { var o2 = pzCand(F.id, F.i); if (o2 && o2.o.ci) { var C2 = o2.x.cands.slice(); C2[o2.i] = Object.assign({}, o2.o, { ci: Object.assign({}, o2.o.ci, { tbd_ct: ct ? 1 : 0, tbd_wh: tw ? 1 : 0 }) }); o2.x.cands = C2 } }
   return res } });
-/* 불러올 때 자동 채우기 안 함 */
+/* 불러올 때: 날짜는 그대로 · 표시만 */
 if (typeof rrLoadOk === "function") { var _rrLoad396 = rrLoadOk;
   rrLoadOk = function () { var n0 = (DB.intake || []).length, r = _rrLoad396.apply(this, arguments);
-    try { (DB.intake || []).slice(n0).forEach(function (a) { var o = pzCand(a.rrr, a.rri), ci = o && o.o.ci || {}; if (ci.tbd_ct) { a.cs = ""; a.ce = ""; if (!ci.flip) a.flip = "" } if (ci.tbd_wh) a.wh = TBD396 }) } catch (e) { console.warn("[v396 불러오기]", e) }
+    try { (DB.intake || []).slice(n0).forEach(function (a) { var o = pzCand(a.rrr, a.rri), ci = o && o.o.ci || {}; if (ci.tbd_ct) a.tbd = true; if (ci.tbd_wh) a.wh = TBD396 }) } catch (e) { console.warn("[v396 불러오기]", e) }
     return r } }
-regActs({ "in396tbd": function (D0) { var F = S.inForm, r = F && F.rows && F.rows[+D0.i]; if (!r) return true; r.cs = ""; r.ce = ""; render(); toast("계약기간을 비웠어요 · 입구서에 '추후 안내 예정'으로 나가요"); return true } });
+/* 미리 보기 (메일 작업기와 같게) */
+if (typeof fillTpl === "function") { var _fillTpl397 = fillTpl;
+  fillTpl = function (text, a) { if (a && a.tbd) { text = String(text || "").split("{{CONTRACT_START}}").join(TBD396).split("{{CONTRACT_END}}").join(TBD396).split("{{START_DATE_kr}}").join(TBD396) } return _fillTpl397.apply(this, [text].concat([].slice.call(arguments, 1))) } }
+/* 입구서 수정 창: 줄마다 체크 · 저장 */
+if (typeof inRowOf === "function") { var _inRowOf397 = inRowOf; inRowOf = function (a) { var r = _inRowOf397.apply(this, arguments); if (r) r.tbd = !!(a && a.tbd); return r } }
+if (typeof inSave === "function") { var _inSave397 = inSave;
+  inSave = function () { var F = S.inForm, n0 = (DB.intake || []).length, rows = F && F.rows ? F.rows.slice() : [], mode = F && F.mode, res = _inSave397.apply(this, arguments);
+    try { if (mode === "new") { var R = rows.filter(function (r) { return String(r.name || "").trim() }); (DB.intake || []).slice(n0).forEach(function (a, k) { if (R[k] && R[k].tbd) a.tbd = true }) }
+      else rows.forEach(function (r) { var a = r && r.id && inA(r.id); if (!a || !!a.tbd === !!r.tbd) return; a.tbd = !!r.tbd; logChange("intake_applicants", a.id, a.name, "계약기간 안내", r.tbd ? "" : TBD396, r.tbd ? TBD396 : "날짜 그대로", "내부") }) } catch (e) { console.warn("[v397 저장]", e) }
+    return res } }
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset || el.dataset.tbd397 == null) return; var r = S.inForm && S.inForm.rows && S.inForm.rows[+el.dataset.tbd397]; if (!r) return; ev.stopPropagation(); if (el.checked && in397Need()) { el.checked = false; return } r.tbd = el.checked }, true);
 regAfter("v396 입구서 추후 안내", function () { var dl = document.querySelector("#wh-list"); if (dl && !dl.querySelector('option[value="' + TBD396 + '"]')) dl.insertAdjacentHTML("beforeend", '<option value="' + TBD396 + '">');
   [].forEach.call(document.querySelectorAll('input[data-ir$=":cs"]'), function (i) { var td = i.closest("td"); if (!td || td.querySelector(".tbd396b")) return; var k = i.dataset.ir.split(":")[0], r = S.inForm && S.inForm.rows && S.inForm.rows[+k]; if (!r) return;
-    td.insertAdjacentHTML("beforeend", (!r.cs && !r.ce ? '<div class="tbd396b small">추후 안내 예정</div>' : '<div class="tbd396b"><button class="linkbtn small" data-act="in396tbd" data-i="' + k + '">계약기간 추후</button></div>')) });
-  [].forEach.call(document.querySelectorAll('[data-act="in-edit"]'), function (b) { var td = b.closest("td"); if (!td || td.querySelector(".ms396")) return; var a = inA(b.dataset.id); if (!a) return;
-    var tg = (!a.completed && (!a.cs || !a.ce) ? '<span class="b sm warn tbd396t">계약기간 추후</span>' : "") + (!a.completed && a.wh === TBD396 ? '<span class="b sm warn tbd396t">근무시간 추후</span>' : "");
-    td.insertAdjacentHTML("afterbegin", tg + '<button class="btn xs ms396" data-act="ms396" data-id="' + esc(a.id) + '">모두싸인 양식</button> ') }) });
+    td.insertAdjacentHTML("beforeend", '<label class="tbd396b"><input type="checkbox" data-tbd397="' + k + '"' + (r.tbd ? " checked" : "") + '> 안내는 추후</label>') });
+  [].forEach.call(document.querySelectorAll('[data-act="in-edit"]'), function (b) { var td = b.closest("td"); if (!td || td.querySelector(".tbd396t,.ms397d") || td.dataset.t397) return; td.dataset.t397 = 1; var a = inA(b.dataset.id); if (!a) return;
+    var tg = (!a.completed && a.tbd ? '<span class="b sm warn tbd396t">계약기간 추후</span>' : "") + (!a.completed && a.wh === TBD396 ? '<span class="b sm warn tbd396t">근무시간 추후</span>' : "") + (a.msc ? '<span class="b sm ms397d" title="모두싸인 양식을 복사한 날">양식 복사 ' + esc(md(a.msc)) + '</span>' : "");
+    if (tg) td.insertAdjacentHTML("afterbegin", tg + " ") });
+  var sb0 = document.querySelector('[data-act="in-send-sel"]'); if (sb0 && !document.querySelector('[data-act="ms397"]')) { var n = Object.keys(S.inSel || {}).filter(function (k) { return S.inSel[k] && inA(k) }).length; sb0.insertAdjacentHTML("afterend", '<button class="btn" data-act="ms397"' + (n ? "" : " disabled") + '>모두싸인 양식 복사' + (n ? " (" + n + "명)" : "") + '</button>') } });
 
-/* ④ 모두싸인 양식 (메일 작업기 updateModusignSheet 와 같은 줄) */
+/* ④ 모두싸인 양식 (메일 작업기 updateModusignSheet 와 같은 줄 · 실제 계약 시작일) · v397 체크한 사람 한 번에 */
 function ms396Row(a) { var c = comp(a.cid) || {}, dn = String(c.intake_name || "").trim(), nm = a.name || "", ds = "";
   if (a.cs) { var d = pd(String(a.cs).slice(0, 10)); if (!isNaN(d)) ds = d.getFullYear() + "년 " + pad(d.getMonth() + 1) + "월 " + pad(d.getDate()) + "일" }
   var row = [dn + "_" + nm + "_입사구비서류", nm, a.phone || ""]; for (var k = 3; k < 16; k++) row[k] = "";
   var ceo = c.ceo || ""; row = row.concat([ds, dn, ceo, ds, dn, ceo, ds, dn, ceo, ds, dn, ds, dn, ceo]); return { row: row, dn: dn, ds: ds, ceo: ceo } }
-function cp396(t, b) { var ok = function () { if (b) { var o = b.textContent; b.textContent = "복사됨"; setTimeout(function () { b.textContent = o }, 1100) } else toast("복사했어요") };
-  var fb = function () { var x = document.createElement("textarea"); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand("copy"); ok() } catch (e) { toast("복사하지 못했어요") } x.remove() };
+function cp396(t, ok) { var fb = function () { var x = document.createElement("textarea"); x.value = t; document.body.appendChild(x); x.select(); try { document.execCommand("copy"); ok() } catch (e) { toast("복사하지 못했어요") } x.remove() };
   try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fb); else fb() } catch (e) { fb() } }
-regActs({ "ms396": function (D0) { var a = inA(D0.id); if (!a) return true; var M = ms396Row(a), R = M.row;
-  var it = [["문서 제목", R[0]], ["이름", R[1]], ["연락처", R[2]], ["계약 시작일", M.ds || "(비어 있음 · 계약기간 추후 안내)"], ["기업명 (서류상)", M.dn || "(서류상 기업명 미입력)"], ["대표자", M.ceo || "(비어 있음)"]];
-  var ov = ovAsk("모두싸인 양식 · " + (a.name || ""), (M.dn ? "" : '<p class="small w393warn">기업 정보 › 입구서 발송 탭의 서류상 기업명이 비어 있어요 · 메일 작업기도 이 경우 발송하지 않아요</p>') +
-    '<table class="t ms396t"><tbody>' + it.map(function (x, i) { return '<tr><th>' + esc(x[0]) + '</th><td>' + esc(x[1]) + '</td><td class="nowrap">' + (i < 3 || (i === 3 && M.ds) || (i === 4 && M.dn) || (i === 5 && M.ceo) ? '<button class="btn xs" data-ms396c="' + i + '">복사</button>' : "") + '</td></tr>' }).join("") + '</tbody></table>' +
-    '<p class="small muted" style="margin:8px 0 0">[한 줄 복사]는 시트 \'모두싸인 양식(NEW)\'과 같은 30칸이에요 (3칸 뒤 빈칸 13개 · 계약 시작일 · 기업명 · 대표자 반복) · 시트의 A열 빈 줄에 붙여 넣으세요</p>',
-    [{ k: "x", l: "닫기" }, { k: "row", l: "한 줄 복사", pri: true }], function (k) { if (k === "row") cp396(R.join("\t")) });
-  ov.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-ms396c]"); if (!b) return; e.stopPropagation(); var i = +b.dataset.ms396c, v = [R[0], R[1], R[2], M.ds, M.dn, M.ceo][i]; cp396(v, b) }, true);
+function ms397Do(L) { var txt = L.map(function (a) { return ms396Row(a).row.join("\t") }).join("\n");
+  cp396(txt, function () { L.forEach(function (a) { if (a.msc !== TODAY) { a.msc = TODAY; logChange("intake_applicants", a.id, a.name, "모두싸인 양식 복사", "", TODAY, "내부") } }); try { if (LIVE && READY) schedulePersist() } catch (e) {} toast(L.length + "명 복사했어요 · 시트 '모두싸인 양식(NEW)'의 A열 빈 줄에 붙여 넣으세요"); render() }) }
+regActs({ "ms397": function () { var L = Object.keys(S.inSel || {}).filter(function (k) { return S.inSel[k] }).map(inA).filter(Boolean); if (!L.length) { toast("복사할 사람을 체크해 주세요"); return true }
+  var noDn = L.filter(function (a) { return !String((comp(a.cid) || {}).intake_name || "").trim() }), noCs = L.filter(function (a) { return !a.cs }), dup = L.filter(function (a) { return a.msc });
+  var w = [noDn.length ? "서류상 기업명이 없는 사람 " + noDn.length + "명 (" + noDn.map(function (a) { return esc(a.name) }).join(", ") + ") · 기업명 칸이 비어요" : "", noCs.length ? "계약 시작일이 없는 사람 " + noCs.length + "명 · 날짜 칸이 비어요" : "", dup.length ? "이미 복사한 사람 " + dup.length + "명 (" + dup.map(function (a) { return esc(a.name) + " " + md(a.msc) }).join(", ") + ")" : ""].filter(Boolean);
+  if (w.length) askConfirm("모두싸인 양식 복사 · " + L.length + "명", w.join("<br>") + "<br>그래도 복사할까요?", "복사", function () { ms397Do(L) }); else ms397Do(L);
   return true } });
 
 /* ============ 렌더 ============ */
