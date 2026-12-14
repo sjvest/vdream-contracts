@@ -2439,6 +2439,9 @@ label.tbd396b{display:flex;gap:4px;align-items:center;cursor:pointer}
 .tbd398td{position:relative}
 input.tbd398on{border-color:#E5A23A!important;box-shadow:0 0 0 1px #E5A23A inset}
 .tbd398k{position:absolute;font-size:10.5px;font-weight:700;color:#9A4B08;background:#FFF4E5;border:1px solid #F0C98A;border-radius:4px;padding:0 4px;pointer-events:none;line-height:14px;white-space:nowrap;z-index:2}
+/* v399 매칭판 이 건만 빼기 */
+.rm399o{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.rm399o>div{border:1px solid var(--line,#E5E3EF);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}
 </style>
 </head>
 <body>
@@ -19702,7 +19705,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v398";APP_VER_ON="12/14";APP_NOTE="계약종료 칸을 누르면 [추후 안내] 말풍선 (줄 높이 그대로) · 이력서 전달 단계는 경과일 없이 회신 대기 · D-day만";
+APP_VER="v399";APP_VER_ON="12/14";APP_NOTE="대체 매칭판 연계 미진행: 이 건만 빼기 · 전체 연계 미진행 · 조율 알림 처음 요청자 줄 없앰";
 
 /* ================================================================
    v208
@@ -30588,7 +30591,7 @@ var _tk349Fmt384 = tk349Fmt; tk349Fmt = function (t, toRec, who) { var F = _tk34
   try { var M = (t.msgs || []).filter(function (m) { return m && m.who !== "자동" }); if (M.length < 2) return F; var last = M[M.length - 1], lt = String(last.text || "").replace(/\s+/g, " ").trim(); if (lt.length > 160) lt = lt.slice(0, 159) + "…";
     var co = v369Co(t), nm = co.list || v369Names(t), rq = v369Req(t), G = v369Tags(t, toRec, who), from = toRec ? "운영파트" : "채용파트", to = toRec ? "채용파트" : "운영파트", sd = tk349Tag(S.me, toRec ? "ops" : "rec"), A = t.asg || {};
     var iv = t.kind === "면접 일정" && A.how ? "면접: " + tk384How(A.how) + (A.place ? " · " + A.place : "") : "";
-    var mk = function (k) { var L = []; if (nm) L.push(nm); L.push("↩ " + from + " → " + to + " · " + lt); if (rq && rq !== lt) L.push("(처음 요청: " + rq + (t.due ? " · ~" + md(t.due) : "") + ")"); if (iv) L.push(iv); L.push("▶ 보낸 사람: " + sd[k]); L.push("▶ 처리자: " + G.pr[k]); L.push("· 처음 요청자: " + G.rq[k]); if (typeof V369_LINE !== "undefined") L.push(V369_LINE); return L.join("\n") };
+    var mk = function (k) { var L = []; if (nm) L.push(nm); L.push("↩ " + from + " → " + to + " · " + lt); if (rq && rq !== lt) L.push("(처음 요청: " + rq + (t.due ? " · ~" + md(t.due) : "") + ")"); if (iv) L.push(iv); L.push("▶ 보낸 사람: " + sd[k]); L.push("▶ 처리자: " + G.pr[k]);/* v399 처음 요청자 줄 없앰 (보낸 사람과 겹침) */ if (typeof V369_LINE !== "undefined") L.push(V369_LINE); return L.join("\n") };
     F.body = mk("ch"); F.app = mk("app"); F.reply = "↩ " + from + " → " + to + " · " + lt + "\n▶ 보낸 사람: " + sd.ch + "\n▶ 처리자: " + G.pr.ch } catch (e) { console.warn("[v384 넘기기 알림]", e) } return F };
 /* 채용 대시보드 › 성과: 헤드헌팅 (기간 = 입사일 기준) */
 vRdash = layer("vRdash", vRdash, 12862, "v384 헤드헌팅 성과", function (p) { return function () { var h = p.apply(this, arguments); try { if (typeof h !== "string" || !(DB.hh || []).length) return h;
@@ -31312,6 +31315,45 @@ regActs({ "ms397": function () { var L = Object.keys(S.inSel || {}).filter(funct
   var w = [noDn.length ? "서류상 기업명이 없는 사람 " + noDn.length + "명 (" + noDn.map(function (a) { return esc(a.name) }).join(", ") + ") · 기업명 칸이 비어요" : "", noCs.length ? "계약 시작일이 없는 사람 " + noCs.length + "명 · 날짜 칸이 비어요" : "", dup.length ? "이미 복사한 사람 " + dup.length + "명 (" + dup.map(function (a) { return esc(a.name) + " " + md(a.msc) }).join(", ") + ")" : ""].filter(Boolean);
   if (w.length) askConfirm("모두싸인 양식 복사 · " + L.length + "명", w.join("<br>") + "<br>그래도 복사할까요?", "복사", function () { ms397Do(L) }); else ms397Do(L);
   return true } });
+
+/* ==========================================================
+   v399 대체 매칭판 '연계 미진행'을 둘로
+     ① [이 건만 빼기] 지금 묶인 자리(그 만료자 자리 · 채용 건)에서만 빠짐 · 다른 자리에는 계속 추천 · 배분
+        · 저장: repl_items x:<후보> data.nopS = { 자리id: 사유 } · 같은 자리에 다시 자동으로 묶이지 않음 (rmHard)
+     ② [전체 연계 미진행] 예전과 같음 (매칭판 전체에서 빠짐)
+     · 자리에 묶이지 않은 후보는 ②만 (예전 창)
+     · 후보 목록 아래 '이 건만 제외 n명' (자리 · 사유 · 되돌리기)
+     · 조율 알림 '처음 요청자' 줄 없앰 (보낸 사람과 겹침 · v380 모듈 수정)
+   ========================================================== */
+function rm399Bound(ck) { return rmMs().filter(function (m) { return m.data.c === ck && m.data.st !== "불합격" }) }
+function rm399Clr() { try { (rm9X().cands || []).forEach(function (c) { c.nopS = undefined }) } catch (e) {} }
+function rm399S(c) { if (!c) return null; if (c.nopS === undefined) { var d = rmG("x", c.key) || {}; c.nopS = d.nopS && typeof d.nopS === "object" ? d.nopS : null } return c.nopS }
+function rm399SlotNm(ctx, sid) { var u = ctx && ctx.sbi && ctx.sbi[sid]; if (!u) return "지난 자리"; return "[" + rmCoNm(u.co) + "] " + (u.job || "") + (u.end ? " · " + md(u.end) + " 만료 자리" : "") }
+/* 같은 자리에 다시 안 묶임 */
+var _rmHard399 = rmHard;
+rmHard = function (c, s) { var ns = rm399S(c); if (ns && s && ns[s.id]) return "이 건 제외 (" + ns[s.id] + ")"; return _rmHard399.apply(this, arguments) };
+/* 창: 묶인 자리가 있으면 두 가지 */
+var _rmNop399 = REG().act["rm9-nop"];
+REG().act["rm9-nop"] = function (D0) { var B = rm399Bound(D0.c); if (!B.length) return _rmNop399.apply(this, arguments); var ctx = rm9X(), m = B[0], sn = rm399SlotNm(ctx, m.data.s);
+  rm9Dlg(rm9Head("연계 미진행") + '<div class="ps"><p class="small muted" style="margin:0 0 8px">지금 묶인 자리: <b>' + esc(sn) + '</b></p>' +
+    '<input id="rm9-nopw" placeholder="사유 (예: 우수인재로 다른 채용건에 연계 · 본인 사정)" style="width:100%"><p class="small" id="rm9-nope" style="color:var(--bad,#c0392b);display:none">사유를 적어 주세요</p>' +
+    '<div class="rm399o"><div><b>이 건만 빼기</b><span class="small muted">이 자리에서만 빠지고, 다른 자리에는 계속 추천 · 배분돼요</span></div><div><b>전체 연계 미진행</b><span class="small muted">매칭판 모든 자리에서 빠져요 (퇴사 예정 · 연락 두절 등)</span></div></div></div>' +
+    '<div class="ps foot"><button class="btn" data-act="modal-close">취소</button><button class="btn" data-act="rm9-nopgo" data-c="' + esc(D0.c) + '">전체 연계 미진행</button><button class="btn pri" data-act="rm399-one" data-c="' + esc(D0.c) + '" data-m="' + esc(m.id) + '">이 건만 빼기</button></div>', 560);
+  setTimeout(function () { var i = document.getElementById("rm9-nopw"); if (i) i.focus() }, 0) };
+regActs({
+  "rm399-one": function (D0) { var w = ((document.getElementById("rm9-nopw") || {}).value || "").trim(); if (!w) { var e = document.getElementById("rm9-nope"); if (e) e.style.display = ""; return true }
+    var m = (DB.rmi || []).find(function (x) { return x.id === D0.m }); if (!m) { $("#modal").innerHTML = ""; render(); return true } var ctx = rm9X(), sid = m.data.s, sn = rm399SlotNm(ctx, sid);
+    var d = rmG("x", D0.c) || {}, ns = Object.assign({}, d.nopS || {}); ns[sid] = w; rmP("x", D0.c, { nopS: ns }); rm399Clr();
+    if (rm9Unreg(m, ctx, false) === false) { toast("이력서를 이미 보낸 후보라 요청에서는 빼지 못했어요 · 매칭판에서만 뺐어요") } rmDelM(m); rmSave();
+    rm9Log("이 건만 제외 · " + D0.c + " · " + sn + " · " + w); $("#modal").innerHTML = ""; toast("이 자리에서만 뺐어요 · 다른 자리에는 계속 추천돼요"); render(); return true },
+  "rm399-un": function (D0) { var d = rmG("x", D0.c) || {}, ns = Object.assign({}, d.nopS || {}); delete ns[D0.s]; rmP("x", D0.c, { nopS: Object.keys(ns).length ? ns : null }); rm399Clr(); rm9Log("이 건 제외 되돌리기 · " + D0.c); render(); return true }
+});
+/* 후보 목록 아래 '이 건만 제외' */
+var _rm9Pool399 = rm9Pool;
+rm9Pool = function (ctx) { var h = _rm9Pool399.apply(this, arguments); try { var L = [];
+    (ctx.cands || []).forEach(function (c) { var ns = rm399S(c); if (!ns || c.nop) return; Object.keys(ns).forEach(function (sid) { L.push({ c: c, sid: sid, w: ns[sid] }) }) });
+    if (L.length) h += '<details class="rm399d" style="margin-top:6px"><summary class="small">이 건만 제외 ' + L.length + '건</summary>' + L.map(function (o) { return '<div class="small">' + esc(o.c.nm) + ' · ' + esc(rm399SlotNm(ctx, o.sid)) + ' · <span class="muted">' + esc(o.w) + '</span> <button class="btn xs" data-act="rm399-un" data-c="' + esc(o.c.key) + '" data-s="' + esc(o.sid) + '">되돌리기</button></div>' }).join("") + '</details>' } catch (e) { console.warn("[v399]", e) }
+  return h };
 
 /* ============ 렌더 ============ */
 function renderMain(){
