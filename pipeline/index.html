@@ -96,9 +96,9 @@ function orgOld(o){var p=plOf(o),C=Array.isArray(o.contacts)?o.contacts:[],win=C
     member:stName(o.owner_id)||p.member||"",accompany:stName(o.sub_owner_id)||p.accompany||"",stage:o.stage==null?0:o.stage,premeil:{"완료":1,"요구":2}[o.pre_mail]||0,school:{"필요":1,"완료":2}[o.edu_status]||0,
     date:o.first_meeting||null,mou_date:o.mou_date||null,memo:o.memo||"",website:o.website||"",region:o.region||"",address:o.address||"",business_card_url:p.business_card_url||null,
     lastcontact:plc>lc?plc:(lc||null),created_by:p.created_by||null,created_by_name:p.created_by_name||"",created_at:o.created_at||iso(o.created_on),updated_at:o.updated_at||o.created_at||null,updated_by_name:p.updated_by_name||"",
-    short_name:o.short_name||"",is_starred:!!o.pin,mou_checklist:p.mou_checklist||null,contacts:C.map(ctOld),member_history:p.member_history||[],is_test:!!p.is_test,always_contact:!!p.always_contact,owner_only_contact:!!p.owner_only_contact,contact_tier:o.tier||null,
+    short_name:o.short_name||"",source_kind:p.source_kind||"",source_detail:p.source_detail||"",is_starred:!!o.pin,mou_checklist:p.mou_checklist||null,contacts:C.map(ctOld),member_history:p.member_history||[],is_test:!!p.is_test,always_contact:!!p.always_contact,owner_only_contact:!!p.owner_only_contact,contact_tier:o.tier||null,
     card_image:BLOB["oimg:"+o.id]||null,business_card_thumb:BLOB["othumb:"+o.id]||null,_vw:o.id})}
-var ORG_DIRECT=["short_name","name","cat","source","event_id","contact","contact_title","phone","mobile","fax","email","member","accompany","stage","premeil","school","date","mou_date","memo","website","region","address","business_card_url","lastcontact","created_by","created_by_name","created_at","updated_at","updated_by_name","is_starred","mou_checklist","contacts","member_history","is_test","always_contact","owner_only_contact","contact_tier","card_image","business_card_thumb","id"];
+var ORG_DIRECT=["short_name","name","cat","source","event_id","contact","contact_title","phone","mobile","fax","email","member","accompany","stage","premeil","school","date","mou_date","memo","website","region","address","business_card_url","lastcontact","created_by","created_by_name","created_at","updated_at","updated_by_name","is_starred","mou_checklist","contacts","member_history","is_test","always_contact","owner_only_contact","contact_tier","source_kind","source_detail","card_image","business_card_thumb","id"];
 function orgNew(p,cur,isNew){var x={},pl={},has=function(k){return k in p},o=cur||{},C=Array.isArray(o.contacts)?o.contacts:[];
   if(has("short_name")&&S(p.short_name).trim())x.short_name=S(p.short_name).trim().slice(0,20);if(has("name")){x.full_name=S(p.name).trim();}
   if(has("cat"))x.category=p.cat||null;if(has("source"))x.found_via=SRC_O2N[p.source]||p.source||null;if(has("event_id"))pl.event_id=txt("evt",p.event_id);
@@ -106,7 +106,7 @@ function orgNew(p,cur,isNew){var x={},pl={},has=function(k){return k in p},o=cur
   if(has("stage"))x.stage=p.stage==null||isNaN(+p.stage)?0:+p.stage;if(has("premeil"))x.pre_mail={1:"완료",2:"요구"}[+p.premeil]||null;if(has("school"))x.edu_status={1:"필요",2:"완료"}[+p.school]||null;
   if(has("date"))x.first_meeting=d10(p.date);if(has("mou_date"))x.mou_date=d10(p.mou_date);if(has("memo"))x.memo=p.memo||"";if(has("website"))x.website=p.website||null;if(has("region"))x.region=p.region||null;if(has("address"))x.address=p.address||null;
   if(has("is_starred"))x.pin=!!p.is_starred;if(has("contact_tier"))x.tier=p.contact_tier||null;
-  ["fax","business_card_url","lastcontact","created_by","created_by_name","updated_by_name","mou_checklist","member_history","is_test","always_contact","owner_only_contact"].forEach(function(k){if(has(k))pl[k]=p[k]});
+  ["fax","source_kind","source_detail","business_card_url","lastcontact","created_by","created_by_name","updated_by_name","mou_checklist","member_history","is_test","always_contact","owner_only_contact"].forEach(function(k){if(has(k))pl[k]=p[k]});
   if(has("lastcontact"))pl.lastcontact=d10(p.lastcontact);
   /* 연락처: 예전 contacts 배열 또는 대표 담당자 칸 */
   if(has("contacts")){C=ctMerge(p.contacts,C,o.id||"n");x.contacts=C}
@@ -1202,6 +1202,7 @@ input[type=datetime-local]{-webkit-font-smoothing:antialiased;font-family:'Prete
         <div class="fg"><label>약칭 (선택) <span style="font-weight:400;color:#6b7280;font-size:11px">운영페이지 목록 · 칩 · 할 일에 보이는 짧은 이름 · 비우면 기관명으로 보여요</span></label><input id="n-short" maxlength="20" placeholder="예: 강서장" autocomplete="off"><div id="n-short-warn" style="display:none;margin-top:4px;font-size:11px;color:#c2410c;font-weight:600"></div></div>
         <div class="fg"><label>기관 유형</label><select id="n-cat"><option>복지관/센터</option><option>협회/협단체</option><option>특수학교/특수학급</option><option>대학교</option><option>직업재활기관</option><option>기타</option></select></div>
         <div class="fg"><label>발굴 경로</label><select id="n-source"><option>서칭</option><option>행사/전시회</option><option>소개</option><option>인바운드</option><option>기타</option></select></div>
+        <div class="fg" id="n-src-wrap" style="display:none"><label>소개 경로 <span style="font-weight:400;color:#6b7280;font-size:11px">누구를 통해 알게 됐는지</span></label><div style="display:flex;gap:6px"><select id="n-src-kind" style="flex:0 0 150px"><option value="">선택</option><option>대표님 지인</option><option>다른 기관</option><option>기타</option></select><input id="n-src-detail" list="src-detail-list" placeholder="소개해 준 분 이름 / 기관명" autocomplete="off" style="flex:1"></div><datalist id="src-detail-list"></datalist></div>
         <div class="fg"><label>관계 등급</label><select id="n-contact-tier"><option value="">미분류</option><option value="협조적"> 협조적 (수시 연락)</option><option value="중립적"> 중립적 (월 1회 발송)</option><option value="부정적"> 부정적 (월 1회 발송, 관계 유지)</option></select></div>
         <div class="fg"><label>담당자명</label><input id="n-contact" placeholder="홍길동 팀장"></div>
         <div class="fg"><label>직책</label><input type="text" id="n-contact-title" placeholder="팀장, 센터장 등"></div>
@@ -3191,6 +3192,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-14-7',date:'2026-12-14',tag:'새 기능',title:'기관 "소개" 경로: 누구를 통한 소개인지 기록',body:['발굴 경로가 "소개"면 대표님 지인 / 다른 기관 / 기타 중에서 고르고 소개해 준 분 이름 · 기관명을 적을 수 있어요','기관 상세 맨 위 발굴 경로 칩과 "소개 경로" 줄에 바로 보여요','기관 등록 · 수정 창에서도 입력해요 (소개를 고르면 칸이 나와요)']},
  {id:'2026-12-14-6',date:'2026-12-14',tag:'수정',title:'입사 확인 목록 정렬 기준을 입사일로 통일',body:['합격 처리 건도 입사일 기준으로 줄을 세워요 (입사일이 없으면 합격일)','입사일이 오래된 순서로 위에서부터 보여요']},
  {id:'2026-12-14-5',date:'2026-12-14',tag:'새 기능',title:'운영페이지 합격 처리가 발굴페이지 확인 목록에 떠요',body:['채용지원 파트가 운영페이지에서 기관 소속 인재를 "합격"으로 처리하면 "운영페이지 입사 확인 필요" 목록에 올라와요','합격 처리된 기업 · 합격일 · 입사일(있으면)이 같이 보여요','[합격 확인 · 반영]을 눌러야 최종합격 · 기업이 반영되고, 누르면 인재 상세가 열려요','입사일이 나중에 들어오면 입사일은 자동으로 보여요']},
  {id:'2026-12-14-4',date:'2026-12-14',tag:'수정',title:'합격 집계에 퇴사(계약종료) 포함 · 운영페이지 입사일 자동 연동',body:['합격했다가 퇴사해 "계약종료"가 된 사람도 합격자로 세요','운영페이지에서 기관 소속 인재가 입사로 연결되면 입사일은 자동으로 보여요','최종합격 · 재직 기업은 발굴 담당자가 [확인 · 반영]을 눌러야 반영돼요','[확인 · 반영]을 누르면 그 인재 상세가 열려서 한 번 더 확인할 수 있어요']},
@@ -7156,6 +7158,7 @@ function saveDraft(type){
         name:document.getElementById('n-name')?.value||'',
         cat:document.getElementById('n-cat')?.value||'',
         source:document.getElementById('n-source')?.value||'',
+        source_kind:document.getElementById('n-src-kind')?.value||'',source_detail:document.getElementById('n-src-detail')?.value||'',
         contact:document.getElementById('n-contact')?.value||'',
         phone:document.getElementById('n-phone')?.value||'',
         email:(document.getElementById('n-email')?.textContent||'').trim(),
@@ -7583,6 +7586,7 @@ function loadOrgForEdit(orgId){
   document.getElementById('n-name').value=o.name||'';
   document.getElementById('n-cat').value=o.cat||'복지관/센터';
   document.getElementById('n-source').value=o.source||'서칭';
+  {const k=document.getElementById('n-src-kind'),d=document.getElementById('n-src-detail');if(k)k.value=o.source_kind||'';if(d)d.value=o.source_detail||'';srcWrapSync()}
   const tierSel=document.getElementById('n-contact-tier');if(tierSel)tierSel.value=o.contact_tier||'';
   document.getElementById('n-contact').value=o.contact||'';
   document.getElementById('n-contact-title').value=o.contact_title||'';
@@ -9559,7 +9563,7 @@ async function saveOrg(){
   const btn=document.getElementById('save-btn');btn.disabled=true;btn.textContent='저장 중...';
   const myName=currentProfile?.name||currentUser?.email||'알 수 없음';
   const orgRow={
-    name,cat:document.getElementById('n-cat').value,source:document.getElementById('n-source').value,event_id:document.getElementById('n-event-id')?.value?parseInt(document.getElementById('n-event-id').value):null,
+    name,cat:document.getElementById('n-cat').value,source:document.getElementById('n-source').value,source_kind:document.getElementById('n-source').value==='소개'?(document.getElementById('n-src-kind')?.value||''):'',source_detail:document.getElementById('n-source').value==='소개'?(document.getElementById('n-src-detail')?.value||'').trim():'',event_id:document.getElementById('n-event-id')?.value?parseInt(document.getElementById('n-event-id').value):null,
     contact:document.getElementById('n-contact').value.trim(),contact_title:document.getElementById('n-contact-title')?.value||null,phone:document.getElementById('n-phone').value.trim(),mobile:document.getElementById('n-mobile')?.value||null,fax:document.getElementById('n-fax')?.value||null,email:getOrgEmailValue(),
     member:document.getElementById('n-member').value,accompany:document.getElementById('n-accompany').value,
     contact_tier:document.getElementById('n-contact-tier')?.value||null,
@@ -9633,6 +9637,7 @@ async function saveOrg(){
   sendGChatOrgAlert(orgRow.name, orgRow.member);
 }
 function clearOrgForm(){
+  {const k=document.getElementById('n-src-kind'),d=document.getElementById('n-src-detail');if(k)k.value='';if(d)d.value='';setTimeout(srcWrapSync,0)}
   ['n-name','n-contact','n-contact-title','n-phone','n-mobile','n-fax','n-date','n-mou-date','n-memo','n-address'].forEach(id=>document.getElementById(id).value='');
   const regionEl=document.getElementById('n-region');if(regionEl)regionEl.value='';
   const tierEl=document.getElementById('n-contact-tier');if(tierEl)tierEl.value='';
@@ -9739,7 +9744,7 @@ async function openOrg(id){
         style="cursor:pointer;border:1.5px dashed #94a3b8;display:inline-flex;align-items:center;gap:4px;padding:3px 10px;"
         onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'"
         onmouseout="this.style.borderColor='#94a3b8';this.style.color=''">
-        ${o.source||'발굴경로'}
+        ${o.source||'발굴경로'}${o.source==='소개'&&(o.source_kind||o.source_detail)?' · '+[o.source_kind,o.source_detail].filter(Boolean).join(' · '):''}
       </span>
       ${linkedEvent?`<span class="badge b-teal">${linkedEvent.name||linkedEvent.title}</span>`:''}
       ${o.accompany?`<span class="badge b-purple">${o.accompany}</span>`:''}
@@ -9754,7 +9759,17 @@ async function openOrg(id){
         `).join('')}
         <button onclick="document.getElementById('source-edit-wrap').style.display='none'" style="padding:6px 12px;border-radius:20px;border:1.5px solid var(--border);background:none;color:var(--text3);font-size:12px;cursor:pointer;">취소</button>
       </div>
+      ${o.source==='소개'?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+        <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:6px;">누구를 통한 소개인가요?</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <select id="src-kind-${id}" style="font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;"><option value="">선택</option>${['대표님 지인','다른 기관','기타'].map(k=>`<option ${o.source_kind===k?'selected':''}>${k}</option>`).join('')}</select>
+          <input id="src-detail-${id}" list="src-detail-list" value="${String(o.source_detail||'').replace(/"/g,'&quot;')}" placeholder="소개해 준 분 이름 / 기관명" autocomplete="off" onfocus="srcWrapSync()" style="flex:1;min-width:160px;font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;">
+          <datalist id="src-detail-list"></datalist>
+          <button onclick="saveOrgSourceDetail(${id})" style="padding:6px 14px;border-radius:6px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">저장</button>
+        </div>
+      </div>`:''}
     </div>
+    ${o.source==='소개'?`<div class="info-row"><span class="info-key">소개 경로</span><span style="cursor:pointer" onclick="toggleSourceEdit(${id})" title="클릭해서 수정">${(o.source_kind||o.source_detail)?[o.source_kind,o.source_detail].filter(Boolean).map(x=>cpv(x)).join(' · '):'<span style="color:var(--text3)">누구를 통한 소개인지 입력해 주세요</span>'}</span></div>`:''}
     <div class="info-row"><span class="info-key">담당자</span>
       <div style="flex:1;">
         ${(o.contacts&&o.contacts.length)?(o.contacts.filter(c=>c.status!=='변경됨'&&c.status!=='퇴사').length?'':'<span style="color:var(--text3);font-size:12px;">현재 담당자 없음 (모두 퇴사·변경 처리됨)</span>')+o.contacts.filter(c=>c.status!=='변경됨'&&c.status!=='퇴사').map(c=>`
@@ -11017,6 +11032,15 @@ function toggleSourceEdit(orgId){
   const wrap=document.getElementById('source-edit-wrap');
   if(wrap)wrap.style.display=wrap.style.display==='none'?'block':'none';
 }
+function srcWrapSync(){const w=document.getElementById('n-src-wrap'),sel=document.getElementById('n-source');if(!w||!sel)return;w.style.display=sel.value==='소개'?'':'none';const dl=document.getElementById('src-detail-list');if(dl&&!dl.children.length)dl.innerHTML=(cache.orgs||[]).map(o=>'<option value="'+String(o.name||'').replace(/"/g,'&quot;')+'">').join('')}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='n-source')srcWrapSync()});
+async function saveOrgSourceDetail(orgId){
+  const kind=document.getElementById('src-kind-'+orgId)?.value||'',detail=(document.getElementById('src-detail-'+orgId)?.value||'').trim();
+  const{error}=await sb.from('orgs').update({source_kind:kind,source_detail:detail}).eq('id',orgId);
+  if(error){toast('오류: '+error.message);return;}
+  const o=cache.orgs.find(x=>x.id===orgId);if(o){o.source_kind=kind;o.source_detail=detail}
+  toast('소개 경로 저장됨');openOrg(orgId);
+}
 async function saveOrgSource(orgId,source){
   const{error}=await sb.from('orgs').update({source}).eq('id',orgId);
   if(error){toast('오류: '+error.message);return;}
@@ -11024,6 +11048,7 @@ async function saveOrgSource(orgId,source){
   if(o)o.source=source;
   toast('발굴경로 수정됨 ');
   openOrg(orgId);
+  if(source==='소개')setTimeout(()=>{const w=document.getElementById('source-edit-wrap');if(w)w.style.display='block'},0);
 }
 async function saveMouDate(orgId){
   const dateVal=document.getElementById('mou-date-input').value;
