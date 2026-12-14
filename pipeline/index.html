@@ -3192,6 +3192,8 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-14-9',date:'2026-12-14',tag:'새 기능',title:'미팅록 미작성 알림',body:['단계가 "미팅 완료"인데 미팅 기록이 없는 기관은 화면 위 알림 배너에 "미팅록 미작성"으로 떠요','알림을 누르면 기관 상세가 열려요. 미팅 기록을 쓰면 알림이 사라져요']},
+ {id:'2026-12-14-8',date:'2026-12-14',tag:'수정',title:'미팅 완료로 단계를 바꾸면 미팅록 작성 필수',body:['기관 상세의 단계 변경에서 "미팅 완료"를 고르면 미팅 제목 · 내용을 꼭 써야 바뀌어요 (같이 미팅 기록으로 저장돼요)','이미 미팅 기록이 있는 기관은 그대로 바꿀 수 있어요','기관 수정 창에서 미팅록 없이 단계만 미팅 완료로 바꾸는 것도 막았어요']},
  {id:'2026-12-14-7',date:'2026-12-14',tag:'새 기능',title:'기관 "소개" 경로: 누구를 통한 소개인지 기록',body:['발굴 경로가 "소개"면 대표님 지인 / 다른 기관 / 기타 중에서 고르고 소개해 준 분 이름 · 기관명을 적을 수 있어요','기관 상세 맨 위 발굴 경로 칩과 "소개 경로" 줄에 바로 보여요','기관 등록 · 수정 창에서도 입력해요 (소개를 고르면 칸이 나와요)']},
  {id:'2026-12-14-6',date:'2026-12-14',tag:'수정',title:'입사 확인 목록 정렬 기준을 입사일로 통일',body:['합격 처리 건도 입사일 기준으로 줄을 세워요 (입사일이 없으면 합격일)','입사일이 오래된 순서로 위에서부터 보여요']},
  {id:'2026-12-14-5',date:'2026-12-14',tag:'새 기능',title:'운영페이지 합격 처리가 발굴페이지 확인 목록에 떠요',body:['채용지원 파트가 운영페이지에서 기관 소속 인재를 "합격"으로 처리하면 "운영페이지 입사 확인 필요" 목록에 올라와요','합격 처리된 기업 · 합격일 · 입사일(있으면)이 같이 보여요','[합격 확인 · 반영]을 눌러야 최종합격 · 기업이 반영되고, 누르면 인재 상세가 열려요','입사일이 나중에 들어오면 입사일은 자동으로 보여요']},
@@ -3510,6 +3512,11 @@ function checkAlerts(manual=false){
       alerts.push({type:'warn',icon:'ti-handshake',title:`미팅 후 ${days}일 미연락`,msg:`${o.name} · 담당: ${o.member||'미배정'}`,link:'orgs',orgId:o.id});
       if(manual)sendPushNotification(`[미연락] 미팅 후 미연락`,`${o.name} - 미팅 후 ${days}일 경과`);
     }
+  });
+
+  // 3-2. 미팅 완료 단계인데 미팅록이 없는 기관 (2026-12-14)
+  (cache.orgs||[]).filter(o=>o.stage===2&&!o.is_test&&!String(o.name||'').includes('[테스트]')&&!orgHasMeeting(o.id)).forEach(o=>{
+    alerts.push({type:'warn',icon:'ti-notes',title:'미팅록 미작성',msg:`${o.name} · 미팅 완료인데 미팅 기록이 없어요 · 담당: ${o.member||'미배정'}`,link:'orgs',orgId:o.id});
   });
 
   // 4. 행사 1주일 전
@@ -9580,6 +9587,7 @@ async function saveOrg(){
     {const prev0=(cache.orgs||[]).find(o=>o.id===editOrgId);
     if(!prev0||prev0.name!==name){const dE=checkOrgDup(name,editOrgId,await orgDupFreshList());if(dE&&dE.level==='block'){alert(orgDupBlockMsg(name,dE));btn.disabled=false;btn.innerHTML=' 저장';return;}
       if(dE&&dE.level==='warn'&&!confirm(`이름이 비슷한 기관 "${dE.org.name}"이(가) 이미 있어요. (${dE.why})\n입력한 이름: "${name}"\n\n같은 기관인지 한 번 더 확인해 주세요.\n정말 다른 기관이면 계속 저장하세요.\n\n계속 저장하시겠어요?`)){btn.disabled=false;btn.innerHTML=' 저장';return;}}}
+    if(stageMeetingNeeded(editOrgId,orgRow.stage)){alert('미팅 완료로 바꾸려면 미팅록이 먼저 필요해요.\n\n기관 상세의 "미팅 기록"에서 미팅록을 작성하거나, 기관 상세 아래 "단계 변경"에서 미팅록과 함께 바꿔 주세요.');btn.disabled=false;btn.innerHTML=' 저장';return}
     showConfirm({
       title:'기관 정보 수정',sub:`"${name}" 정보를 수정합니다`,
       msg:`입력한 내용으로 기관 정보가 업데이트돼요.\n\n계속하시겠어요?`,
@@ -9974,6 +9982,12 @@ async function openOrg(id){
       </select>
       <input type="date" id="m-stage-mou-date" value="${o.mou_date||''}" title="MOU 체결일 (실제 발생일로 지정 가능, 예: 지난주 금요일)" style="display:${o.stage>=5?'inline-block':'none'};font-size:11px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);">
       <button class="btn btn-primary btn-sm" onclick="updateOrgStage()">단계 변경</button>
+      <div id="m-stage-meeting" style="display:none;width:100%;padding:10px 12px;border:1.5px solid #f59e0b;border-radius:var(--radius-sm);background:#fffbeb;">
+        <div style="font-size:12px;font-weight:700;color:#b45309;margin-bottom:6px;">미팅 완료로 바꾸려면 미팅록을 꼭 작성해 주세요 <span style="color:#dc2626">*</span></div>
+        <div style="display:flex;gap:6px;margin-bottom:6px;"><input id="m-mt-title" placeholder="미팅 제목 (예: 취업지원 담당자 미팅)" style="flex:1;font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;"><input type="date" id="m-mt-date" style="font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;"></div>
+        <input id="m-mt-loc" placeholder="장소 (선택)" style="width:100%;font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;margin-bottom:6px;">
+        <textarea id="m-mt-content" placeholder="미팅 내용 (필수)" style="width:100%;min-height:70px;font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;resize:vertical;"></textarea>
+      </div>
       <select id="m-contact-tier-sel" onchange="updateOrgContactTier(${id},this.value)" title="관계 등급 — 언제든 바꿀 수 있어요" style="font-size:11px;padding:5px 8px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);">
         <option value="" ${!o.contact_tier?'selected':''}>등급 미분류</option>
         <option value="협조적" ${o.contact_tier==='협조적'?'selected':''}> 협조적</option>
@@ -11058,7 +11072,10 @@ async function saveMouDate(orgId){
   if(o)o.mou_date=dateVal||null;
   toast('MOU 예정일 저장됨 ');openOrg(orgId);
 }
+function orgHasMeeting(orgId){return (cache.logs||[]).some(l=>l.org_id===orgId&&l.contact_type==='미팅')}
+function stageMeetingNeeded(orgId,newStage){const o=cache.orgs.find(x=>x.id===orgId);return Number(newStage)===2&&o&&Number(o.stage)!==2&&!orgHasMeeting(orgId)}
 function toggleMouStageDateInput(){
+  {const sel0=document.getElementById('m-stage-sel'),box=document.getElementById('m-stage-meeting');if(sel0&&box){const need=stageMeetingNeeded(currentOrgId,sel0.value);box.style.display=need?'block':'none';if(need){const d=document.getElementById('m-mt-date');if(d&&!d.value)d.value=today()}}}
   const sel=document.getElementById('m-stage-sel');
   const dateEl=document.getElementById('m-stage-mou-date');
   if(!sel||!dateEl)return;
@@ -11071,6 +11088,17 @@ async function updateOrgStage(){
   const t=today();
   const payload={stage:newStage,lastcontact:t};
   const o=cache.orgs.find(x=>x.id===currentOrgId);
+  /* 2026-12-14: 미팅 완료로 바꿀 때는 미팅록 작성이 필수 (이미 미팅 기록이 있는 기관은 건너뜀) */
+  if(stageMeetingNeeded(currentOrgId,newStage)){
+    if(isGuest){toast('게스트 모드에서는 수정할 수 없습니다.');return;}
+    const mt=(document.getElementById('m-mt-title')?.value||'').trim(),mc=(document.getElementById('m-mt-content')?.value||'').trim(),md=document.getElementById('m-mt-date')?.value||t,ml=(document.getElementById('m-mt-loc')?.value||'').trim();
+    if(!mt){toast('미팅 완료로 바꾸려면 미팅 제목을 입력해 주세요');document.getElementById('m-mt-title')?.focus();return;}
+    if(!mc){toast('미팅 완료로 바꾸려면 미팅 내용을 입력해 주세요');document.getElementById('m-mt-content')?.focus();return;}
+    const memo=ml?`장소: ${ml}\n${mc}`:mc;
+    const{data:lg,error:le}=await sb.from('contact_logs').insert({org_id:currentOrgId,summary:mt,memo,date:md,logged_at:new Date().toISOString(),created_by:currentUser?.id||null,created_by_name:currentProfile?.name||currentUser?.email||'알 수 없음',contact_type:'미팅',status:'완료'}).select().single();
+    if(le){toast('미팅록이 저장되지 않아 단계를 바꾸지 않았어요: '+le.message);return;}
+    cache.logs.unshift(lg);payload.lastcontact=md;
+  }
   // 미팅 완료(2) 이상으로 처음 바뀔 때 첫 미팅일(date)이 비어있으면 오늘로 자동 기록한다.
   // 이 값이 Analytics KPI '미팅완료' 집계 기준이라, 안 채워지면 단계는 바뀌어도 카운팅에서 빠진다 (2026-08-20 발견).
   if(newStage>=2&&!o?.date)payload.date=t;
