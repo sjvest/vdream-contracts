@@ -233,6 +233,7 @@ function tlAlias(){var A=raw.talent_picks||[],B=raw.portfolios||[];if(_TA.a===A&
 function pfCompTl(id){tlAlias();var k=_TA.r&&_TA.r[id];return k?(raw.talent_picks||[]).find(function(x){return x.id===k}):null}
 function talOld(k,t){/* 2026-11-30: 인재영입의 상태·기업명·계약종료일은 담당자가 직접 입력한 값만 쓴다 (재직 기록에서 자동으로 가져오지 않음) */var p=plOf(t);if(k==="pf"){var _c=pfCompTl(t.id);if(_c){var _cp=plOf(_c),_o=Object.assign({},_cp,p);if(!p.status&&_cp.status)_o.status=_cp.status;if((_cp.status_history||[]).length>(p.status_history||[]).length)_o.status_history=_cp.status_history;p=_o}}var w0=t.worker_id?rFind("workers",t.worker_id):null,w=(k==="pf"||t.name)?null:w0,e=null,st0=t.status||"";
   var vst=k==="pf"?{"대기":"인재등록","제안중":"채용지원","면접":"서류합격","취업완료":"최종합격","기타":"지원취소"}[st0]:{"대기":"인재등록","연계중":"채용지원","연계완료":"최종합격","종료":"지원취소","보류":"지원취소"}[st0];
+  if(!p.status&&vst==="최종합격")vst=""; /* 2026-12-14: 운영페이지 연계완료·취업완료는 합격으로 자동 연결하지 않는다 (직접 입력·입사 확인 버튼으로만 합격) */
   var stt=p.status||(t.close_type==="자동"?"":vst)||"인재등록"; /* 운영페이지가 입사를 보고 자동으로 닫은 건은 상태로 쓰지 않는다 */
   var jobs=k==="pf"?(t.jobs||[]):(t.wish_jobs||(t.wish_job?[t.wish_job]:[]));
   return Object.assign({},p.extra||{},{id:num("tal",talKey(k,t.id)),name:(k==="pf"?t.name:(t.name||(w&&w.name)))||"",org_id:t.src_org_id?num("org",t.src_org_id):null,source_org_id:t.src_org_id?num("org",t.src_org_id):null,
@@ -245,7 +246,7 @@ function talOld(k,t){/* 2026-11-30: 인재영입의 상태·기업명·계약종
     _vw:t.id,_k:k})}
 function wkTal(w){var E=(raw.employments||[]).filter(function(e){return e.worker_id===w.id&&!e.cancelled}).sort(function(a,b){return String(b.created_at||"").localeCompare(String(a.created_at||""))}),e=E[0],end=e?curEnd(e.id):null;
   var st1=((raw.contract_terms||[]).filter(function(x){return e&&x.employment_id===e.id}).sort(function(a,b){return(a.seq||0)-(b.seq||0)})[0]||{}).start_date||null;
-  var og=rFind("organizations",w.org_id);return{id:num("tal","wk:"+w.id),name:w.name||"",org_id:num("org",w.org_id),source_org_id:num("org",w.org_id),channel:"기관연계",referrer:null,job:e&&e.dept||"",member:og?stName(og.owner_id):"",date:st1,status:end&&end<today()?"계약종료":"최종합격",memo:"운영페이지 근로자 DB · 기관 소속 근로자",
+  var og=rFind("organizations",w.org_id);return{id:num("tal","wk:"+w.id),name:w.name||"",org_id:num("org",w.org_id),source_org_id:num("org",w.org_id),channel:"기관연계",referrer:null,job:e&&e.dept||"",member:og?stName(og.owner_id):"",date:st1,status:end&&end<today()?"계약종료":"인재등록",memo:"운영페이지 근로자 DB · 기관 소속 근로자",
     hire_company:e?compName(e.company_id):null,contract_end_date:end,join_date:st1,phone:w.phone||null,birth_date:w.birth_date||null,disability_type:w.disability_type||null,disability_grade:w.disability_level||null,created_by:null,created_by_name:"V-Work",created_at:st1,updated_at:null,updated_by_name:"",
     event_id:null,is_test:false,status_history:[],availability_status:null,files:[],_vw:w.id,_k:"wk"}}
 function talShow(k,t){var p=plOf(t);return!!(t.src_org_id||p.src||/^예전 앱/.test(String((k==="pf"?t.note:t.reason)||"")))}
@@ -3188,6 +3189,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-14-2',date:'2026-12-14',tag:'수정',title:'합격자 자동 연결 중단 · 합격자 명단 정리',body:['운영페이지에서 입사가 등록돼도 발굴페이지 "최종합격"으로 자동 반영되지 않아요','합격은 직접 입력하거나 "입사 확인" 버튼을 눌렀을 때만 돼요','확인하신 명단 기준으로 합격 상태를 정리했어요 (기관 소속이 아닌 2명, 실제 근무 X 1명은 제외)']},
  {id:'2026-12-14-1',date:'2026-12-14',tag:'수정',title:'채용 마감 임박 알림: 같은 직무명이 여러 번 뜨던 것 정리',body:['"음악, 음악, 음악"처럼 겹쳐 나오던 직무명을 한 번만 보여줘요','구글 챗 알림과 화면 알림 모두 적용돼요']},
  {id:'2026-12-09-1',date:'2026-12-09',tag:'수정',title:'발굴페이지 첫 화면 불러오기 속도 개선',body:['운영 데이터를 한 쪽씩 차례로 받던 것을 한꺼번에 받도록 바꿨어요','소통 기록처럼 건수가 많은 표에서 특히 빨라질 수 있어요']},
  {id:'2026-12-01-10',date:'2026-12-01',tag:'새 기능',title:'운영페이지: 인재 풀 창에 소속 기관 표시',body:['운영페이지 인재 풀 창에서 이름 옆과 "한눈에" 맨 위에 소속 기관명이 떠요']},
