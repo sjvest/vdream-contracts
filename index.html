@@ -2469,6 +2469,25 @@ input.tbd398on{border-color:#E5A23A!important;box-shadow:0 0 0 1px #E5A23A inset
 .jl309L.lv403a{border:1px dashed currentColor;background:transparent}
 select.lv403a{border-style:dashed}
 .jl403xt th.num,.jl403xt td.num{text-align:right}
+/* v404 단가표 */
+.jl404cat{margin-top:16px}.jl404cat h4{margin:0 0 2px;font-size:14px;color:#433594}
+.jl404cat .jl403g{margin-top:8px}
+.jl404g{color:#9A97AA!important}
+.jl404bs{font-size:11px;color:#8A879C;background:#F1F0F5;border-radius:4px;padding:0 5px}
+.jl404iso{font-size:11px;color:#584C9D;border:1px dashed #9B8CF2;border-radius:4px;padding:0 5px;white-space:nowrap}
+.pill.jl404n{background:#F1F0F5;color:#9A97AA}
+.jl403l .pill{white-space:nowrap}
+.jl404t{margin-top:12px}.jl404t td,.jl404t th{padding:7px 10px}
+.jl404t .jl404tc td{background:#584C9D;color:#fff;font-weight:700;font-size:12px;padding:5px 10px}
+.jl404t .jl404tg td{background:#F7F6FC;border-top:2px solid #E5E3EF}
+.jl404t .jl404ind{padding-left:16px;display:inline-block}
+.jl404note{margin-top:2px;font-size:11.5px}
+.jl404t th.num,.jl404t td.num{text-align:right}
+.jl404clk{cursor:pointer}.jl403l.jl404clk:hover,.jl404t tr.jl404clk:hover td{background:#F7F6FC}
+.jl404ar{font-size:10px;color:#A9A6B8;margin-left:4px}
+.jl404co{background:#F7F6FC;border:1px solid #E5E3EF;border-radius:8px;padding:8px 10px;margin:6px 0 4px}
+.jl404co ol{margin:6px 0 0;padding-left:20px}.jl404co li{margin:3px 0}
+.jl404nm{margin-top:2px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -19732,7 +19751,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v403";APP_VER_ON="12/14";APP_NOTE="단가표 직무 카드 · 기준 연도(내년 최저시급) · 레벨 없는 기록 빼기 · 자동 추정 레벨 점선 · 근로자 DB 레벨 · 입사 때 레벨 저장 · 수급 요청 스레드에 이력서 전달 완료 · 조건 변경 답글";
+APP_VER="v404";APP_VER_ON="12/14";APP_NOTE="단가표 월급 105시간 기준 · 만원 단위 · 레벨 순서 보정 · 카드 / 표 · 사무 · 디자인 · 예술 묶음 · 범위 줄 뺌 · 채용까지 라벨 · 근무시간 의심 기록 빼기";
 
 /* ================================================================
    v208
@@ -31536,37 +31555,79 @@ loadAll = layer("loadAll", loadAll, 13041, "v403 레벨 자동 추정 칸", func
 function jl403Yr() { var cy = +String(TODAY).slice(0, 4), m = +String(TODAY).slice(5, 7); if (!S.jl403y) S.jl403y = m >= 11 && JL312_MW[cy + 1] ? "next" : "cur"; return S.jl403y === "next" && JL312_MW[cy + 1] ? cy + 1 : cy }
 function jl403Conv(w) { var cy = +String(TODAY).slice(0, 4), y = jl403Yr(), cur = jlMW(), nx = y > cy ? JL312_MW[y] : cur;
   if (w == null || isNaN(w)) return { t: "-" }; if (w <= cur + 0.5) return { min: 1, v: nx }; if (w < nx) return { fit: 1, v: nx, was: w }; return { v: w, up: w - nx } }
-function jl403Row(r, F) { var mon = F.pay === "m", hh = r.dayH || 4, o = jl403Conv(r.w), dot = r.nw === 0 ? '<i class="jl403d b" title="기록 없음 · 기본값"></i>' : r.wAdj ? '<i class="jl403d a" title="기록이 적어 기본값과 섞음"></i>' : "";
-  if (mon) return '<b class="jl403big">' + jlWon(jlMonth(o.v || r.w, hh)) + '</b>' + dot + (o.min ? ' <span class="jl403min">최저시급 기준</span>' : "");
-  if (o.min) return '<span class="jl403min big">최저시급</span>' + dot;
-  return '<b class="jl403big">' + jlWon(o.v) + '</b>' + dot + (o.fit ? ' <span class="jl403fit" title="평균 ' + jlWon(o.was) + ' · ' + jl403Yr() + '년 최저보다 낮아 최저로 맞춤">최저 맞춤</span>' : o.up >= 1 ? ' <span class="jl403up">최저 +' + Math.round(o.up).toLocaleString("ko-KR") + '</span>' : "") }
-function jl403Rng(r) { if (!r.nw || r.wMin == null) return ""; var a = jl403Conv(r.wMin), b = jl403Conv(r.wMax), t = function (o) { return o.min ? "최저시급" : jlWon(o.v) }, A = t(a), B = t(b); return A === B ? A : A + " ~ " + B }
-function jl403Cards(F, L) { var pct = F.view === "pct", tot = { req: 0, hire: 0 }; L.forEach(function (r) { tot.req += r.req; tot.hire += r.hire });
-  var dc = function (d) { return d == null ? "" : d <= 17 ? "d1" : d <= 27 ? "d2" : "d3" }, G = [];
-  L.forEach(function (r) { var k = (r.job || "직무 미입력") + (r.std ? " · " + r.std : ""), g = G.find(function (x) { return x.k === k }); if (!g) G.push(g = { k: k, rows: [], req: 0, hire: 0 }); g.rows.push(r); g.req += r.req; g.hire += r.hire });
-  return '<div class="jl403g">' + G.map(function (g) { var dots = g.hire >= 10 ? "●●●" : g.hire >= 3 ? "●●○" : g.hire >= 1 ? "●○○" : "○○○";
-    return '<div class="jl403c' + (g.hire ? "" : " jl403z") + '"><div class="jl403h"><b>' + esc(g.k) + '</b><span class="jl403r" title="채용 기록 ' + g.hire + '명 · 많을수록 믿을 만해요">' + dots + '</span></div>' +
-      '<div class="small muted jl403s">요청 ' + g.req + '건 · 채용 ' + g.hire + '명' + (pct && tot.req ? ' · 요청 비중 ' + Math.round(g.req * 100 / tot.req) + '%' : "") + '</div>' +
-      g.rows.map(function (r) { var dv = r.d == null ? "-" : Math.round(r.d) + "일", rg = jl403Rng(r), fl = (r.merged ? '<span class="jl309s" title="합친 요청 포함">합침 ' + r.merged + '</span>' : '') + (r.hist ? '<span class="jl309s" title="과거 채용 기록 포함">과거 ' + r.hist + '</span>' : '');
-        return '<div class="jl403l"><span class="jl309L L' + esc(r.lv) + '" title="' + esc((typeof jl312Jd === "function" ? jl312Jd(r.job)[r.lv] : "") || "") + '">' + esc(r.lv) + '</span><span class="jl403w">' + jl403Row(r, F) + '</span><span class="pill ' + dc(r.d) + '" title="채용 요청 → 입사까지 평균">' + dv + (r.nd === 0 ? ' <i class="jl403d b"></i>' : r.dAdj ? ' <i class="jl403d a"></i>' : "") + '</span></div>' +
-          '<div class="small muted jl403ls">' + [F.split && r.cond ? esc(r.cond) : "", rg ? "범위 " + rg : "", r.hire ? "채용 " + r.hire + "명" + (pct && r.req ? " · 충원율 " + Math.round(r.hire * 100 / r.req) + "%" : "") + (r.mult != null ? " · 후보 " + (Math.round(r.mult * 10) / 10) + "배" : "") + (r.dMed != null ? " · 중간 " + Math.round(r.dMed) + "일" : "") : "채용 기록 없음"].filter(Boolean).join(" · ") + fl + '</div>' }).join("") + '</div>' }).join("") + '</div>' }
+/* v404 월급 = 시급 × 105시간 (주5일 · 하루 4시간 · 주휴) · 만원 단위 · 레벨 순서 보정 · 범위 줄 뺌 · 카드 / 표 · 직무 묶음 */
+var JL404_H = 105;
+function jl404Man(w) { return w ? Math.round(w * JL404_H / 10000).toLocaleString("ko-KR") + "만원" : "-" }
+var JL404_CAT = [["사무", ["사무행정", "뉴스스크랩", "마케팅"]], ["디자인", ["디자인"]], ["예술", ["미술", "음악"]], ["체육", ["체육"]]];
+function jl404Cat(job) { for (var i = 0; i < JL404_CAT.length; i++) if (JL404_CAT[i][1].indexOf(job) >= 0) return JL404_CAT[i][0]; return "기타" }
+/* 같은 직무 안에서 하 ≤ 중 ≤ 상 (기록 수로 가중한 순서 맞춤 · 기본값 줄은 가중치 작게) */
+function jl404Iso(rows) { var O = ["하", "중", "상"], A = rows.filter(function (r) { return O.indexOf(r.lv) >= 0 && r.w != null }).sort(function (a, b) { return O.indexOf(a.lv) - O.indexOf(b.lv) });
+  var B = A.map(function (r) { return { v: r.w, n: r.nw > 0 ? r.nw : 0.3, rs: [r] } });
+  for (var i = 0; i < B.length - 1;) { if (B[i].v > B[i + 1].v + 0.5) { var n = B[i].n + B[i + 1].n; B.splice(i, 2, { v: (B[i].v * B[i].n + B[i + 1].v * B[i + 1].n) / n, n: n, rs: B[i].rs.concat(B[i + 1].rs) }); if (i > 0) i-- } else i++ }
+  B.forEach(function (b) { b.rs.forEach(function (r) { r._w0 = r.w; r._iso = b.rs.length > 1 && Math.abs(b.v - r.w) >= 1; r._wd = b.v }) });
+  rows.forEach(function (r) { if (r._wd == null) r._wd = r.w }) }
+function jl403Row(r, F) { var mon = F.pay === "m", w = r._wd != null ? r._wd : r.w, o = jl403Conv(w), base = r.nw === 0;
+  var tip = "채용 " + r.hire + "명 · 시급 기록 " + (r.nw || 0) + "건" + (base ? " · 기록이 없어 기본값" : r.wAdj ? " · 기록이 적어 기본값과 섞음" : "") + (r._iso ? " · 레벨 순서 보정 (실측 " + jlWon(r._w0) + ")" : "");
+  var dot = !base && r.wAdj ? '<i class="jl403d a"></i>' : "", iso = r._iso ? ' <span class="jl404iso">순서 보정</span>' : "", bs = base ? ' <span class="jl404bs">기본값</span>' : "";
+  if (mon) return '<span title="' + esc(tip) + '"><b class="jl403big' + (base ? " jl404g" : "") + '">' + jl404Man(o.v || w) + '</b>' + dot + bs + iso + (o.min ? ' <span class="jl403min">최저시급</span>' : "") + '</span>';
+  if (o.min) return '<span title="' + esc(tip) + '"><span class="jl403min big' + (base ? " jl404g" : "") + '">최저시급</span>' + dot + bs + iso + '</span>';
+  return '<span title="' + esc(tip) + '"><b class="jl403big' + (base ? " jl404g" : "") + '">' + jlWon(o.v) + '</b>' + dot + bs + iso + (o.fit ? ' <span class="jl403fit">최저 맞춤</span>' : o.up >= 1 ? ' <span class="jl403up">최저 +' + Math.round(o.up).toLocaleString("ko-KR") + '</span>' : "") + '</span>' }
+function jl404Day(r) { var base = r.nd === 0, v = r.d == null ? "-" : Math.round(r.d) + "일", dc = r.d == null ? "" : r.d <= 17 ? "d1" : r.d <= 27 ? "d2" : "d3";
+  return '<span class="pill ' + (base ? "jl404n" : dc) + '" title="채용 요청 등록일 → 입사(예정)일 평균' + (base ? " · 기록이 없어 기본값" : r.dAdj ? " · 기록이 적어 기본값과 섞음" : "") + '">채용까지 ' + v + (!base && r.dAdj ? ' <i class="jl403d a"></i>' : "") + '</span>' }
+function jl404Groups(F, L) { var G = [];
+  L.forEach(function (r) { var k = (r.job || "직무 미입력") + (r.std ? " · " + r.std : "") + (F.split && r.cond ? " | " + r.cond : ""), g = G.find(function (x) { return x.k === k }); if (!g) G.push(g = { k: k, nm: (r.job || "직무 미입력") + (r.std ? " · " + r.std : ""), cond: F.split ? r.cond : "", cat: jl404Cat(r.job), rows: [], req: 0, hire: 0 }); g.rows.push(r); g.req += r.req; g.hire += r.hire });
+  G.forEach(function (g) { jl404Iso(g.rows); g.rows.sort(function (a, b) { return ["상", "중", "하"].indexOf(a.lv) - ["상", "중", "하"].indexOf(b.lv) }) });
+  var C = JL404_CAT.map(function (c) { return c[0] }).concat(["기타"]);
+  return C.map(function (c) { return { c: c, G: G.filter(function (g) { return g.cat === c }) } }).filter(function (x) { return x.G.length }) }
+function jl404Dots(g) { return g.hire >= 10 ? "●●●" : g.hire >= 3 ? "●●○" : g.hire >= 1 ? "●○○" : "○○○" }
+/* v404 레벨 줄을 누르면 그 레벨 근로자가 일하는 기업 (실제 입사 건 · 이름은 관리자 · 운영파트만) */
+function jl404Emps(r, F) { var rg = jl312Range(F);
+  return (DB.employments || []).filter(function (e) { if (!e || e.cancelled || !e.job) return false; var ej = jlEffJob(e.job, e.job_detail); if (ej !== r.job) return false;
+    if (ej === "사무행정" && (jlEmpStd(e).v || "") !== (r.std || "")) return false; if ((jlEmpLv(e).v || "") !== r.lv) return false;
+    var s = jlEmpStart(e); if (rg.from && s && s < rg.from && !activeEmp(e)) return false; if (rg.to && s && s > rg.to) return false;
+    if (F.split && r.cond && typeof jlCondLab === "function" && jlCondLab(jlCondE(e)) !== r.cond) return false; return true }) }
+function jl404Co(r, F) { var E = jl404Emps(r, F), can = jlCanPay(), M = {};
+  E.forEach(function (e) { var m = M[e.company] || (M[e.company] = { cid: e.company, n: 0, on: 0, E: [] }); m.n++; if (activeEmp(e)) m.on++; m.E.push(e) });
+  var L = Object.keys(M).map(function (k) { return M[k] }).sort(function (a, b) { return b.n - a.n || b.on - a.on });
+  if (!L.length) return '<div class="jl404co"><span class="small muted">이 레벨로 입사한 기록이 없어요 · 채용 요청 기록만 있어요</span></div>';
+  return '<div class="jl404co"><div class="small"><b>' + esc(r.job + (r.std ? " · " + r.std : "") + " · " + r.lv) + '</b> · ' + E.length + '명 · 기업 ' + L.length + '곳' + (can ? "" : ' <span class="muted">· 이름은 관리자 · 운영파트만 보여요</span>') + '</div><ol>' +
+    L.map(function (m) { return '<li>' + (comp(m.cid) ? clink(m.cid) : '<span class="muted">기업 없음</span>') + ' <span class="small">' + m.n + '명' + (m.on ? ' <span class="muted">(재직 ' + m.on + (m.n > m.on ? " · 종료 " + (m.n - m.on) : "") + ')</span>' : ' <span class="muted">(모두 종료)</span>') + '</span>' +
+      (can ? '<div class="small jl404nm">' + m.E.map(function (e) { return wlink(e.worker) + (activeEmp(e) ? "" : '<span class="muted">(종료)</span>') }).join(" · ") + '</div>' : "") + '</li>' }).join("") + '</ol></div>' }
+function jl403Cards(F, L) { var pct = F.view === "pct", tot = L.reduce(function (s, r) { return s + r.req }, 0);
+  return jl404Groups(F, L).map(function (S0) { return '<div class="jl404cat"><h4>' + esc(S0.c) + ' <span class="small muted">' + S0.G.length + '개 직무</span></h4><div class="jl403g">' + S0.G.map(function (g) {
+    return '<div class="jl403c' + (g.hire ? "" : " jl403z") + '"><div class="jl403h"><b>' + esc(g.nm) + '</b><span class="jl403r" title="채용 기록 ' + g.hire + '명 · 많을수록 믿을 만해요">' + jl404Dots(g) + '</span></div>' +
+      '<div class="small muted jl403s">' + (g.cond ? esc(g.cond) + " · " : "") + '요청 ' + g.req + '건 · 채용 ' + g.hire + '명' + (pct && tot ? ' · 요청 비중 ' + Math.round(g.req * 100 / tot) + '%' : "") + '</div>' +
+      g.rows.map(function (r) { var op = S.jl404o === r.key; return '<div class="jl403l jl404clk' + (op ? " on" : "") + '" data-act="jl404-o" data-k="' + esc(r.key) + '" title="눌러서 이 레벨 근로자가 일하는 기업 보기"><span class="jl309L L' + esc(r.lv) + '">' + esc(r.lv) + '</span><span class="jl403w">' + jl403Row(r, F) + '</span>' + jl404Day(r) + '<span class="jl404ar">' + (op ? "▲" : "▼") + '</span></div>' + (op ? jl404Co(r, F) : "") }).join("") + '</div>' }).join("") + '</div></div>' }).join("") }
+function jl404Tbl(F, L) { var mon = F.pay === "m";
+  return '<table class="t jl404t"><thead><tr><th>직무 · 레벨</th><th class="num">' + (mon ? "월급 (105시간)" : "평균 시급") + '</th><th class="num">채용까지</th></tr></thead><tbody>' + jl404Groups(F, L).map(function (S0) {
+    return '<tr class="jl404tc"><td colspan="3">' + esc(S0.c) + '</td></tr>' + S0.G.map(function (g) { return '<tr class="jl404tg' + (g.hire ? "" : " jl403z") + '"><td colspan="3"><b>' + esc(g.nm) + '</b> ' + (g.cond ? '<span class="small muted">' + esc(g.cond) + '</span> ' : "") + '<span class="jl403r" title="채용 기록 ' + g.hire + '명">' + jl404Dots(g) + '</span></td></tr>' +
+      g.rows.map(function (r) { var op = S.jl404o === r.key; return '<tr class="jl404tr jl404clk' + (g.hire ? "" : " jl403z") + (op ? " on" : "") + '" data-act="jl404-o" data-k="' + esc(r.key) + '" title="눌러서 이 레벨 근로자가 일하는 기업 보기"><td><span class="jl404ind"><span class="jl309L L' + esc(r.lv) + '">' + esc(r.lv) + '</span> <span class="jl404ar">' + (op ? "▲" : "▼") + '</span></span></td><td class="num">' + jl403Row(r, F) + '</td><td class="num">' + jl404Day(r) + '</td></tr>' + (op ? '<tr class="jl404cor"><td colspan="3">' + jl404Co(r, F) + '</td></tr>' : "") }).join("") }).join("") }).join("") + '</tbody></table>' }
+/* 월급 → 시급 환산이 최저시급의 2배를 넘으면 근무시간이 잘못 들어간 걸로 보고 뺌 */
+var JL404B = 0;
+if (typeof jlHrN === "function") { var _jlHrN404 = jlHrN; jlHrN = function (v) { var o = _jlHrN404.apply(this, arguments); if (o && o.conv && o.v > 2 * (+jlOpt().minWage || 10320)) { JL404B++; return { v: null, bad: 1, raw: +v, why: "근무시간 확인 필요" } } return o } }
+function jl404Bad() { var n = 0, L = {}; (DB.employments || []).forEach(function (e) { if (!e || e.cancelled) return; var t = curTerm(e.id); if (!t || !(+t.wage >= 300000)) return; var c = jlCondE(e), o = jlHrN(t.wage, c.d, jlEmpDayH(e) || c.h); if (o && o.why === "근무시간 확인 필요") { n++; L[e.job || "직무 미입력"] = (L[e.job || "직무 미입력"] || 0) + 1 } }); return { n: n, L: L } }
 var JL403X = null;
 var _jlTbl403 = jlTblHtml;
 jlTblHtml = function () { var F = jl312F(); F.cur = true; F.nolv = false; var all = [], h;
   try { all = jlStats(F).slice() } catch (e) { all = [] }
-  F.nolv = true; h = _jlTbl403.apply(this, arguments); var L = jlStats(F), X = all.filter(function (r) { return !r.lv });
+  F.nolv = true; h = _jlTbl403.apply(this, arguments); var L = jlStats(F), X = all.filter(function (r) { return !r.lv }), BD = jl404Bad();
   JL403X = X; var cy = +String(TODAY).slice(0, 4), y = jl403Yr(), nx = JL312_MW[cy + 1];
+  if (!S.jl404v) { try { S.jl404v = localStorage.getItem("jl404v") || "card" } catch (e) { S.jl404v = "card" } }
   h = h.replace(/<label class="small"[^>]*><input type="checkbox" data-jl312o="nolv"[^>]*>[^<]*<\/label>\s*/, "").replace(/<label class="small"[^>]*><input type="checkbox" data-jl312o="cur"[^>]*>[^<]*<\/label>/, "");
-  var yr = '<div class="jl403y"><label>기준 연도</label><div class="seg sm"><button class="' + (y === cy ? "on" : "") + '" data-act="jl403-y" data-v="cur">' + cy + ' (올해)</button>' + (nx ? '<button class="' + (y > cy ? "on" : "") + '" data-act="jl403-y" data-v="next">' + (cy + 1) + ' (내년)</button>' : "") + '</div><span class="small muted">최저시급 <b>' + jlWon(y > cy ? nx : jlMW()) + '</b> 기준' + (y > cy ? ' · 올해 최저시급(' + jlWon(jlMW()) + ') 건은 내년 최저시급으로 계산' : "") + (nx ? " · 11 · 12월은 내년 기준으로 열려요" : "") + '</span></div>';
+  var yr = '<div class="jl403y"><label>기준 연도</label><div class="seg sm"><button class="' + (y === cy ? "on" : "") + '" data-act="jl403-y" data-v="cur">' + cy + ' (올해)</button>' + (nx ? '<button class="' + (y > cy ? "on" : "") + '" data-act="jl403-y" data-v="next">' + (cy + 1) + ' (내년)</button>' : "") + '</div><span class="small muted">최저시급 <b>' + jlWon(y > cy ? nx : jlMW()) + '</b> 기준' + (y > cy ? ' · 올해 최저시급(' + jlWon(jlMW()) + ') 건은 내년 최저시급으로 계산' : "") + '</span><span class="grow"></span><label>보기</label><div class="seg sm"><button class="' + (S.jl404v !== "tbl" ? "on" : "") + '" data-act="jl404-v" data-v="card">카드</button><button class="' + (S.jl404v === "tbl" ? "on" : "") + '" data-act="jl404-v" data-v="tbl">표</button></div></div>';
   h = h.replace('<div class="jl312bar">', '<div class="jl312bar">' + yr);
   var xs = X.reduce(function (s, r) { s.req += r.req; s.hire += r.hire; s.hist += r.hist || 0; return s }, { req: 0, hire: 0, hist: 0 });
-  var xl = X.length ? '<div class="jl403x"><button class="linkbtn" data-act="jl403-x">레벨 없는 기록 <b>' + (xs.req + xs.hire) + '건</b>은 빠졌어요 (요청 ' + Math.max(0, xs.req - xs.hist) + ' · 채용 ' + xs.hire + ' · 과거 ' + xs.hist + ') ' + (S.jl403x ? "▲" : "▼") + '</button>' +
-    (S.jl403x ? '<table class="mini jl403xt"><thead><tr><th>직무</th><th>표준 상세</th><th class="num">요청</th><th class="num">채용</th><th class="num">과거 기록</th></tr></thead><tbody>' + X.map(function (r) { return '<tr><td>' + esc(r.job || "직무 미입력") + '</td><td>' + esc(r.std || "") + '</td><td class="num">' + r.req + '</td><td class="num">' + r.hire + '</td><td class="num">' + (r.hist || 0) + '</td></tr>' }).join("") + '</tbody></table><p class="hint">레벨은 채용 요청 직무 줄 · 기업 창 \'급여 · 레벨\' 탭 · 설정 › 단가표 › 과거 채용 기록에서 넣어요</p>' : "") + '</div>' : "";
+  var xl = (X.length || BD.n) ? '<div class="jl403x"><button class="linkbtn" data-act="jl403-x">빠진 기록: ' + (X.length ? '레벨 없음 <b>' + (xs.req + xs.hire) + '건</b> (요청 ' + Math.max(0, xs.req - xs.hist) + ' · 채용 ' + xs.hire + ' · 과거 ' + xs.hist + ')' : "") + (BD.n ? (X.length ? " · " : "") + '근무시간 확인 필요 <b>' + BD.n + '건</b>' : "") + ' ' + (S.jl403x ? "▲" : "▼") + '</button>' +
+    (S.jl403x ? (X.length ? '<table class="mini jl403xt"><thead><tr><th>레벨 없는 직무</th><th>표준 상세</th><th class="num">요청</th><th class="num">채용</th><th class="num">과거 기록</th></tr></thead><tbody>' + X.map(function (r) { return '<tr><td>' + esc(r.job || "직무 미입력") + '</td><td>' + esc(r.std || "") + '</td><td class="num">' + r.req + '</td><td class="num">' + r.hire + '</td><td class="num">' + (r.hist || 0) + '</td></tr>' }).join("") + '</tbody></table><p class="hint">레벨은 채용 요청 직무 줄 · 기업 창 \'급여 · 레벨\' 탭 · 설정 › 단가표 › 과거 채용 기록에서 넣어요</p>' : "") +
+      (BD.n ? '<p class="hint">근무시간 확인 필요: 월급을 근무시간으로 나눈 시급이 최저시급의 2배를 넘어요 (근무시간이 실제보다 짧게 들어간 경우) · ' + Object.keys(BD.L).map(function (k) { return esc(k) + " " + BD.L[k] + "건" }).join(" · ") + ' · 기업 창 \'급여 · 레벨\' 탭에서 근무시간 · 급여를 확인해 주세요</p>' : "") : "") + '</div>' : "";
   if (F.early === "only" || !L.length) return h + xl;
   var i = h.indexOf('<table class="t jl309p">'); if (i < 0) return h + xl;
-  var leg = '<div class="jl403leg"><span class="jl403min">최저시급</span> ' + y + '년 최저시급 <span class="jl403up">최저 +n</span> 최저보다 높은 만큼 <span class="jl403fit">최저 맞춤</span> 평균이 최저보다 낮아 최저로 <i class="jl403d a"></i> 기록이 적어 보정 <i class="jl403d b"></i> 기록 없음 · 기본값 <span class="jl403r">●●●</span> 채용 기록 10명 이상</div>';
-  return h.slice(0, i) + jl403Cards(F, L) + leg + xl + '<p class="hint">시급 = 고용 건 입력값 → 없으면 요청서 급여 조건 · 채용까지 = 요청 등록일 → 입사(예정)일 · 레벨 없는 기록은 빼고 계산</p>' };
-regActs({ "jl403-y": function (D0) { S.jl403y = D0.v; render(); return true }, "jl403-x": function () { S.jl403x = !S.jl403x; render(); return true } });
+  var leg = '<div class="jl403leg"><span class="jl403min">최저시급</span> ' + y + '년 최저시급 <span class="jl403up">최저 +n</span> 최저보다 높은 만큼 <span class="jl403fit">최저 맞춤</span> 평균이 최저보다 낮아 최저로 <span class="jl404bs">기본값</span> 기록이 없어 기본값 <i class="jl403d a"></i> 기록이 적어 보정 <span class="jl404iso">순서 보정</span> 하 ≤ 중 ≤ 상이 되게 맞춤 <span class="jl403r">●●●</span> 채용 기록 10명 이상</div>' +
+    '<p class="hint jl404note">월급 = 시급 × 105시간 (주5일 · 하루 4시간 · 주휴 포함) · 만원 단위 반올림 · 월급으로 받은 기록은 그 사람 근무시간으로 시급을 구해 비교 · 채용까지 = 채용 요청 등록일 → 입사(예정)일 평균 · 레벨 없는 기록은 빼고 계산</p>';
+  return h.slice(0, i) + (S.jl404v === "tbl" ? jl404Tbl(F, L) : jl403Cards(F, L)) + leg + xl };
+regActs({ "jl403-y": function (D0) { S.jl403y = D0.v; render(); return true }, "jl403-x": function () { S.jl403x = !S.jl403x; render(); return true },
+  "jl404-o": function (D0) { S.jl404o = S.jl404o === D0.k ? null : D0.k; render(); return true },
+  "jl404-v": function (D0) { S.jl404v = D0.v; try { localStorage.setItem("jl404v", D0.v) } catch (e) {} render(); return true } });
 
 /* ---------- ③ ④ 레벨 칩 · 자동 추정 ---------- */
 function lv403Of(e) { if (!e) return null; var v = typeof jlEmpLv === "function" ? jlEmpLv(e) : { v: e.job_level || "" }; if (!v || !v.v) return null; return { v: v.v, auto: !!(e.job_level && e.job_level_auto) || v.src === "자동", src: v.src } }
