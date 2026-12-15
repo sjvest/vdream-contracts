@@ -1783,7 +1783,7 @@ input[type=datetime-local]{-webkit-font-smoothing:antialiased;font-family:'Prete
       <div class="fg-row fg-2">
         <div class="fg"><label>주최기관</label>
           <select id="ev-host-sel" onchange="onEvHostChange()"><option value="기타">직접 입력</option><option value="브이드림">브이드림</option></select>
-          <input id="ev-host" placeholder="예: 한국장애인고용공단" style="margin-top:6px;">
+          <input id="ev-host" list="ev-host-list" autocomplete="off" placeholder="등록된 기관을 고르거나 직접 입력 (예: 한국장애인고용공단)" style="margin-top:6px;"><datalist id="ev-host-list"></datalist>
         </div>
         <div class="fg"><label>행사 규모</label>
           <select id="ev-scale">
@@ -3197,6 +3197,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-15-2',date:'2026-12-15',tag:'수정',title:'행사 등록: 주최기관을 등록된 기관에서 고르기',body:['행사 등록 · 수정 창의 주최기관 칸에 글자를 입력하면 등록된 기관 이름이 목록으로 떠서 골라 쓸 수 있어요','목록에 없는 곳은 그대로 직접 입력하면 돼요']},
  {id:'2026-12-15-1',date:'2026-12-15',tag:'새 기능',title:'기관 상세에 "후원 내역" 등록',body:['기관에 후원한 금액이나 물품을 날짜 · 구분(금액/물품) · 내용 · 금액으로 기록해요 (물품은 물품가를 적어요)','기관 상세 미팅 위에 후원 건수와 합계가 보여요','잘못 넣은 기록은 오른쪽 ✕ 로 지울 수 있어요']},
  {id:'2026-12-14-13',date:'2026-12-14',tag:'새 기능',title:'기관 검색 바로가기 (서울복지포털)',body:['기관 목록 위와 기관 등록 창 제목 옆에 "기관 검색 (서울복지포털)" 링크가 생겼어요','누르면 새 창으로 시설검색 페이지가 열려요 (서울 지역 시설만 검색돼요)']},
  {id:'2026-12-14-12',date:'2026-12-14',tag:'새 기능',title:'기관 협력 방식 구분: 지원자 유입형 / 소개·연계형 · 체육인 전문기관 유형',body:['기관마다 지원자를 직접 보내는 곳(지원자 유입형)인지, 다른 기관 소개나 취업 상담만 이어 주는 곳(소개·연계형)인지 표시할 수 있어요','체육인 관련 기관은 기관 유형에서 "체육인 전문기관"을 고르면 이름 옆에 초록 "체육" 표시가 떠요 (협력 방식과 따로 고를 수 있어요)','기관 등록 · 수정 창, 기관 상세 발굴 경로 칩을 눌렀을 때, 기관 목록 필터에서 쓸 수 있어요','이미 등록된 기관은 "미정"으로 시작해요']},
@@ -8980,7 +8981,9 @@ function setEvHostUI(host){
   document.getElementById('ev-host').value=host||'';
   applyEvHostUI();
 }
+function fillEvHostList(){const dl=document.getElementById('ev-host-list');if(!dl)return;const names=(cache.orgs||[]).filter(o=>!o.is_test).map(o=>String(o.name||'').trim()).filter(Boolean);const uniq=[...new Set(names)].sort((a,b)=>a.localeCompare(b,'ko'));if(dl.dataset.n===String(uniq.length))return;dl.dataset.n=String(uniq.length);dl.innerHTML=uniq.map(n=>'<option value="'+n.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">').join('')}
 function applyEvHostUI(){
+  fillEvHostList();
   const isV=document.getElementById('ev-host-sel').value==='브이드림';
   document.getElementById('ev-host').style.display=isV?'none':'';
   document.getElementById('ev-invite-section').style.display=isV?'':'none';
