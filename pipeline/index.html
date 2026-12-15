@@ -96,9 +96,9 @@ function orgOld(o){var p=plOf(o),C=Array.isArray(o.contacts)?o.contacts:[],win=C
     member:stName(o.owner_id)||p.member||"",accompany:stName(o.sub_owner_id)||p.accompany||"",stage:o.stage==null?0:o.stage,premeil:{"완료":1,"요구":2}[o.pre_mail]||0,school:{"필요":1,"완료":2}[o.edu_status]||0,
     date:o.first_meeting||null,mou_date:o.mou_date||null,memo:o.memo||"",website:o.website||"",region:o.region||"",address:o.address||"",business_card_url:p.business_card_url||null,
     lastcontact:plc>lc?plc:(lc||null),created_by:p.created_by||null,created_by_name:p.created_by_name||"",created_at:o.created_at||iso(o.created_on),updated_at:o.updated_at||o.created_at||null,updated_by_name:p.updated_by_name||"",
-    short_name:o.short_name||"",source_kind:p.source_kind||"",source_detail:p.source_detail||"",coop_type:p.coop_type||"",sports_focus:!!p.sports_focus,is_starred:!!o.pin,mou_checklist:p.mou_checklist||null,contacts:C.map(ctOld),member_history:p.member_history||[],is_test:!!p.is_test,always_contact:!!p.always_contact,owner_only_contact:!!p.owner_only_contact,contact_tier:o.tier||null,
+    short_name:o.short_name||"",source_kind:p.source_kind||"",source_detail:p.source_detail||"",coop_type:p.coop_type||"",sports_focus:!!p.sports_focus,sponsors:Array.isArray(p.sponsors)?p.sponsors:[],is_starred:!!o.pin,mou_checklist:p.mou_checklist||null,contacts:C.map(ctOld),member_history:p.member_history||[],is_test:!!p.is_test,always_contact:!!p.always_contact,owner_only_contact:!!p.owner_only_contact,contact_tier:o.tier||null,
     card_image:BLOB["oimg:"+o.id]||null,business_card_thumb:BLOB["othumb:"+o.id]||null,_vw:o.id})}
-var ORG_DIRECT=["short_name","name","cat","source","event_id","contact","contact_title","phone","mobile","fax","email","member","accompany","stage","premeil","school","date","mou_date","memo","website","region","address","business_card_url","lastcontact","created_by","created_by_name","created_at","updated_at","updated_by_name","is_starred","mou_checklist","contacts","member_history","is_test","always_contact","owner_only_contact","contact_tier","source_kind","source_detail","coop_type","sports_focus","card_image","business_card_thumb","id"];
+var ORG_DIRECT=["short_name","name","cat","source","event_id","contact","contact_title","phone","mobile","fax","email","member","accompany","stage","premeil","school","date","mou_date","memo","website","region","address","business_card_url","lastcontact","created_by","created_by_name","created_at","updated_at","updated_by_name","is_starred","mou_checklist","contacts","member_history","is_test","always_contact","owner_only_contact","contact_tier","source_kind","source_detail","coop_type","sports_focus","sponsors","card_image","business_card_thumb","id"];
 function orgNew(p,cur,isNew){var x={},pl={},has=function(k){return k in p},o=cur||{},C=Array.isArray(o.contacts)?o.contacts:[];
   if(has("short_name")&&S(p.short_name).trim())x.short_name=S(p.short_name).trim().slice(0,20);if(has("name")){x.full_name=S(p.name).trim();}
   if(has("cat"))x.category=p.cat||null;if(has("source"))x.found_via=SRC_O2N[p.source]||p.source||null;if(has("event_id"))pl.event_id=txt("evt",p.event_id);
@@ -106,7 +106,7 @@ function orgNew(p,cur,isNew){var x={},pl={},has=function(k){return k in p},o=cur
   if(has("stage"))x.stage=p.stage==null||isNaN(+p.stage)?0:+p.stage;if(has("premeil"))x.pre_mail={1:"완료",2:"요구"}[+p.premeil]||null;if(has("school"))x.edu_status={1:"필요",2:"완료"}[+p.school]||null;
   if(has("date"))x.first_meeting=d10(p.date);if(has("mou_date"))x.mou_date=d10(p.mou_date);if(has("memo"))x.memo=p.memo||"";if(has("website"))x.website=p.website||null;if(has("region"))x.region=p.region||null;if(has("address"))x.address=p.address||null;
   if(has("is_starred"))x.pin=!!p.is_starred;if(has("contact_tier"))x.tier=p.contact_tier||null;
-  ["fax","source_kind","source_detail","coop_type","sports_focus","business_card_url","lastcontact","created_by","created_by_name","updated_by_name","mou_checklist","member_history","is_test","always_contact","owner_only_contact"].forEach(function(k){if(has(k))pl[k]=p[k]});
+  ["fax","source_kind","source_detail","coop_type","sports_focus","sponsors","business_card_url","lastcontact","created_by","created_by_name","updated_by_name","mou_checklist","member_history","is_test","always_contact","owner_only_contact"].forEach(function(k){if(has(k))pl[k]=p[k]});
   if(has("lastcontact"))pl.lastcontact=d10(p.lastcontact);
   /* 연락처: 예전 contacts 배열 또는 대표 담당자 칸 */
   if(has("contacts")){C=ctMerge(p.contacts,C,o.id||"n");x.contacts=C}
@@ -3197,6 +3197,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-15-1',date:'2026-12-15',tag:'새 기능',title:'기관 상세에 "후원 내역" 등록',body:['기관에 후원한 금액이나 물품을 날짜 · 구분(금액/물품) · 내용 · 금액으로 기록해요 (물품은 물품가를 적어요)','기관 상세 미팅 위에 후원 건수와 합계가 보여요','잘못 넣은 기록은 오른쪽 ✕ 로 지울 수 있어요']},
  {id:'2026-12-14-13',date:'2026-12-14',tag:'새 기능',title:'기관 검색 바로가기 (서울복지포털)',body:['기관 목록 위와 기관 등록 창 제목 옆에 "기관 검색 (서울복지포털)" 링크가 생겼어요','누르면 새 창으로 시설검색 페이지가 열려요 (서울 지역 시설만 검색돼요)']},
  {id:'2026-12-14-12',date:'2026-12-14',tag:'새 기능',title:'기관 협력 방식 구분: 지원자 유입형 / 소개·연계형 · 체육인 전문기관 유형',body:['기관마다 지원자를 직접 보내는 곳(지원자 유입형)인지, 다른 기관 소개나 취업 상담만 이어 주는 곳(소개·연계형)인지 표시할 수 있어요','체육인 관련 기관은 기관 유형에서 "체육인 전문기관"을 고르면 이름 옆에 초록 "체육" 표시가 떠요 (협력 방식과 따로 고를 수 있어요)','기관 등록 · 수정 창, 기관 상세 발굴 경로 칩을 눌렀을 때, 기관 목록 필터에서 쓸 수 있어요','이미 등록된 기관은 "미정"으로 시작해요']},
  {id:'2026-12-14-11',date:'2026-12-14',tag:'수정',title:'새 기관 등록 필수 항목 확대',body:['기관 유형 · 발굴 경로 · 담당자명 · 직책 · 연락처 · 이메일 · 지역 · 주소 앞에 * 가 붙고, 비어 있으면 새 기관은 등록되지 않아요','이미 등록된 기관을 수정할 때는 막지 않아요']},
@@ -9742,6 +9743,7 @@ async function openOrg(id){
       <div id="card-reextract-status-${id}" style="font-size:11px;margin-bottom:6px;"></div>
       <div id="biz-cards-list">로딩 중...</div>
     </div>
+    <div id="sponsor-wrap-${id}" style="margin-bottom:12px;">${sponsorHtml(o)}</div>
     <div id="meetings-wrap" style="margin-bottom:12px;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
         <span style="font-size:12px;font-weight:700;color:var(--text3);"> 미팅</span>
@@ -10810,6 +10812,60 @@ function showImageLightbox(url){
   document.addEventListener('keydown',onKey,true);
   ov.onclick=close;
   document.body.appendChild(ov);
+}
+/* ── 후원 내역 (기관에 후원한 금액·물품) — 기관 pl.sponsors 배열에 저장 ── */
+function sponsorWon(n){return (Number(n)||0).toLocaleString('ko-KR')+'원'}
+function sponsorHtml(o){
+  const id=o.id,list=(o.sponsors||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))),total=list.reduce((t,x)=>t+(Number(x.amount)||0),0);
+  const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  return `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:6px;flex-wrap:wrap;">
+    <span style="font-size:12px;font-weight:700;color:var(--text3);">후원 내역${list.length?` <span style="font-weight:600;color:var(--text);">· ${list.length}건 · 합계 ${sponsorWon(total)}</span>`:''}</span>
+    <button onclick="toggleSponsorForm(${id})" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1.5px solid var(--purple);border-radius:var(--radius-sm);font-size:11px;font-weight:600;cursor:pointer;color:var(--purple);background:none;">+ 후원 등록</button>
+  </div>
+  <div id="sponsor-form-${id}" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);">
+    <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
+      <input type="date" id="sp-date-${id}" value="${today()}" style="font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;">
+      <select id="sp-kind-${id}" style="font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;"><option>금액</option><option>물품</option></select>
+      <input type="number" min="0" step="1" id="sp-amount-${id}" placeholder="금액 (원) · 물품은 물품가" style="flex:1;min-width:150px;font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;">
+    </div>
+    <input type="text" id="sp-item-${id}" placeholder="내용 (예: 간식 세트, 행사 후원금)" style="width:100%;font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;margin-bottom:6px;">
+    <input type="text" id="sp-memo-${id}" placeholder="메모 (선택)" style="width:100%;font-size:12px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;">
+    <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:6px;">
+      <button onclick="toggleSponsorForm(${id})" style="font-size:11px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;cursor:pointer;">취소</button>
+      <button onclick="saveSponsor(${id})" style="font-size:11px;padding:5px 12px;border:none;border-radius:6px;background:var(--purple);color:#fff;font-weight:700;cursor:pointer;">저장</button>
+    </div>
+  </div>
+  ${list.length?list.map(x=>`<div style="display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-size:12px;">
+    <span style="flex:0 0 76px;color:var(--text3);">${esc(x.date)}</span>
+    <span style="flex:0 0 34px;font-weight:700;color:${x.kind==='물품'?'#b45309':'#15803d'};">${esc(x.kind)}</span>
+    <span style="flex:1;min-width:0;word-break:break-all;">${esc(x.item)||'<span style="color:var(--text3)">내용 없음</span>'}${x.memo?` <span style="color:var(--text3)">· ${esc(x.memo)}</span>`:''}</span>
+    <span style="flex:0 0 auto;font-weight:700;">${sponsorWon(x.amount)}</span>
+    <button onclick="delSponsor(${id},'${esc(x.id)}')" title="이 후원 기록 지우기" style="flex:0 0 auto;border:none;background:none;color:var(--text3);cursor:pointer;font-size:13px;">✕</button>
+  </div>`).join(''):'<div style="font-size:12px;color:var(--text3);">등록된 후원이 없어요</div>'}`;
+}
+function sponsorRepaint(orgId){const o=cache.orgs.find(x=>x.id===orgId),w=document.getElementById('sponsor-wrap-'+orgId);if(o&&w)w.innerHTML=sponsorHtml(o)}
+function toggleSponsorForm(orgId){const f=document.getElementById('sponsor-form-'+orgId);if(f)f.style.display=f.style.display==='none'?'block':'none'}
+async function saveSponsor(orgId){
+  if(isGuest){toast('게스트 모드에서는 수정할 수 없습니다.');return;}
+  const o=cache.orgs.find(x=>x.id===orgId);if(!o)return;
+  const date=document.getElementById('sp-date-'+orgId)?.value||today(),kind=document.getElementById('sp-kind-'+orgId)?.value||'금액',amount=Math.round(Number(document.getElementById('sp-amount-'+orgId)?.value)||0),item=(document.getElementById('sp-item-'+orgId)?.value||'').trim(),memo=(document.getElementById('sp-memo-'+orgId)?.value||'').trim();
+  if(!(amount>0)){toast('금액(물품은 물품가)을 입력해 주세요');document.getElementById('sp-amount-'+orgId)?.focus();return;}
+  if(kind==='물품'&&!item){toast('물품 이름을 내용에 적어 주세요');document.getElementById('sp-item-'+orgId)?.focus();return;}
+  const entry={id:'sp'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date,kind,item,amount,memo,by:currentProfile?.name||currentUser?.email||'',at:new Date().toISOString()};
+  const next=(o.sponsors||[]).concat([entry]);
+  const{error}=await sb.from('orgs').update({sponsors:next}).eq('id',orgId);
+  if(error){toast('저장 실패 (입력은 그대로 두었어요): '+error.message);return;}
+  o.sponsors=next;toast('후원 내역 저장됨');sponsorRepaint(orgId);
+}
+async function delSponsor(orgId,sid){
+  if(isGuest){toast('게스트 모드에서는 수정할 수 없습니다.');return;}
+  const o=cache.orgs.find(x=>x.id===orgId);if(!o)return;
+  const x=(o.sponsors||[]).find(v=>v.id===sid);if(!x)return;
+  if(!confirm('이 후원 기록을 지울까요?\n\n'+x.date+' · '+x.kind+' · '+(x.item||'')+' · '+sponsorWon(x.amount)))return;
+  const next=(o.sponsors||[]).filter(v=>v.id!==sid);
+  const{error}=await sb.from('orgs').update({sponsors:next}).eq('id',orgId);
+  if(error){toast('삭제 실패: '+error.message);return;}
+  o.sponsors=next;toast('지웠어요');sponsorRepaint(orgId);
 }
 function toggleMeetingForm(orgId){
   const f=document.getElementById(`meeting-form-${orgId}`);
