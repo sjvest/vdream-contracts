@@ -2522,6 +2522,11 @@ table.pf407t td.chk{color:#C0392B;background:#FDECEA;font-weight:700}
 table.pf407t td.edd{background:#FFFDF2}
 .pf407chips .chip.on.pf407bad{background:#C0392B;border-color:#C0392B;color:#fff}
 .pf407in{width:160px}
+/* v408 */
+.pf408reg{font-size:11px;color:#433594;background:#EFEDFA;border-radius:4px;padding:1px 6px}
+.pf408ld{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:6px 10px;background:#F7F6FC;border:1px solid #E5E3EF;border-radius:8px}
+.pf408g{margin:2px 0;padding:4px 0}.pf408gk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;color:#6B6880;margin-bottom:2px}
+.pf408btn{margin-left:4px}
 </style>
 </head>
 <body>
@@ -19785,7 +19790,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v407";APP_VER_ON="12/15";APP_NOTE="채용 요청에 프로필 → 표 변환 (한 명씩 추가 · 요청서 근무시간 비교 · 야간 불가 · 이름 + 연락처 후보 연결 · 표 칸 고치기 · 메일 본문 복사 · 저장 안 함)";
+APP_VER="v408";APP_VER_ON="12/15";APP_NOTE="프로필 → 표를 채용 건 마지막 차수 [프로필로 후보 추가]로 · 후보 등록 · 연결 · 불러오기 · 받는 분 기업 담당자 · 코멘트 이름 굵게 · 묶음 코멘트 · 입구서 이메일 자동";
 
 /* ================================================================
    v208
@@ -31811,8 +31816,13 @@ saveFailHandle = function (F) { var Z = [], R = [];
      · 이름 + 연락처가 같은 후보 → 그 후보 희망 근무시간 · 이름만 같으면 고르게
      · 표 칸은 모두 고칠 수 있음 · '- 내용' 왼쪽 · '-' 만 있으면 가운데
      · 메일 본문 (받는 분 = 요청자 이름) · 복사: 본문 전체 · 표만 · 엑셀용 · 본문 복사 뒤 이력서 전달 기록 묻기
+   v408 채용 건 상세 › 마지막 차수 [+ 후보자] 옆으로 이동 · [추가] = 표 + 그 차수 후보 등록 (이름 + 연락처 같으면 연결)
+        · 후보에 이름 · 연락처 · 이메일 · 희망 근무시간 · 프로필 요약(c.pf) 저장 · 이 차수 후보 불러오기
+        · 받는 분 = 기업 운영 담당자 (영업 쪽이면 맹진영) · 코멘트 이름 굵게 · 여러 명 묶은 코멘트 · 표 앞 빈 줄 없앰 · 직위 '미기재'
+        · 합격자로 입구서를 만들면 후보 이메일 자동
    ========================================================== */
-var PF407 = { open: false, rid: "", P: [], mail: { to: null, kind: null, att: "", chk: true, cmt: {} }, warn: "" };
+var PF407 = { open: false, rid: "", xid: "", P: [], mail: { to: null, kind: null, att: "", chk: true, cmt: {}, grp: [] }, warn: "" };
+var PF408_SALES_TO = "맹진영";/* 기업 담당자가 영업 쪽이면 받는 분 기본 */
 var PF407_COLS = [["no", "연번"], ["name", "성명"], ["sex", "성별"], ["age", "나이"], ["dtype", "장애유형"], ["ddeg", "장애정도"], ["edu", "최종학력"], ["major", "전공"], ["career", "경력사항"], ["note", "특이사항 / 자격사항"]];
 var PF407_CHK = "확인필요";
 
@@ -31850,7 +31860,7 @@ function pf407Career(L) { var B = pf407Block(L, "경력 사항", "보유 역량"
   var R = [], pe = -1;
   dp.forEach(function (d, j) { var nxt = j + 1 < dp.length ? dp[j + 1] : n, gap = nxt - d - 1, hw = j === dp.length - 1 ? gap >= 1 : gap >= 2;
     var hs = pe + 1, cnt = d - hs, co = cnt >= 1 ? B[hs] : "", ti = cnt >= 2 ? B[d - 1] : "", wk = hw ? B[d + 1] : "";
-    if (["무", "없음", "-", "해당없음"].indexOf(ti) >= 0) ti = "";
+    if (["무", "없음", "-", "해당없음", "미기재"].indexOf(ti) >= 0) ti = "";/* v408 미기재 */
     var s = pf407YM(B[d]), et = B[d].slice(B[d].indexOf("-") + 1).trim(), e = pf407YM(et), ong = !e;
     var job = !wk ? ti : !ti ? wk : ti + "(" + wk + ")", sep = job ? " / " + job : "";
     var line = ong ? "- " + co + " 재직중" + sep : "- " + co + sep + " " + pf407Dur((e.y * 12 + e.m) - (s.y * 12 + s.m) + 1);
@@ -31859,13 +31869,14 @@ function pf407Career(L) { var B = pf407Block(L, "경력 사항", "보유 역량"
 function pf407Items(L, h, e) { var B = pf407Block(L, h, e).filter(function (x) { return x.slice(0, 3) !== "등록된" }), out = [];
   B.forEach(function (x, i) { if (pf407IsYmd(x)) return; out.push(x + (B[i + 1] && pf407IsYmd(B[i + 1]) ? " (" + B[i + 1] + ")" : "")) }); return out }
 function pf407Phone(L) { for (var i = 0; i < L.length; i++) { var m = L[i].match(/^(전화번호|휴대전화|휴대폰|연락처)\s*:?\s*(.*)$/); if (!m) continue; var v = m[2]; if (!v) { for (var j = i + 1; j < L.length; j++) if (L[j] !== "") { v = L[j]; break } } var d = String(v || "").replace(/\D/g, ""); if (/^01\d{8,9}$/.test(d)) return d } return "" }
+function pf407Mail(L) { for (var i = 0; i < L.length; i++) { var m = L[i].match(/^(이메일|e-?mail)\s*:?\s*(.*)$/i); if (!m) continue; var v = m[2]; if (!v) { for (var j = i + 1; j < L.length; j++) if (L[j] !== "") { v = L[j]; break } } v = String(v || "").trim(); if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return v } return "" }
 function pf407Try(fn, dflt) { try { return fn() } catch (e) { return dflt } }
 /* 한 명 → 칸 값 (나이 · 특이사항은 입력에 따라 다시 계산) */
 function pf407Parse(t) { var L = pf407Lines(t), g = -1; for (var i = 0; i < L.length; i++) if (pf407IsG(L[i])) { g = i; break }
   var dis = pf407Try(function () { return pf407Dis(L) }, { type: PF407_CHK, deg: PF407_CHK }), ed = pf407Try(function () { return pf407Edu(L) }, { edu: PF407_CHK, major: PF407_CHK });
   return { name: pf407Try(function () { return pf407Name(L, g) }, PF407_CHK), sex: g >= 0 ? L[g].charAt(pf407GPos(L[g])) : PF407_CHK, by: pf407Try(function () { return pf407By(L, g) }, 0),
     dtype: dis.type, ddeg: dis.deg, edu: ed.edu, major: ed.major, career: pf407Try(function () { return pf407Career(L) }, PF407_CHK),
-    certs: pf407Try(function () { return pf407Items(L, "자격증", "근무 희망 사항") }, []), awards: pf407Try(function () { return pf407Items(L, "수상내역", "자격증") }, []), phone: pf407Phone(L) } }
+    certs: pf407Try(function () { return pf407Items(L, "자격증", "근무 희망 사항") }, []), awards: pf407Try(function () { return pf407Items(L, "수상내역", "자격증") }, []), phone: pf407Phone(L), email: pf407Try(function () { return pf407Mail(L) }, "") } }
 function pf407Age(by, chk) { if (!by) return PF407_CHK; return (+String(TODAY).slice(0, 4) - by - (chk ? 0 : 1)) + "세" }
 function pf407Note(o, hope, memo) { var A = []; if (hope) A.push("- 희망근무시간 : " + hope); if (memo) A.push("- 확인사항 : " + memo);
   if ((o.certs || []).length) A.push("- 자격증\n" + o.certs.map(function (x) { return "   · " + x }).join("\n")); if ((o.awards || []).length) A.push("- 수상경력\n" + o.awards.map(function (x) { return "   · " + x }).join("\n"));
@@ -31908,13 +31919,39 @@ function pf407Hope(P) { var w = pf407Wh(P.hope), c = pf407Check(w, pf407R()); re
 function pf407Cells(P) { var o = P.o, h = pf407Hope(P), base = { no: String(P.no), name: o.name, sex: o.sex, age: pf407Age(o.by, P.chk), dtype: o.dtype, ddeg: o.ddeg, edu: o.edu, major: o.major, career: o.career, note: pf407Note(o, h.v, (P.memo || "").trim()) };
   Object.keys(P.ed || {}).forEach(function (k) { if (P.ed[k] != null) base[k] = P.ed[k] }); return base }
 function pf407Renum() { PF407.P.forEach(function (P, i) { P.no = i + 1 }) }
+/* v408 마지막 차수 후보 */
+function pf408X() { return (DB.rrr || []).find(function (y) { return y.id === PF407.xid }) }
+function pf408Ph(d) { d = String(d || "").replace(/\D/g, ""); return d.length === 11 ? d.slice(0, 3) + "-" + d.slice(3, 7) + "-" + d.slice(7) : d.length === 10 ? d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6) : d }
+function pf408Idx(P) { var x = pf408X(); if (!x || !P.key) return -1; return (x.cands || []).findIndex(function (c) { return c && c.name === P.key.n && String(c.phone || "").replace(/\D/g, "") === P.key.p }) }
+function pf408Wish(P) { var q = pf407ReqWh(pf407R()), h = pf407Hope(P); if (!h.v) return null; if (q.slots && q.slots[0].t === h.v) return ""; return h.v }
+function pf408Sync(P) { var x = pf408X(), i = pf408Idx(P); if (!x || i < 0) return; var w = pf408Wish(P); if (w == null) return; var c0 = x.cands[i]; if ((c0.wish_wh || "") === w) return;
+  cdPut(x.id, i, function (c) { c.wish_wh = w }, true); logChange("recruit_requests", x.req, cdCoName(pf407R()), (x.seq || 1) + "차 후보 희망 근무시간", c0.wish_wh || "요청서 시간", (c0.name || "") + " · " + (w || "요청서 시간") + " (프로필 → 표)", "내부") }
+function pf408Pf(o) { return { sex: o.sex, by: o.by, dtype: o.dtype, ddeg: o.ddeg, edu: o.edu, major: o.major, career: o.career, certs: o.certs || [], awards: o.awards || [], on: TODAY } }
+/* 그 차수 후보로 등록 · 이름 + 연락처가 같으면 연결 (빈 칸만 채움) */
+function pf408Reg(P, o) { var x = pf408X(), r = pf407R(); if (!x || !r) return; var ph = o.phone, R0 = typeof rdRead === "function" ? rdRead(x.id) : null; if (R0 && R0.C) x.cands = R0.C;
+  var L = x.cands || [], i = ph ? L.findIndex(function (c) { return c && c.name === o.name && String(c.phone || "").replace(/\D/g, "") === ph }) : -1, w = pf408Wish(P);
+  P.key = { n: o.name, p: ph };
+  if (i >= 0) { P.made = false; cdPut(x.id, i, function (c) { if (!c.email && o.email) c.email = o.email; if (!c.pf) c.pf = pf408Pf(o); if (w != null && !c.wish_wh && w) c.wish_wh = w }, true); P.regMsg = "이미 있는 " + (x.seq || 1) + "차 후보에 연결했어요"; return }
+  var j = (r.jobs || []).filter(function (y) { return y && y.job }), nc = { name: o.name, phone: pf408Ph(ph), email: o.email || "", job: j.length === 1 ? j[0].job : "", sent: ""/* 아직 기업에 안 보냄 */, doc: "", iv: "", final: "", why: "", wish_wh: w || "", pf: pf408Pf(o) };
+  x.cands = L.concat([nc]); P.made = true; P.regMsg = (x.seq || 1) + "차 후보로 넣었어요";
+  logChange("recruit_requests", r.id, cdCoName(r), (x.seq || 1) + "차 후보 추가 (프로필)", "", o.name + (nc.job ? " · " + nc.job : ""), "내부");
+  if (LIVE && typeof schedulePersist === "function") schedulePersist() }
+function pf408Rm(P) { var x = pf408X(), i = pf408Idx(P); if (!x || i < 0) return; if (typeof cut375 === "function") cut375(x);
+  var b = document.createElement("button"); b.dataset.act = "cd-rm"; b.dataset.id = x.id; b.dataset.i = String(i); b.style.display = "none"; (document.getElementById("main") || document.body).appendChild(b); b.click(); b.remove();
+  logChange("recruit_requests", x.req, cdCoName(pf407R()), (x.seq || 1) + "차 후보 빼기 (프로필 → 표)", P.o.name, "", "내부"); if (LIVE && typeof schedulePersist === "function") schedulePersist() }
+/* 이 차수 후보 중 프로필 요약이 있는 사람 → 표에 다시 */
+function pf408Loadable() { var x = pf408X(); if (!x) return []; return (x.cands || []).map(function (c, i) { return { c: c, i: i } }).filter(function (o) { return o.c && o.c.pf && o.c.name && !PF407.P.some(function (P) { return P.key && P.key.n === o.c.name && P.key.p === String(o.c.phone || "").replace(/\D/g, "") }) }) }
+function pf408FromCand(c) { var q = pf407ReqWh(pf407R()), f = c.pf || {}, o = { name: c.name, sex: f.sex || PF407_CHK, by: +f.by || 0, dtype: f.dtype || "-", ddeg: f.ddeg || "-", edu: f.edu || "-", major: f.major || "-", career: f.career || "-", certs: f.certs || [], awards: f.awards || [], phone: "", email: "" };
+  var P = { id: nid(), o: o, chk: false, memo: "", ed: {}, hope: "", src: "", key: { n: c.name, p: String(c.phone || "").replace(/\D/g, "") }, made: false, regMsg: "후보에서 불러왔어요" };
+  var w = pf407Wh(c.wish_wh || ""); P.hope = w ? w.t : q.any ? "무관" : q.slots ? q.slots[0].t : ""; if (w) P.src = "cand"; PF407.P.push(P); pf407Renum() }
 function pf407Add(text) { var parts = pf407Split(text).filter(function (L) { return L.join("").trim() }); if (!parts.length) return toast("프로필을 붙여 넣어 주세요"), false;
   var o = pf407Parse(parts[0].join("\n")), P = { id: nid(), o: o, chk: false, memo: "", ed: {}, hope: "", src: "" };
   var M = pf407Cands(o.name), hit = o.phone ? M.filter(function (m) { return m.ph && m.ph === o.phone }) : [];
   if (hit.length) { P.cand = { lab: pf407Lab(hit[0]), wh: hit[0].wh } } else if (M.length) P.pick = M.map(function (m) { return { lab: pf407Lab(m), wh: m.wh } });
-  o.phone = ""; /* 연락처는 연결 확인에만 쓰고 바로 버림 */
   var r = pf407R(), q = pf407ReqWh(r);
   if (P.cand && P.cand.wh && pf407Wh(P.cand.wh)) { P.hope = pf407Wh(P.cand.wh).t; P.src = "cand" } else if (q.any) P.hope = "무관"; else if (q.slots) P.hope = q.slots[0].t;
+  try { pf408Reg(P, o) } catch (e) { console.warn("[v408 후보 등록]", e); P.regMsg = "후보 등록 못 함 · 후보 표에서 직접 넣어 주세요" }
+  o.phone = ""; o.email = ""; /* 원문 값은 후보 칸에만 · 창 상태에는 안 남김 */
   PF407.P.push(P); pf407Renum(); PF407.warn = parts.length > 1 ? "두 명 이상이 붙어 있어서 첫 사람(" + o.name + ")만 넣었어요 · 한 명씩 붙여 주세요" : ""; return true }
 
 /* ---------- 화면 ---------- */
@@ -31924,7 +31961,9 @@ function pf407CellHtml(P, k, v) { var chk = String(v).indexOf(PF407_CHK) >= 0;
   return '<td contenteditable="true" spellcheck="false" data-pfe="' + P.id + '|' + k + '" class="pf407c' + (pf407Align(v) === "left" ? " l" : "") + (chk ? " chk" : "") + (P.ed[k] != null ? " edd" : "") + '">' + esc(v) + '</td>' }
 function pf407TblHtml() { if (!PF407.P.length) return '<p class="small muted">아직 추가한 사람이 없어요</p>';
   return '<table class="pf407t"><thead><tr>' + PF407_COLS.map(function (c) { return '<th>' + c[1] + '</th>' }).join("") + '</tr></thead><tbody>' + PF407.P.map(function (P) { var C = pf407Cells(P); return '<tr>' + PF407_COLS.map(function (c) { return pf407CellHtml(P, c[0], C[c[0]]) }).join("") + '</tr>' }).join("") + '</tbody></table>' }
-function pf407To(r) { var n = String((r && r.requester) || "").trim(); return n.length === 3 ? n.slice(1) : n }
+function pf407To(r) { var c = r && comp(r.company), m = c && c.manager ? st(c.manager) : null, n = "";
+  if (m && m.id) n = /영업/.test(m.part || "") ? PF408_SALES_TO : (m.name || "");/* v408 받는 분 = 기업 운영 담당자 · 영업 쪽이면 맹진영 */
+  n = String(n || "").trim(); return n.length === 3 ? n.slice(1) : n }
 function pf407Kind(r) { if (!r) return ""; if (r.kind === "대체") { var N = String(r.replaced_names || "").split(/[,·/]/).map(function (x) { return x.trim() }).filter(Boolean); return N.length ? N.map(function (x) { return x + "님" }).join(", ") + " 대체" : "대체" } return r.kind || "신규" }
 function pf407MailVals() { var r = pf407R(), M = PF407.mail; return { to: M.to != null ? M.to : pf407To(r), co: r ? cdCoName(r) : "", kind: M.kind != null ? M.kind : pf407Kind(r), me: st(S.me).name || "" } }
 function pf407PvHtml() { var V = pf407MailVals(), M = PF407.mail;
@@ -31933,31 +31972,42 @@ function pf407PvHtml() { var V = pf407MailVals(), M = PF407.mail;
     '<div id="pf407-tb">' + pf407TblHtml() + '</div>' +
     '<span class="pf407ed pf407att' + (M.att ? "" : " ph") + '" contenteditable="true" data-pfm="att" data-ph="근태 · 특이사항 (직접 입력 · 비우면 이 줄 빠져요)">' + esc(M.att) + '</span><br>' +
     '<label class="pf407ck"><input type="checkbox" data-pfm="chk"' + (M.chk ? " checked" : "") + '> - 채용 전 체크리스트 확인 시 이상 없음 확인하였습니다.</label><br><br>' +
-    PF407.P.map(function (P) { var C = pf407Cells(P), t = M.cmt[P.id] || ""; return '* ' + esc(C.name) + '님은 <span class="pf407ed' + (t ? "" : " ph") + '" contenteditable="true" data-pfm="cmt:' + P.id + '" data-ph="코멘트 직접 입력 (비우면 이 줄 빠져요)">' + esc(t) + '</span><br>' }).join("") +
-    (PF407.P.length ? "<br>" : "") + '적합한 인재인지 검토 부탁드립니다.<br><br>감사합니다.</div>' }
+    pf408CmtPv() + (PF407.P.length ? "<br>" : "") + '적합한 인재인지 검토 부탁드립니다.<br><br>감사합니다.</div>' }
+/* v408 코멘트: 이름만 굵게 · 여러 명 묶음 (묶인 사람은 개별 줄 빠짐 · 전부면 '지원자분 전부') */
+function pf408InGrp(id) { return (PF407.mail.grp || []).some(function (g) { return (g.t || "").trim() && g.ids.indexOf(id) >= 0 }) }
+function pf408GrpHead(g, html) { var all = PF407.P.length > 1 && PF407.P.every(function (P) { return g.ids.indexOf(P.id) >= 0 }); if (all) return "지원자분 전부 ";
+  var N = PF407.P.filter(function (P) { return g.ids.indexOf(P.id) >= 0 }).map(function (P) { var n = pf407Cells(P).name; return html ? "<b>" + esc(n) + "</b>" : n }); return N.length ? N.join("님, ") + "님은 " : "" }
+function pf408CmtPv() { var M = PF407.mail, h = "";
+  PF407.P.forEach(function (P) { if (pf408InGrp(P.id)) return; var C = pf407Cells(P), t = M.cmt[P.id] || ""; h += '* <b>' + esc(C.name) + '</b>님은 <span class="pf407ed' + (t ? "" : " ph") + '" contenteditable="true" data-pfm="cmt:' + P.id + '" data-ph="코멘트 직접 입력 (비우면 이 줄 빠져요)">' + esc(t) + '</span><br>' });
+  (M.grp || []).forEach(function (g, gi) { h += '<div class="pf408g"><span class="pf408gk">' + PF407.P.map(function (P) { return '<label><input type="checkbox" data-pfg="' + gi + '|' + P.id + '"' + (g.ids.indexOf(P.id) >= 0 ? " checked" : "") + '> ' + esc(pf407Cells(P).name) + '</label>' }).join("") + '<button class="btn xs" data-act="pf408-grm" data-v="' + gi + '">묶음 빼기</button></span>' +
+    '* ' + pf408GrpHead(g, true) + '<span class="pf407ed' + (g.t ? "" : " ph") + '" contenteditable="true" data-pfm="grp:' + gi + '" data-ph="묶음 코멘트 직접 입력 (비우면 개별 줄로 돌아가요)">' + esc(g.t || "") + '</span></div>' });
+  if (PF407.P.length > 1) h += '<button class="linkbtn small" data-act="pf408-gadd">+ 여러 명 묶은 코멘트</button><br>'; return h }
+function pf408CmtOut(html) { var M = PF407.mail, L = [];
+  PF407.P.forEach(function (P) { if (pf408InGrp(P.id)) return; var t = (M.cmt[P.id] || "").trim(); if (!t) return; var n = pf407Cells(P).name; L.push("* " + (html ? "<b>" + esc(n) + "</b>님은 " + esc(t) : n + "님은 " + t)) });
+  (M.grp || []).forEach(function (g) { var t = (g.t || "").trim(), hd = pf408GrpHead(g, html); if (!t || !hd) return; L.push("* " + hd + (html ? esc(t) : t)) }); return L }
 function pf407RowHtml(P) { var h = pf407Hope(P), O = pf407Opts(P), inO = O.some(function (o) { return o.v === P.hope }), st0 = h.c.night || h.c.bad ? '<span class="pf407red">' + esc(h.c.m) + '</span>' : h.c.diff ? '<span class="pf407red">' + esc(h.c.m) + '</span>' : (P.hope && h.c.req ? '<span class="pf407ok">요청서 시간</span>' : "");
   return '<div class="pf407row" data-pid="' + P.id + '"><span class="pf407no">' + P.no + '</span><b class="pf407nm">' + esc(P.o.name) + '</b>' +
     '<label class="small nowrap"><input type="checkbox" data-pfc="' + P.id + '"' + (P.chk ? " checked" : "") + '> 생일 지남</label>' +
     '<div class="pf407h"><div class="pf407chips">' + O.map(function (o) { return '<button type="button" class="chip' + (P.hope === o.v ? " on" + (h.c.diff ? " pf407bad" : "") : "") + (o.k === "cand" ? " cand" : "") + '" data-act="pf407-hope" data-id="' + P.id + '" data-v="' + esc(o.v) + '">' + esc(o.lab) + '</button>' }).join("") +
       '<input class="pf407in' + (!inO && P.hope && (h.c.diff || h.c.night || h.c.bad) ? " bad" : "") + '" data-pfh="' + P.id + '" value="' + esc(inO ? "" : P.hope) + '" placeholder="직접 입력 13:00~17:00"></div>' +
-      '<div class="pf407st" data-pfs="' + P.id + '">' + st0 + (P.cand ? ' <span class="pf407src" title="이름 + 연락처가 같은 후보">' + esc(P.cand.lab) + (P.cand.wh ? " 희망 " + esc(P.cand.wh) : " · 희망 시간 없음") + '</span>' : "") +
+      '<div class="pf407st" data-pfs="' + P.id + '">' + st0 + (P.regMsg ? ' <span class="pf408reg">' + esc(P.regMsg) + '</span>' : "") + (P.cand ? ' <span class="pf407src" title="이름 + 연락처가 같은 후보">' + esc(P.cand.lab) + (P.cand.wh ? " 희망 " + esc(P.cand.wh) : " · 희망 시간 없음") + '</span>' : "") +
       (P.pick && !P.cand ? ' <select class="pf407pick" data-pfp="' + P.id + '"><option value="">이름이 같은 후보 ' + P.pick.length + '명 · 고르면 채움</option>' + P.pick.map(function (m, i) { return '<option value="' + i + '">' + esc(m.lab) + (m.wh ? " · 희망 " + esc(m.wh) : " · 희망 시간 없음") + '</option>' }).join("") + '</select>' : "") + '</div></div>' +
     '<input class="pf407memo" data-pfmemo="' + P.id + '" value="' + esc(P.memo) + '" placeholder="확인사항 (예: 12/31 계약 종료 예정)">' +
     '<span class="pf407mv"><button class="btn xs" data-act="pf407-mv" data-id="' + P.id + '" data-v="-1" title="위로" aria-label="위로">▲</button><button class="btn xs" data-act="pf407-mv" data-id="' + P.id + '" data-v="1" title="아래로" aria-label="아래로">▼</button><button class="btn xs" data-act="pf407-del" data-id="' + P.id + '">빼기</button></span></div>' }
 function pf407ReqOpts() { var L = (DB.rr || []).filter(function (r) { return r && !/완료|취소|종결/.test(r.status || "") }).sort(function (a, b) { return String(b.requested || "").localeCompare(String(a.requested || "")) });
   return L.map(function (r) { var R = rrRounds(r.id), x = R[R.length - 1], j = (r.jobs || [])[0] || {}; return '<option value="' + r.id + '"' + (r.id === PF407.rid ? " selected" : "") + '>' + esc([cdCoName(r), j.job || "", pf407Kind(r), x ? (x.seq || 1) + "차" : ""].filter(Boolean).join(" · ")) + '</option>' }).join("") }
 function pf407Paint() { if (!PF407.open) return; var r = pf407R(), q = pf407ReqWh(r);
-  $("#modal").innerHTML = '<div class="ov"><div class="dlg pf407" role="dialog" aria-modal="true" aria-label="프로필 → 표 변환"><div class="ph"><div><div class="k">저장하지 않아요 · 창을 닫으면 사라져요</div><h2>프로필 → 표 변환</h2></div>' +
-    '<div class="pf407rq"><b class="small">채용 요청</b><select data-pfrq="1"><option value="">채용 요청을 골라 주세요</option>' + pf407ReqOpts() + '</select>' + (r ? '<span class="small muted">근무 <b>' + esc(q.any ? "무관" : q.slots ? q.t + (q.flex ? " 협의" : " 고정") : (q.raw || "—")) + '</b> · 요청자 ' + esc(r.requester || "—") + '</span>' : "") + '</div>' +
+  $("#modal").innerHTML = '<div class="ov"><div class="dlg pf407" role="dialog" aria-modal="true" aria-label="프로필 → 표 변환"><div class="ph"><div><div class="k">추가한 사람은 이 차수 후보로 저장돼요 · 표 · 메일 내용은 창을 닫으면 사라져요</div><h2>프로필 → 표 변환</h2></div>' +
+    '<div class="pf407rq">' + (PF407.xid && r ? '<b>' + esc(cdCoName(r)) + '</b><span class="small">' + esc(((r.jobs || [])[0] || {}).job || "") + ' · ' + esc(pf407Kind(r)) + ' · <b>' + ((pf408X() || {}).seq || 1) + '차 후보로 들어가요</b></span>' : '<b class="small">채용 요청</b><select data-pfrq="1"><option value="">채용 요청을 골라 주세요</option>' + pf407ReqOpts() + '</select>') + (r ? '<span class="small muted">근무 <b>' + esc(q.any ? "무관" : q.slots ? q.t + (q.flex ? " 협의" : " 고정") : (q.raw || "—")) + '</b> · 요청자 ' + esc(r.requester || "—") + '</span>' : "") + '</div>' +
     '<button class="close" data-act="pf407-close" aria-label="닫기">×</button></div>' +
-    '<div class="ps"><div class="pf407lab">브이매치 프로필을 한 명씩 붙여 넣고 [추가]</div><div class="pf407add"><textarea id="pf407-ta" placeholder="지원자 프로필 한 명분 (두 명 이상이면 첫 사람만 넣어요)"></textarea><button class="btn pri" data-act="pf407-add"' + (r ? "" : " disabled title=\"채용 요청을 먼저 골라 주세요\"") + '>추가</button></div>' + (PF407.warn ? '<p class="small pf407red" style="margin:4px 0 0">' + esc(PF407.warn) + '</p>' : "") + '</div>' +
+    '<div class="ps"><div class="pf407lab">브이매치 프로필을 한 명씩 붙여 넣고 [추가]</div><div class="pf407add"><textarea id="pf407-ta" placeholder="지원자 프로필 한 명분 (두 명 이상이면 첫 사람만 넣어요)"></textarea><button class="btn pri" data-act="pf407-add"' + (r ? "" : " disabled title=\"채용 요청을 먼저 골라 주세요\"") + '>추가</button></div>' + (PF407.warn ? '<p class="small pf407red" style="margin:4px 0 0">' + esc(PF407.warn) + '</p>' : "") + (function () { var A = pf408Loadable(); return A.length ? '<div class="pf408ld"><span class="small"><b>이 차수 후보 불러오기</b> · 프로필로 넣은 후보 ' + A.length + '명</span> ' + A.map(function (o) { return '<label class="small"><input type="checkbox" data-pfld="' + o.i + '"> ' + esc(o.c.name) + '</label>' }).join("") + ' <button class="btn xs" data-act="pf408-load">표에 넣기</button></div>' : "" })() + '</div>' +
     (PF407.P.length ? '<div class="ps"><div class="pf407lab">추가한 사람 ' + PF407.P.length + '명 · 희망근무시간 기본 = 요청서 시간</div>' + PF407.P.map(pf407RowHtml).join("") + '<p class="small muted" style="margin:4px 0 0">빨간 표시는 이 창에서만 보여요 · 복사하는 메일에는 색 없이 들어가요</p></div>' : "") +
     '<div class="ps"><div class="pf407lab">메일 미리보기 · 노란 점선 · 표 칸은 눌러서 고쳐요 (\'- 내용\'은 왼쪽 · \'-\'만 있으면 가운데)</div><div id="pf407-pv">' + pf407PvHtml() + '</div></div>' +
-    '<div class="ps foot"><button class="btn pri" data-act="pf407-copy" data-v="mail"' + (PF407.P.length ? "" : " disabled") + '>메일 본문 전체 복사</button><button class="btn" data-act="pf407-copy" data-v="tbl"' + (PF407.P.length ? "" : " disabled") + '>표만 복사</button><button class="btn" data-act="pf407-copy" data-v="xls"' + (PF407.P.length ? "" : " disabled") + '>엑셀용 복사</button><button class="btn" data-act="pf407-reset">초기화</button><span class="grow"></span><span class="small muted">연락처는 후보 연결 확인에만 쓰고 표에 넣지 않아요</span></div></div></div>' }
+    '<div class="ps foot"><button class="btn pri" data-act="pf407-copy" data-v="mail"' + (PF407.P.length ? "" : " disabled") + '>메일 본문 전체 복사</button><button class="btn" data-act="pf407-copy" data-v="tbl"' + (PF407.P.length ? "" : " disabled") + '>표만 복사</button><button class="btn" data-act="pf407-copy" data-v="xls"' + (PF407.P.length ? "" : " disabled") + '>엑셀용 복사</button><button class="btn" data-act="pf407-reset">초기화</button><span class="grow"></span><span class="small muted">연락처 · 이메일은 후보에만 저장하고 표에 넣지 않아요</span></div></div></div>' }
 function pf407PvOnly() { var pv = document.getElementById("pf407-pv"); if (pv) pv.innerHTML = pf407PvHtml() }
 function pf407StOnly(P) { var el = document.querySelector('[data-pfs="' + P.id + '"]'), row = el && el.closest(".pf407row"); if (!row) return; var a = document.activeElement, sel = a && a.dataset && a.dataset.pfh === P.id ? [a.selectionStart, a.selectionEnd] : null;
   row.outerHTML = pf407RowHtml(P); if (sel) { var n = document.querySelector('[data-pfh="' + P.id + '"]'); if (n) { n.focus(); try { n.setSelectionRange(sel[0], sel[1]) } catch (e) {} } } }
-function pf407Close() { PF407 = { open: false, rid: "", P: [], mail: { to: null, kind: null, att: "", chk: true, cmt: {} }, warn: "" }; $("#modal").innerHTML = "" }
+function pf407Close() { PF407 = { open: false, rid: "", xid: "", P: [], mail: { to: null, kind: null, att: "", chk: true, cmt: {}, grp: [] }, warn: "" }; var m = $("#modal"); if (m && m.querySelector(".pf407")) m.innerHTML = "" }
 
 /* ---------- 복사 ---------- */
 function pf407Out() { var M = PF407.mail, V = pf407MailVals(), rows = PF407.P.map(function (P) { return pf407Cells(P) });
@@ -31965,24 +32015,31 @@ function pf407Out() { var M = PF407.mail, V = pf407MailVals(), rows = PF407.P.ma
   var tbl = '<table style="border-collapse:collapse;border:1px solid #999999;font-family:\'맑은 고딕\',\'Malgun Gothic\',sans-serif;font-size:10pt"><tr>' + PF407_COLS.map(function (c) { return '<th style="' + td + 'background:#D9D9D9;font-weight:bold;text-align:center;white-space:nowrap">' + c[1] + '</th>' }).join("") + '</tr>' +
     rows.map(function (C) { return '<tr>' + PF407_COLS.map(function (c) { return '<td style="' + td + 'text-align:' + pf407Align(C[c[0]]) + '">' + br(C[c[0]]) + '</td>' }).join("") + '</tr>' }).join("") + '</table>';
   var tsv = [PF407_COLS.map(function (c) { return c[1] }).join("\t")].concat(rows.map(function (C) { return PF407_COLS.map(function (c) { var v = String(C[c[0]]); return /[\n\t"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v }).join("\t") })).join("\n");
-  var cm = PF407.P.map(function (P) { var t = (M.cmt[P.id] || "").trim(); return t ? "* " + pf407Cells(P).name + "님은 " + t : "" }).filter(Boolean), f = "font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:10pt;";
-  var html = '<div style="' + f + '">안녕하세요, ' + esc(V.to) + '님<br>장애인인재경영팀 ' + esc(V.me) + ' 입니다.<br><br>' + esc(V.co) + ' ' + esc(V.kind) + ' 채용 이력서 송부 드립니다.<br><br>' + tbl + '<br>' +
+  var cm = pf408CmtOut(false), cmH = pf408CmtOut(true), f = "font-family:'맑은 고딕','Malgun Gothic',sans-serif;font-size:10pt;", fb = "";/* v408 본문은 Gmail 기본 글꼴(Sans Serif) · 표만 맑은 고딕 */
+  var html = '<div' + (fb ? ' style="' + fb + '"' : "") + '>안녕하세요, ' + esc(V.to) + '님<br>장애인인재경영팀 ' + esc(V.me) + ' 입니다.<br><br>' + esc(V.co) + ' ' + esc(V.kind) + ' 채용 이력서 송부 드립니다.<br>' + tbl + '<br>' +
     (M.att.trim() ? '<span style="color:#0000FF">' + br(M.att.trim()) + '</span><br><br>' : "") + (M.chk ? '<span style="color:#FF0000">- 채용 전 체크리스트 확인 시 이상 없음 확인하였습니다.</span><br><br>' : "") +
-    (cm.length ? cm.map(esc).join("<br>") + '<br><br>' : "") + '적합한 인재인지 검토 부탁드립니다.<br><br>감사합니다.</div>';
-  var text = "안녕하세요, " + V.to + "님\n장애인인재경영팀 " + V.me + " 입니다.\n\n" + V.co + " " + V.kind + " 채용 이력서 송부 드립니다.\n\n" + tsv + "\n\n" + (M.att.trim() ? M.att.trim() + "\n\n" : "") + (M.chk ? "- 채용 전 체크리스트 확인 시 이상 없음 확인하였습니다.\n\n" : "") + (cm.length ? cm.join("\n") + "\n\n" : "") + "적합한 인재인지 검토 부탁드립니다.\n\n감사합니다.";
+    (cmH.length ? cmH.join("<br>") + '<br><br>' : "") + '적합한 인재인지 검토 부탁드립니다.<br><br>감사합니다.</div>';
+  var text = "안녕하세요, " + V.to + "님\n장애인인재경영팀 " + V.me + " 입니다.\n\n" + V.co + " " + V.kind + " 채용 이력서 송부 드립니다.\n" + tsv + "\n\n" + (M.att.trim() ? M.att.trim() + "\n\n" : "") + (M.chk ? "- 채용 전 체크리스트 확인 시 이상 없음 확인하였습니다.\n\n" : "") + (cm.length ? cm.join("\n") + "\n\n" : "") + "적합한 인재인지 검토 부탁드립니다.\n\n감사합니다.";
   return { tbl: '<div style="' + f + '">' + tbl + '</div>', tsv: tsv, html: html, text: text } }
 function pf407Copy(o) { return typeof mlCopy === "function" ? mlCopy(o) : false }
 
 /* ---------- 동작 ---------- */
 regActs({
-  "pf407-open": function () { if (!pf407Can()) return true; PF407.open = true; if (!PF407.rid && S.rrSel && S.rrSel !== "new" && rcOf(S.rrSel)) PF407.rid = S.rrSel; pf407Paint(); setTimeout(function () { var t = document.getElementById("pf407-ta"); if (t && PF407.rid) t.focus() }, 30); return true },
+  "pf407-open": function (D0) { if (!pf407Can()) return true; if (D0 && D0.id) { var x0 = (DB.rrr || []).find(function (y) { return y.id === D0.id }); if (x0) { if (PF407.xid !== x0.id) pf407Close(); PF407.xid = x0.id; PF407.rid = x0.req } }
+    PF407.open = true; if (!PF407.rid && S.rrSel && S.rrSel !== "new" && rcOf(S.rrSel)) PF407.rid = S.rrSel; pf407Paint(); setTimeout(function () { var t = document.getElementById("pf407-ta"); if (t && PF407.rid) t.focus() }, 30); return true },
   "pf407-close": function () { pf407Close(); return true },
   "pf407-add": function () { var t = document.getElementById("pf407-ta"); if (!pf407R()) { toast("채용 요청을 먼저 골라 주세요"); return true } if (!t || !t.value.trim()) { toast("프로필을 붙여 넣어 주세요"); return true }
-    var v = t.value; t.value = ""; if (pf407Add(v)) pf407Paint(); setTimeout(function () { var n = document.getElementById("pf407-ta"); if (n) n.focus() }, 30); return true },
-  "pf407-del": function (D0) { PF407.P = PF407.P.filter(function (P) { return P.id !== D0.id }); delete PF407.mail.cmt[D0.id]; pf407Renum(); pf407Paint(); return true },
+    var v = t.value; t.value = ""; if (pf407Add(v)) { try { render() } catch (e) {} pf407Paint() } setTimeout(function () { var n = document.getElementById("pf407-ta"); if (n) n.focus() }, 30); return true },
+  "pf407-del": function (D0) { var P = PF407.P.find(function (x) { return x.id === D0.id }); if (!P) return true;
+    var go = function (rm) { if (rm) pf408Rm(P); PF407.P = PF407.P.filter(function (x) { return x.id !== D0.id }); delete PF407.mail.cmt[D0.id]; (PF407.mail.grp || []).forEach(function (g) { g.ids = g.ids.filter(function (id) { return id !== D0.id }) }); pf407Renum(); render(); pf407Paint() };
+    if (P.made && pf408Idx(P) >= 0) { ovAsk("후보에서도 뺄까요?", '<p class="small">' + esc(P.o.name) + '님은 이 창에서 ' + ((pf408X() || {}).seq || 1) + '차 후보로 넣었어요</p>', [{ k: "x", l: "닫기" }, { k: "tbl", l: "표에서만 빼기" }, { k: "rm", l: "후보에서도 빼기", pri: 1 }], function (k) { go(k === "rm") }); return true }
+    go(false); return true },
+  "pf408-load": function () { var x = pf408X(); if (!x) return true; [].forEach.call(document.querySelectorAll("[data-pfld]:checked"), function (el) { var c = (x.cands || [])[+el.dataset.pfld]; if (c) pf408FromCand(c) }); pf407Paint(); return true },
+  "pf408-gadd": function () { PF407.mail.grp = (PF407.mail.grp || []).concat([{ ids: [], t: "" }]); pf407PvOnly(); return true },
+  "pf408-grm": function (D0) { PF407.mail.grp.splice(+D0.v, 1); pf407PvOnly(); return true },
   "pf407-mv": function (D0) { var i = PF407.P.findIndex(function (P) { return P.id === D0.id }), j = i + (+D0.v); if (i < 0 || j < 0 || j >= PF407.P.length) return true; var a = PF407.P[i]; PF407.P[i] = PF407.P[j]; PF407.P[j] = a; pf407Renum(); pf407Paint(); return true },
-  "pf407-hope": function (D0) { var P = PF407.P.find(function (x) { return x.id === D0.id }); if (!P) return true; P.hope = D0.v; pf407StOnly(P); pf407PvOnly(); return true },
-  "pf407-reset": function () { var rid = PF407.rid; pf407Close(); PF407.open = true; PF407.rid = rid; pf407Paint(); return true },
+  "pf407-hope": function (D0) { var P = PF407.P.find(function (x) { return x.id === D0.id }); if (!P) return true; P.hope = D0.v; pf408Sync(P); pf407StOnly(P); pf407PvOnly(); return true },
+  "pf407-reset": function () { var rid = PF407.rid, xid = PF407.xid; pf407Close(); PF407.open = true; PF407.rid = rid; PF407.xid = xid; pf407Paint(); return true },
   "pf407-copy": function (D0) { if (!PF407.P.length) return true; var O = pf407Out(), ok;
     if (D0.v === "xls") ok = pf407Copy({ html: O.tbl, text: O.tsv }); else if (D0.v === "tbl") ok = pf407Copy({ html: O.tbl, text: O.tsv }); else ok = pf407Copy({ html: O.html, text: O.text });
     if (D0.v === "xls") { try { navigator.clipboard.writeText(O.tsv) } catch (e) {} }
@@ -31992,20 +32049,26 @@ regActs({
     return true }
 });
 document.addEventListener("input", function (ev) { var el = ev.target; if (!el || !el.closest || !el.closest(".pf407")) return; var d = el.dataset || {};
-  if (d.pfh) { var P = PF407.P.find(function (x) { return x.id === d.pfh }); if (P) { P.hope = el.value.trim() || (pf407Opts(P)[0] || {}).v || ""; clearTimeout(PF407.th); PF407.th = setTimeout(function () { pf407StOnly(P); pf407PvOnly() }, 500) } return }
+  if (d.pfh) { var P = PF407.P.find(function (x) { return x.id === d.pfh }); if (P) { P.hope = el.value.trim() || (pf407Opts(P)[0] || {}).v || ""; clearTimeout(PF407.th); PF407.th = setTimeout(function () { pf408Sync(P); pf407StOnly(P); pf407PvOnly() }, 600) } return }
   if (d.pfmemo) { var P2 = PF407.P.find(function (x) { return x.id === d.pfmemo }); if (P2) { P2.memo = el.value; clearTimeout(PF407.tm); PF407.tm = setTimeout(pf407PvOnly, 400) } return }
   if (d.pfe) { var q = d.pfe.split("|"), P3 = PF407.P.find(function (x) { return x.id === q[0] }); if (P3) P3.ed[q[1]] = el.innerText.replace(/\n$/, ""); return }
-  if (d.pfm && d.pfm !== "chk") { var v = el.innerText.replace(/\n$/, ""); if (d.pfm.indexOf("cmt:") === 0) PF407.mail.cmt[d.pfm.slice(4)] = v; else PF407.mail[d.pfm] = v; el.classList.toggle("ph", !v) } }, true);
+  if (d.pfm && d.pfm !== "chk") { var v = el.innerText.replace(/\n$/, ""); if (d.pfm.indexOf("cmt:") === 0) PF407.mail.cmt[d.pfm.slice(4)] = v; else if (d.pfm.indexOf("grp:") === 0) { var g = PF407.mail.grp[+d.pfm.slice(4)]; if (g) g.t = v } else PF407.mail[d.pfm] = v; el.classList.toggle("ph", !v) } }, true);
 document.addEventListener("focusout", function (ev) { var el = ev.target; if (!el || !el.dataset || !el.closest || !el.closest(".pf407")) return; if (el.dataset.pfe) { var tb = document.getElementById("pf407-tb"); if (tb) tb.innerHTML = pf407TblHtml() } }, true);
 document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.closest || !el.closest(".pf407")) return; var d = el.dataset || {};
   if (d.pfrq) { PF407.rid = el.value; PF407.mail.to = null; PF407.mail.kind = null; var r = pf407R(), q = pf407ReqWh(r); PF407.P.forEach(function (P) { if (P.src !== "cand") P.hope = q.any ? "무관" : q.slots ? q.slots[0].t : P.hope }); pf407Paint(); return }
   if (d.pfc) { var P = PF407.P.find(function (x) { return x.id === d.pfc }); if (P) { P.chk = el.checked; pf407PvOnly() } return }
   if (d.pfm === "chk") { PF407.mail.chk = el.checked; return }
-  if (d.pfp) { var P2 = PF407.P.find(function (x) { return x.id === d.pfp }); if (P2 && el.value !== "") { var m = P2.pick[+el.value]; P2.cand = m; if (m.wh && pf407Wh(m.wh)) { P2.hope = pf407Wh(m.wh).t; P2.src = "cand" } pf407StOnly(P2); pf407PvOnly() } return } }, true);
+  if (d.pfg) { var q = d.pfg.split("|"), g = PF407.mail.grp[+q[0]]; if (g) { g.ids = g.ids.filter(function (id) { return id !== q[1] }); if (el.checked) g.ids.push(q[1]); pf407PvOnly() } return }
+  if (d.pfp) { var P2 = PF407.P.find(function (x) { return x.id === d.pfp }); if (P2 && el.value !== "") { var m = P2.pick[+el.value]; P2.cand = m; if (m.wh && pf407Wh(m.wh)) { P2.hope = pf407Wh(m.wh).t; P2.src = "cand"; pf408Sync(P2) } pf407StOnly(P2); pf407PvOnly() } return } }, true);
 document.addEventListener("keydown", function (ev) { var el = ev.target; if (!el || !el.closest || !el.closest(".pf407")) return; if (el.id === "pf407-ta" && ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); REG().act["pf407-add"]({}) } }, true);
 /* 버튼: 채용 요청 [+ 채용 요청] 왼쪽 · 채용파트 · 관리자만 */
-regAfter("v407 프로필 → 표 변환 버튼", function () { try { var nb = document.querySelector('#main [data-act="rr-new"]'); if (!nb || document.getElementById("pf407-btn") || !pf407Can()) return;
-  nb.insertAdjacentHTML("beforebegin", '<button class="btn" id="pf407-btn" data-act="pf407-open" title="브이매치 프로필을 기업에 보내는 이력서 표 · 메일 본문으로 · 저장하지 않아요">프로필 → 표 변환</button> ') } catch (e) {} });
+/* v408 버튼: 채용 건 상세 · 마지막 차수 [+ 후보자] 옆 · 채용파트 · 관리자만 */
+regAfter("v408 프로필로 후보 추가 버튼", function () { try { if (!pf407Can()) return; var rid = S.rrSel; if (!rid || rid === "new") return; var R0 = rrRounds(rid); if (!R0.length) return; var x = R0.slice().sort(function (a, b) { return (+a.seq || 0) - (+b.seq || 0) }).slice(-1)[0];
+  var b = document.querySelector('[data-act="cd-add"][data-id="' + x.id + '"]'); if (!b || b.parentNode.querySelector(".pf408btn")) return;
+  b.insertAdjacentHTML("afterend", ' <button class="btn xs pf408btn" data-act="pf407-open" data-id="' + x.id + '" title="브이매치 프로필을 붙여 넣으면 이 차수 후보로 넣고 기업에 보낼 이력서 표 · 메일을 만들어요">프로필로 후보 추가</button>') } catch (e) {} });
+/* 합격자로 입구서를 만들면 후보 이메일 자동 (비어 있을 때만) */
+rrLoadOk = layer("rrLoadOk", rrLoadOk, 13061, "v408 입구서 이메일", function (p) { return function () { var n0 = (DB.intake || []).length, out = p.apply(this, arguments);
+  try { (DB.intake || []).slice(n0).forEach(function (a) { if (a.email || !a.rrr) return; var o = cdGet(a.rrr, a.rri); if (o && o.c && o.c.email) { a.email = o.c.email; logChange("intake_applicants", a.id, a.name || "", "이메일", "", o.c.email + " · 후보에서", "자동") } }) } catch (e) {} return out } });
 
 /* ============ 렌더 ============ */
 function renderMain(){
