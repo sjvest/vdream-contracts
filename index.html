@@ -19794,7 +19794,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v411";APP_VER_ON="12/15";APP_NOTE="조율 요청에 올린 서류 받기 · 1월 중 입사 건은 그 해 최저시급 · 채용 요청 창 단가표 칩 뺌";
+APP_VER="v412";APP_VER_ON="12/15";APP_NOTE="프로필로 후보 추가: 이름만 있던 후보에 붙이기 · 다른 건 불합격자면 불합격 연계로 처리 · 포트폴리오로 잘못 보이던 표시 고침";
 
 /* ================================================================
    v208
@@ -31821,7 +31821,7 @@ saveFailHandle = function (F) { var Z = [], R = [];
      · 표 칸은 모두 고칠 수 있음 · '- 내용' 왼쪽 · '-' 만 있으면 가운데
      · 메일 본문 (받는 분 = 요청자 이름) · 복사: 본문 전체 · 표만 · 엑셀용 · 본문 복사 뒤 이력서 전달 기록 묻기
    v408 채용 건 상세 › 마지막 차수 [+ 후보자] 옆으로 이동 · [추가] = 표 + 그 차수 후보 등록 (이름 + 연락처 같으면 연결)
-        · 후보에 이름 · 연락처 · 이메일 · 희망 근무시간 · 프로필 요약(c.pf) 저장 · 이 차수 후보 불러오기
+        · 후보에 이름 · 연락처 · 이메일 · 희망 근무시간 · 프로필 요약(c.pfs · v412 예전 c.pf 는 포트폴리오 칸과 겹쳐서 옮김) 저장 · 이 차수 후보 불러오기
         · 받는 분 = 기업 운영 담당자 (영업 쪽이면 맹진영) · 코멘트 이름 굵게 · 여러 명 묶은 코멘트 · 표 앞 빈 줄 없앰 · 직위 '미기재'
         · 합격자로 입구서를 만들면 후보 이메일 자동
    ========================================================== */
@@ -31938,8 +31938,8 @@ function pf408Pf(o) { return { sex: o.sex, by: o.by, dtype: o.dtype, ddeg: o.dde
 function pf408Reg(P, o) { var x = pf408X(), r = pf407R(); if (!x || !r) return; var ph = o.phone, R0 = typeof rdRead === "function" ? rdRead(x.id) : null; if (R0 && R0.C) x.cands = R0.C;
   var L = x.cands || [], i = ph ? L.findIndex(function (c) { return c && c.name === o.name && String(c.phone || "").replace(/\D/g, "") === ph }) : -1, w = pf408Wish(P);
   P.key = { n: o.name, p: ph };
-  if (i >= 0) { P.made = false; cdPut(x.id, i, function (c) { if (!c.email && o.email) c.email = o.email; if (!c.pf) c.pf = pf408Pf(o); if (w != null && !c.wish_wh && w) c.wish_wh = w }, true); P.regMsg = "이미 있는 " + (x.seq || 1) + "차 후보에 연결했어요"; return }
-  var j = (r.jobs || []).filter(function (y) { return y && y.job }), nc = { name: o.name, phone: pf408Ph(ph), email: o.email || "", job: j.length === 1 ? j[0].job : "", sent: ""/* 아직 기업에 안 보냄 */, doc: "", iv: "", final: "", why: "", wish_wh: w || "", pf: pf408Pf(o) };
+  if (i >= 0) { P.made = false; cdPut(x.id, i, function (c) { if (!c.email && o.email) c.email = o.email; if (!c.pfs) c.pfs = pf408Pf(o); if (w != null && !c.wish_wh && w) c.wish_wh = w }, true); P.regMsg = "이미 있는 " + (x.seq || 1) + "차 후보에 연결했어요"; return }
+  var j = (r.jobs || []).filter(function (y) { return y && y.job }), nc = { name: o.name, phone: pf408Ph(ph), email: o.email || "", job: j.length === 1 ? j[0].job : "", sent: ""/* 아직 기업에 안 보냄 */, doc: "", iv: "", final: "", why: "", wish_wh: w || "", pfs: pf408Pf(o) };
   x.cands = L.concat([nc]); P.made = true; P.regMsg = (x.seq || 1) + "차 후보로 넣었어요";
   logChange("recruit_requests", r.id, cdCoName(r), (x.seq || 1) + "차 후보 추가 (프로필)", "", o.name + (nc.job ? " · " + nc.job : ""), "내부");
   if (LIVE && typeof schedulePersist === "function") schedulePersist() }
@@ -31947,8 +31947,8 @@ function pf408Rm(P) { var x = pf408X(), i = pf408Idx(P); if (!x || i < 0) return
   var b = document.createElement("button"); b.dataset.act = "cd-rm"; b.dataset.id = x.id; b.dataset.i = String(i); b.style.display = "none"; (document.getElementById("main") || document.body).appendChild(b); b.click(); b.remove();
   logChange("recruit_requests", x.req, cdCoName(pf407R()), (x.seq || 1) + "차 후보 빼기 (프로필 → 표)", P.o.name, "", "내부"); if (LIVE && typeof schedulePersist === "function") schedulePersist() }
 /* 이 차수 후보 중 프로필 요약이 있는 사람 → 표에 다시 */
-function pf408Loadable() { var x = pf408X(); if (!x) return []; return (x.cands || []).map(function (c, i) { return { c: c, i: i } }).filter(function (o) { return o.c && o.c.pf && o.c.name && !PF407.P.some(function (P) { return P.key && P.key.n === o.c.name && P.key.p === String(o.c.phone || "").replace(/\D/g, "") }) }) }
-function pf408FromCand(c) { var q = pf407ReqWh(pf407R()), f = c.pf || {}, o = { name: c.name, sex: f.sex || PF407_CHK, by: +f.by || 0, dtype: f.dtype || "-", ddeg: f.ddeg || "-", edu: f.edu || "-", major: f.major || "-", career: f.career || "-", certs: f.certs || [], awards: f.awards || [], phone: "", email: "" };
+function pf408Loadable() { var x = pf408X(); if (!x) return []; return (x.cands || []).map(function (c, i) { return { c: c, i: i } }).filter(function (o) { return o.c && o.c.pfs && o.c.name && !PF407.P.some(function (P) { return P.key && P.key.n === o.c.name && P.key.p === String(o.c.phone || "").replace(/\D/g, "") }) }) }
+function pf408FromCand(c) { var q = pf407ReqWh(pf407R()), f = c.pfs || {}, o = { name: c.name, sex: f.sex || PF407_CHK, by: +f.by || 0, dtype: f.dtype || "-", ddeg: f.ddeg || "-", edu: f.edu || "-", major: f.major || "-", career: f.career || "-", certs: f.certs || [], awards: f.awards || [], phone: "", email: "" };
   var P = { id: nid(), o: o, chk: false, memo: "", ed: {}, hope: "", src: "", key: { n: c.name, p: String(c.phone || "").replace(/\D/g, "") }, made: false, regMsg: "후보에서 불러왔어요" };
   var w = pf407Wh(c.wish_wh || ""); P.hope = w ? w.t : q.any ? "무관" : q.slots ? q.slots[0].t : ""; if (w) P.src = "cand"; PF407.P.push(P); pf407Renum() }
 function pf407Add(text) { var parts = pf407Split(text).filter(function (L) { return L.join("").trim() }); if (!parts.length) return toast("프로필을 붙여 넣어 주세요"), false;
@@ -32209,6 +32209,61 @@ tk3UpBox = function (key, U, t) { var h = _tk3UpBox411.apply(this, arguments), F
 tkCard = layer("tkCard", tkCard, 13111, "v411 완료된 조율 서류", function (p) { return function (t) { var h = p.apply(this, arguments); try {
   var F = t && t.kind === "서류 보완" && t.conf && t.conf._files; if (!F || !F.length || (tk2Open(t) && t.st !== "완료")) return h; var i = h.indexOf('<div class="tk2b">'); if (i < 0) return h; i += '<div class="tk2b">'.length;
   return h.slice(0, i) + '<div class="tk3line tk411done"><span class="tk3lab">고객사 양식</span><span class="tk411f">' + fileLinks(F) + '</span></div>' + h.slice(i) } catch (e) { return h } } });
+
+/* ==========================================================
+   v412 프로필로 후보 추가
+     ① 이 차수에 이름만 있는 후보(연락처 없음)가 있으면 새로 만들지 않고 그 후보에 붙임 (빈 칸만 채움)
+        · 2명 이상이면 고르기 · 이름은 같고 연락처가 다르면 동명이인 → 새 후보 + 안내
+     ② 다른 채용 건 불합격자와 같은 사람(이름 + 연락처 · 이름 + 출생연도)이면 [불합격 연계]의 '연계'와 똑같이
+        · 원래 건 = 연계함 → 이 기업 n차 · 새 후보 = 출처 'OO n차 불합격' + 근로자 · 인재 풀 · 포트폴리오 연결
+        · 이름만 같은 불합격자는 연계 안 함 · 동일인 연결 목록에서도 뺌
+        · 프로필 표에서 빼거나 × 로 지우면 원래 건은 다시 검토 대기
+     ③ 프로필 요약 칸을 c.pf → c.pfs (c.pf 는 포트폴리오 칸이라 '포트폴리오 📎'로 잘못 보였음) · 예전 값 옮김
+   ========================================================== */
+function pf412Y(b) { b = String(b || "").replace(/\s/g, ""); var m = b.match(/^(\d{4})/); if (m) return +m[1]; m = b.replace(/\D/g, "").match(/^(\d{2})\d{4}$/); if (m) { var y = +m[1]; return y + (y > (+String(TODAY).slice(2, 4)) ? 1900 : 2000) } return 0 }
+/* ③ 예전 c.pf(객체) → c.pfs */
+regAfter("v412 프로필 요약 칸 옮김", function () { var ch = 0; (DB.rrr || []).forEach(function (x) { (x.cands || []).forEach(function (c) { if (c && c.pf && typeof c.pf === "object") { if (!c.pfs) c.pfs = c.pf; c.pf = ""; ch++ } }) }); if (ch && LIVE && READY && typeof schedulePersist === "function") schedulePersist() });
+/* 이름만 같은 불합격자는 동일인 목록에서 뺌 */
+var _pf407Cands412 = pf407Cands; pf407Cands = function (name) { return _pf407Cands412.apply(this, arguments).filter(function (m) { return !(typeof lkRej === "function" && lkRej(m.c)) }) };
+/* ② 같은 사람 불합격자 찾기 */
+function pf412Rej(o, rid) { var ph = String(o.phone || "").replace(/\D/g, ""), by = +o.by || 0, A = [];
+  (DB.rrr || []).forEach(function (y) { if (y.req === rid) return; var r = rcOf(y.req); if (!r || (typeof tRr === "function" && tRr(r))) return;
+    (y.cands || []).forEach(function (c, i) { if (!c || c.name !== o.name || !lkRej(c)) return; var byPh = ph && normPhone(c.phone || "") === ph, byB = !byPh && by && pf412Y(c.birth) === by; if (byPh || byB) A.push({ y: y, i: i, c: c, r: r, how: byPh ? "ph" : "by" }) }) });
+  A.sort(function (a, b) { return (a.how === "ph" ? 0 : 1) - (b.how === "ph" ? 0 : 1) || String(b.c.final_on || b.c.iv_on || "").localeCompare(String(a.c.final_on || a.c.iv_on || "")) }); return A[0] || null }
+function pf412Link(P, o) { var x = pf408X(), r = pf407R(); if (!x || !r) return; var i = pf408Idx(P); if (i < 0) return; var m = pf412Rej(o, r.id); if (!m) return;
+  var from = lkCo(m.r) + " " + (m.y.seq || 1) + "차 불합격";
+  cdPut(x.id, i, function (c) { if (!c.from) c.from = from; ["worker", "tal", "src_org", "src"].forEach(function (k) { if (!c[k] && m.c[k]) c[k] = m.c[k] }); if (!c.pf && typeof m.c.pf === "string" && m.c.pf) c.pf = m.c.pf; if (!c.birth && m.c.birth) c.birth = m.c.birth }, true);
+  var did = false; if (lkElig(m.c, m.y)) { lkSetC(m.y.id, m.i, function (cc) { cc.lk = { st: "linked", to: r.id, seq: x.seq || 1, by: st(S.me).name, at: stamp(), pf412: 1 } }); did = true;
+    logChange("recruit_requests", r.id, lkCo(r), "후보 추가", "", o.name + " (" + lkCo(m.r) + " 불합격 → 연계 · " + (x.seq || 1) + "차 · 프로필)", "내부") }
+  P.lk = { xid: m.y.id, name: o.name, rid: r.id, did: did };
+  P.regMsg = (P.regMsg ? P.regMsg + " · " : "") + (did ? from + "자라 연계로 처리했어요" : from + "자 (이미 연계 처리된 사람)") + (m.how === "by" ? " · 이름과 출생연도로 찾았어요 · 다른 사람이면 빼 주세요" : "");
+  if (LIVE && typeof schedulePersist === "function") schedulePersist() }
+function pf412Unlink(rid, name) { (DB.rrr || []).forEach(function (y) { (y.cands || []).forEach(function (c, i) { if (c && c.name === name && c.lk && c.lk.pf412 && c.lk.to === rid) { lkSetC(y.id, i, function (cc) { delete cc.lk }); logChange("recruit_requests", y.req, lkCo(rcOf(y.req)), "불합격 연계 되돌림", "", name + " (프로필로 넣은 후보를 뺌)", "내부") } }) }) }
+/* ① 이름만 있는 후보에 붙이기 + ② 연계 */
+var _pf408Reg412 = pf408Reg;
+pf408Reg = function (P, o) { var x = pf408X(), r = pf407R(); if (!x || !r) return _pf408Reg412.apply(this, arguments); var R0 = typeof rdRead === "function" ? rdRead(x.id) : null; if (R0 && R0.C) x.cands = R0.C;
+  var ph = String(o.phone || "").replace(/\D/g, ""), L = x.cands || [];
+  var same = ph && L.some(function (c) { return c && c.name === o.name && normPhone(c.phone || "") === ph });
+  var bare = same ? [] : L.map(function (c, i) { return { c: c, i: i } }).filter(function (m) { return m.c && m.c.name === o.name && !normPhone(m.c.phone || "") });
+  var other = !same && ph && L.some(function (c) { return c && c.name === o.name && normPhone(c.phone || "") && normPhone(c.phone) !== ph });
+  var attach = function (i) { var w = pf408Wish(P); cdPut(x.id, i, function (c) { if (ph && !c.phone) c.phone = pf408Ph(ph); if (!c.email && o.email) c.email = o.email; if (!c.pfs) c.pfs = pf408Pf(o); if (w && !c.wish_wh) c.wish_wh = w; if (!c.job) { var j = (r.jobs || []).filter(function (y) { return y && y.job }); if (j.length === 1) c.job = j[0].job } }, true);
+    P.key = { n: o.name, p: ph }; P.made = false; P.regMsg = "이름만 있던 " + (x.seq || 1) + "차 후보에 붙였어요";
+    logChange("recruit_requests", r.id, cdCoName(r), (x.seq || 1) + "차 후보 정보 채움 (프로필)", "", o.name + (ph ? " · 연락처" : "") + (o.email ? " · 이메일" : ""), "내부");
+    try { pf412Link(P, o) } catch (e) { console.warn("[v412 연계]", e) } if (LIVE && typeof schedulePersist === "function") schedulePersist() };
+  if (bare.length === 1) { attach(bare[0].i); return }
+  if (bare.length > 1) { P.key = { n: o.name, p: ph }; P.made = false; P.regMsg = "이름만 있는 같은 이름 후보가 " + bare.length + "명이에요 · 고르는 중";
+    var oo = { phone: o.phone, email: o.email, name: o.name, by: o.by }, of = Object.assign({}, o, oo);
+    setTimeout(function () { ovAsk("어느 후보에 붙일까요?", '<p class="small">' + esc(x.seq || 1) + '차에 이름만 있는 <b>' + esc(o.name) + '</b> 님이 ' + bare.length + '명이에요 · 프로필을 붙일 후보를 골라 주세요</p>',
+      [{ k: "x", l: "닫기" }].concat(bare.map(function (m, n) { return { k: "b" + m.i, l: (n + 1) + "번째 (" + (m.i + 1) + "번 줄)" + (m.c.sent ? " · 전달" : "") } })), function (k) { var i = k && k.charAt(0) === "b" ? +k.slice(1) : -1;
+        if (i < 0) { P.regMsg = "후보에 붙이지 않았어요 · 후보 표에서 직접 채워 주세요"; P.key = null } else attach(i); try { pf407StOnly(P); pf407PvOnly() } catch (e) { render() } }) }, 0); return }
+  _pf408Reg412.apply(this, arguments);
+  if (P.made && other) P.regMsg += " · 같은 이름이 있지만 연락처가 달라 새로 넣었어요 (동명이인)";
+  try { pf412Link(P, o) } catch (e) { console.warn("[v412 연계]", e) } };
+/* 빼면 연계 되돌림 */
+var _pf408Rm412 = pf408Rm; pf408Rm = function (P) { var r = _pf408Rm412.apply(this, arguments); try { if (P && P.lk && P.lk.did) pf412Unlink(P.lk.rid, P.lk.name) } catch (e) {} return r };
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="cd-rm"]'); if (!b) return;
+  try { var x = (DB.rrr || []).find(function (y) { return y.id === b.dataset.id }), c = x && (x.cands || [])[+b.dataset.i]; if (!c || !c.name || !/불합격$/.test(c.from || "")) return; var nm = c.name, rid = x.req;
+    setTimeout(function () { var x2 = (DB.rrr || []).find(function (y) { return y.id === x.id }); if (x2 && (x2.cands || []).some(function (d) { return d && d.name === nm })) return; pf412Unlink(rid, nm); render() }, 50) } catch (e) {} }, true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
