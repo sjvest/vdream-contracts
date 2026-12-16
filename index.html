@@ -2584,6 +2584,16 @@ select.app414{background:#EEF4FF;color:#1D4FB8}
 .pf416mc{display:flex;flex-direction:column;gap:6px;min-width:0}
 .cp413.mgr{background:#FFF7E6;border-color:#F5D9A8;color:#8A5300;font-weight:600}
 .rrcomm .memo.rm416{background:#FFF9E8;border-left:3px solid #F0B429}
+/* v417 겹쳐 열기 · 포트폴리오 파일 */
+.b417b{margin-right:auto}
+button.b417bd{cursor:pointer;border:0}
+button.b417bd:hover{filter:brightness(.95);text-decoration:underline}
+.pf417f{text-decoration:none;font-size:14px;margin-left:4px}
+.pf417d{display:inline-block;position:relative;margin-left:4px}
+.pf417d>summary{list-style:none;cursor:pointer;font-size:12px;white-space:nowrap}
+.pf417d>summary::-webkit-details-marker{display:none}
+.pf417m{position:absolute;z-index:50;top:100%;left:0;background:#fff;border:1px solid #DCD8EA;border-radius:8px;box-shadow:0 8px 20px rgba(40,30,90,.14);padding:6px 8px;display:flex;flex-direction:column;gap:4px;min-width:200px}
+.pf417m a{white-space:nowrap;color:#3B2F8F}
 </style>
 </head>
 <body>
@@ -19847,7 +19857,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v416";APP_VER_ON="12/16";APP_NOTE="프로필 표 경력 정리 · 최근 3건 / 전부 · 연락 칩 기관 소통 제한 · 새 차수는 채용 할 일 · 차수 메모";
+APP_VER="v418";APP_VER_ON="12/16";APP_NOTE="수급 요청: 직무가 여러 개면 직무별 인원 (뉴스스크랩 2 · 디자인 2 · 총 4명) · 채널톡 알림 문구도";
 
 /* ================================================================
    v208
@@ -32631,6 +32641,74 @@ regAfter("v416 차수 메모", function () { if (!READY) return; var ch = 0;
     if ((x.comm || []).some(function (c) { return c && c.k === "memo" })) return; x.comm = [{ t: "📝 차수 메모 · " + g[2].trim(), by: m.author || "", d: String(m.at || "").slice(0, 10), k: "memo" }].concat(x.comm || []); ch++ });
   if (ch && LIVE && typeof schedulePersist === "function") schedulePersist();
   [].forEach.call(document.querySelectorAll(".rrcomm .memo"), function (e) { if (!e.classList.contains("rm416") && /^📝 차수 메모/.test(e.textContent)) e.classList.add("rm416") }) });
+
+/* ==========================================================
+   v417 채용 요청에서 포트폴리오 · 추천인재 보기
+     ① 채용 요청 창에서 이름 · PF 배지 · 추천 배지를 누르면 그 창을 채용 요청 위에 겹쳐 띄움 (예전: 채용 요청이 사라지고 바뀜)
+        · 겹친 창 위 '← ○○ 채용 요청으로' · × · Esc → 보던 채용 요청 · 탭 · 스크롤 그대로
+        · 후보 추천의 '추천' 배지 → 추천인재 창 · 'PF' 배지 → 포트폴리오 창 (버튼으로)
+     ② 📎 포트폴리오 파일: 1개면 바로 새 탭 · 여러 개면 목록 (Drive 링크라 다운로드 기록 안 남김)
+        · 후보 추천 줄 · 차수 후보 표 · ⓘ 카드
+   ========================================================== */
+var B417 = null; S.tal417 = S.tal417 || null;
+function b417Scroll() { var e = document.querySelector("aside.panel, .pnl, #main aside"); return e ? e.scrollTop : 0 }
+function b417Open(k, id) { if (!B417) B417 = { rr: S.rrSel, pt: S.rrPT, sc: b417Scroll() }; S.pfSel = null; S.pfF = null; S.tal417 = null; if (k === "pf") S.pfSel = id; else S.tal417 = id; S.sel = null; render() }
+function b417Back() { var b = B417; B417 = null; S.pfSel = null; S.pfF = null; S.tal417 = null; if (b) { S.rrSel = b.rr; S.rrPT = b.pt } render(); if (b && b.sc) setTimeout(function () { var e = document.querySelector("aside.panel, .pnl, #main aside"); if (e) e.scrollTop = b.sc }, 0) }
+function b417On() { return S.view === "rreq" && S.rrSel && S.rrSel !== "new" }
+window.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="pf-go"],[data-act="rc-tal"],[data-act="b417-back"]'); if (!b) return;
+  if (b.dataset.act === "b417-back") { ev.stopImmediatePropagation(); ev.preventDefault(); b417Back(); return }
+  if (!b417On() && !B417) return; var id = b.dataset.id; if (!id) return; ev.stopImmediatePropagation(); ev.preventDefault(); b417Open(b.dataset.act === "pf-go" ? "pf" : "tal", id) }, true);
+window.addEventListener("keydown", function (ev) { if (ev.key !== "Escape" || !B417 || !(S.pfSel || S.tal417)) return; if (document.querySelector("#modal .dlg")) return; ev.stopImmediatePropagation(); ev.preventDefault(); b417Back() }, true);
+/* 겹친 창 그리기: 추천인재도 (기존엔 포트폴리오만) · 위에 돌아가기 줄 */
+ovActive = (function (p) { return function (v) { return p.apply(this, arguments) || !!(S.tal417 && v !== "talent") } })(ovActive);
+ovHtml = (function (p) { return function (v) { var h = p.apply(this, arguments);
+  if (S.tal417 && v !== "talent") { var t = (DB.talent || []).find(function (x) { return x.id === S.tal417 }); if (t) h += ovDeco(talPanel(t), "talent"); else S.tal417 = null }
+  if (B417 && (S.pfSel || S.tal417)) { var r = rcOf(B417.rr), nm = r ? cdCoName(r) : ""; h = h.replace('<div class="ovm">', '<div class="ovm"><button type="button" class="btn xs pri b417b" data-act="b417-back">← ' + esc(nm) + ' 채용 요청으로</button>') }
+  return h } })(ovHtml);
+var _ovClear417 = ovClear; ovClear = function () { if (B417 && (S.pfSel || S.tal417)) { S.pfSel = null; S.pfF = null; S.tal417 = null; var b = B417; B417 = null; S.rrSel = b.rr; S.rrPT = b.pt; return } S.tal417 = null; return _ovClear417.apply(this, arguments) };
+go = (function (p) { return function () { B417 = null; S.tal417 = null; return p.apply(this, arguments) } })(go);
+/* 겹친 추천인재 창의 × (talPanel 의 닫기) → 채용 요청으로 */
+document.addEventListener("click", function (ev) { if (!S.tal417) return; var b = ev.target && ev.target.closest && ev.target.closest('button.close,[data-act="tal-close"]'); if (!b || !b.closest("aside.ovp, .ovp")) return; ev.stopImmediatePropagation(); ev.preventDefault(); b417Back() }, true);
+document.addEventListener("click", function (ev) { if (!S.pfSel || !B417) return; var b = ev.target && ev.target.closest && ev.target.closest("button.close"); if (!b || !b.closest("aside.ovp, .ovp")) return; ev.stopImmediatePropagation(); ev.preventDefault(); b417Back() }, true);
+/* ② 📎 파일 */
+function pf417Files(p) { return ((p && p.files) || []).filter(function (f) { return f && f.url }) }
+function pf417Clip(p) { var F = pf417Files(p); if (!F.length) return ""; if (F.length === 1) return '<a class="pf417f" href="' + esc(F[0].url) + '" target="_blank" rel="noopener" title="' + esc(F[0].name || "포트폴리오 파일") + ' (새 탭)">📎</a>';
+  return '<details class="pf417d"><summary title="포트폴리오 파일 ' + F.length + '개">📎 ' + F.length + '</summary><div class="pf417m">' + F.map(function (f) { return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">📎 ' + esc(f.name || "파일") + '</a>' }).join("") + '</div></details>' }
+/* 후보 추천 줄: 추천 · PF 배지를 버튼으로 + 📎 */
+regAfter("v417 후보 추천 배지 · 파일", function () { [].forEach.call(document.querySelectorAll('[data-rrk="cand"] table.mini tr'), function (tr) { if (tr.dataset.v417) return; var td = tr.children[0]; if (!td) return; tr.dataset.v417 = "1";
+    var pfId = (tr.querySelector('[data-act="pf-go"]') || {}).dataset; pfId = pfId && pfId.id; var add = tr.querySelector('[data-act="recadd2"],[data-act="talrec-add"]'), tId = add ? (add.dataset.t || "") : ""; if (!tId) { var rt = tr.querySelector('[data-act="rc-tal"]'); tId = rt ? rt.dataset.id : "" }
+    [].forEach.call(td.querySelectorAll("span.b.sm"), function (s) { var tx = s.textContent.trim(); if (tx === "PF" && pfId) s.outerHTML = '<button type="button" class="b sm t b417bd" data-act="pf-go" data-id="' + esc(pfId) + '" title="포트폴리오 창 열기">PF</button>'; else if (tx === "추천" && tId) s.outerHTML = '<button type="button" class="b sm ok b417bd" data-act="rc-tal" data-id="' + esc(tId) + '" title="추천인재 창 열기">추천</button>' });
+    if (pfId) { var c = pf417Clip(pfOf(pfId)); if (c) td.insertAdjacentHTML("beforeend", " " + c) } }) });
+/* 차수 후보 표: PF 배지 옆 📎 */
+regAfter("v417 후보 표 파일", function () { [].forEach.call(document.querySelectorAll('button.pfln[data-act="pf-go"]'), function (b) { if (b.dataset.v417) return; b.dataset.v417 = "1"; var c = pf417Clip(pfOf(b.dataset.id)); if (c) b.insertAdjacentHTML("afterend", c) }) });
+/* ⓘ 카드: 파일 줄을 새 탭 링크로 (이미 링크) · 이름 줄에 창 열기 */
+p413Card = (function (p) { return function (P) { var h = p.apply(this, arguments), L = []; if (P.p) L.push('<button type="button" class="linkbtn small" data-act="pf-go" data-id="' + esc(P.p.id) + '">포트폴리오 창</button>'); if (P.t) L.push('<button type="button" class="linkbtn small" data-act="rc-tal" data-id="' + esc(P.t.id) + '">추천인재 창</button>');
+  return L.length ? h.replace(/<\/h4>/, " " + L.join(" ") + "</h4>") : h } })(p413Card);
+
+/* ==========================================================
+   v418 인재 수급 요청: 직무가 둘 이상인 채용건
+     · 보낼 채용건 줄 직무 = '뉴스스크랩 2 · 디자인 2' (직무별 남은 인원) · 인원 = 합계 (예전: 첫 직무 + 전체 인원 → '뉴스스크랩 4명')
+     · 채널톡 · 앱 알림: 첫 줄 '뉴스스크랩 2 · 디자인 2 (총 4명) 채용건 공유드립니다.' · 직무 줄도 '(총 4명)'
+       알림 방 고르는 직무 값(wk)은 숫자 빼고 직무 이름만 (방 연결 그대로)
+     · 직무가 하나면 그대로 · 직접 고친 직무 문구는 그대로 보냄 · 이미 보낸 건은 안 바꿈
+   ========================================================== */
+function sq418Per(r) { var M = {}, O = []; (r.jobs || []).forEach(function (j) { if (!j || !j.job) return; if (M[j.job] == null) { M[j.job] = 0; O.push(j.job) } M[j.job] += +j.n || 1 });
+  if (O.length < 2) return null; var H = {}; rrRounds(r.id).forEach(function (x) { (x.cands || []).forEach(function (c) { if (c && (c.final === "합격" || c.hired) && c.job && M[c.job] != null) H[c.job] = (H[c.job] || 0) + 1 }) });
+  var L = O.map(function (k) { return { job: k, n: Math.max(0, M[k] - (H[k] || 0)) } }).filter(function (o) { return o.n > 0 }); if (!L.length) return null;
+  return { txt: L.map(function (o) { return o.job + " " + o.n }).join(" · "), n: L.reduce(function (s, o) { return s + o.n }, 0) } }
+function sq418Is(t) { return /\S \d+( · \S.* \d+)+$/.test(String(t || "").trim()) }
+v360Rows = (function (p) { return function (F) { var W = p.apply(this, arguments); W.forEach(function (w) { var o = w.o; if (!o || o._v418) return; o._v418 = 1; var d = sq418Per(w.r); if (!d) return; if (o.job && o.job !== v360Jobs(w.r) && o.job !== (w.r.jobs || [])[0].job && !(w.main && o.job === F.job)) return; o.job = d.txt; o.n = d.n; if (w.main) { F.job = d.txt; F.n = d.n } }); return W } })(v360Rows);
+v359SqBody = (function (p) { return function (Q) { var B = p.apply(this, arguments); try { var tot = Q.reduce(function (s, q) { return s + (+q.n || 1) }, 0);
+    var rep = function (a, b) { B.ch = B.ch.split(a).join(b); B.app = B.app.split(a).join(b) };
+    Q.forEach(function (q) { if (!sq418Is(q.job)) return; var n = q.n || 1; rep(" · " + q.job + " " + n + "\n", " · " + q.job + " (총 " + n + "명)\n"); rep("ㅇ 직 무 : " + q.job + "\n", "ㅇ 직 무 : " + q.job + " (총 " + n + "명)\n");
+      if (Q.length === 1) rep(q.job + " " + tot + "명 채용건", q.job + " (총 " + tot + "명) 채용건") });
+    if (Q.length === 1 && sq418Is(Q[0].job)) { var r = rcOf(Q[0].rr) || {}, names = Array.from(new Set((r.jobs || []).map(function (j) { return j && j.job }).filter(Boolean))).join(" · "), from = names + " " + tot + "명 채용건", to = Q[0].job + " (총 " + tot + "명) 채용건"; B.ch = B.ch.replace(from, to); B.app = B.app.replace(from, to) } } catch (e) { console.warn("[v418 수급 알림]", e) } return B } })(v359SqBody);
+shOut = (function (p) { return function (o) { if (o && o.kind === "sq" && o.wk) o = Object.assign({}, o, { wk: String(o.wk).split(/\s*[,·]\s*/).map(function (x) { return x.replace(/\s+\d+$/, "").replace(/\s*\(총 \d+명\)$/, "").trim() }).filter(function (x, i, A) { return x && A.indexOf(x) === i }).join(", ") });
+  if (o && o.kind === "sq" && typeof o.app === "string") o = Object.assign({}, o, { app: o.app }); return p.apply(this, [o].concat([].slice.call(arguments, 1))) } })(shOut);
+/* 수급 알림 글 (한 건 · 여러 건 어느 쪽이 만들든) 마지막에 한 번 더: '뉴스스크랩 2 · 디자인 2 4명' → '(총 4명)' */
+function sq418Fix(t) { if (typeof t !== "string") return t; var sum = function (s) { return (s.match(/ (\d+)(?= · |$)/g) || []).reduce(function (a, x) { return a + (+x.trim() || 0) }, 0) };
+  return t.replace(/((?:[^\n·]+? \d+ · )+[^\n·]+? \d+) (\d+)명 채용건/g, "$1 (총 $2명) 채용건").replace(/(ㅇ 직 무 : )((?:[^\n·]+? \d+ · )+[^\n·]+? \d+)(?=\n)/g, function (m, a, b) { return a + b + " (총 " + sum(b) + "명)" }) }
+shOut = (function (p) { return function (o) { if (o && o.kind === "sq") o = Object.assign({}, o, { body: sq418Fix(o.body), app: sq418Fix(o.app) }); return p.apply(this, [o].concat([].slice.call(arguments, 1))) } })(shOut);
 
 /* ============ 렌더 ============ */
 function renderMain(){
