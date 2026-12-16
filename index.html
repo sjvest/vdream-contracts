@@ -2569,6 +2569,15 @@ select.app414{background:#EEF4FF;color:#1D4FB8}
 .wo414tabs .seg button b{margin-right:3px}
 .wo414hint{padding:0 10px 6px}
 .wo414ln{margin:2px 0}
+/* v415 이력 카드 */
+.cp413.warn{cursor:pointer}
+.cp413.warn.old{background:#F7F6FB;border-color:#E3E0EE;color:#8A8798;font-weight:600}
+.h415l>div{padding:4px 0;border-bottom:1px dashed #ECEAF3}
+.h415l>div:last-child{border-bottom:0}
+.h415l>div.old{opacity:.55}
+.h415bad{color:#9A5B00}
+.h415ok{color:#17703A}
+.h415lk{color:#6E6A85;font-size:11.5px;margin-left:10px}
 </style>
 </head>
 <body>
@@ -19832,7 +19841,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v414";APP_VER_ON="12/16";APP_NOTE="근무 조건 선택형 채용 요청 (A/B 조건 · 후보 선택 · 계약 정보 최종 조건 · 조건별 합격) · 서류 상태 지원완료";
+APP_VER="v415";APP_VER_ON="12/16";APP_NOTE="⚠ 이력 카드 (불합격 · 반려 사유 · 처리한 사람) · 프로필 표 희망 시간 = 이미 있던 후보 희망 시간";
 
 /* ================================================================
    v208
@@ -31998,6 +32007,7 @@ function pf407Add(text) { var parts = pf407Split(text).filter(function (L) { ret
   var r = pf407R(), q = pf407ReqWh(r);
   if (P.cand && P.cand.wh && pf407Wh(P.cand.wh)) { P.hope = pf407Wh(P.cand.wh).t; P.src = "cand" } else if (q.any) P.hope = "무관"; else if (q.slots) P.hope = q.slots[0].t;
   try { pf408Reg(P, o) } catch (e) { console.warn("[v408 후보 등록]", e); P.regMsg = "후보 등록 못 함 · 후보 표에서 직접 넣어 주세요" }
+  try { var x415 = pf408X(), i415 = pf408Idx(P), c415 = x415 && i415 >= 0 && x415.cands[i415], w415 = c415 && !P.made && pf407Wh(c415.wish_wh || ""); if (w415) { P.hope = w415.t; P.src = "cand" } } catch (e) {}/* v415 이미 있던 후보면 그 후보의 희망 시간으로 (예전엔 요청서 시간으로 덮여 보임) */
   o.phone = ""; o.email = ""; /* 원문 값은 후보 칸에만 · 창 상태에는 안 남김 */
   PF407.P.push(P); pf407Renum(); PF407.warn = parts.length > 1 ? "두 명 이상이 붙어 있어서 첫 사람(" + o.name + ")만 넣었어요 · 한 명씩 붙여 주세요" : ""; return true }
 
@@ -32499,6 +32509,45 @@ function app414Norm(c) { if (c && c.doc === "지원완료") { c.doc = ""; c.app 
 rdRead = (function (p) { return function (id) { var R = p.apply(this, arguments); try { if (R && R.C) R.C.forEach(app414Norm) } catch (e) {} return R } })(rdRead);
 regBefore("v414 지원완료 정리", function () { (DB.rrr || []).forEach(function (x) { (x.cands || []).forEach(app414Norm) }) });
 regAfter("v414 지원완료 표시", function () { [].forEach.call(document.querySelectorAll('select[data-cd$="|doc"]'), function (s) { if (s.value) return; var a = s.dataset.cd.split("|"), x = (DB.rrr || []).find(function (y) { return y.id === a[0] }), c = x && (x.cands || [])[+a[1]]; if (c && c.app === "지원완료" && !c.doc) { s.value = "지원완료"; s.classList.add("app414") } }) });
+
+/* ==========================================================
+   v415 반려 · 불합격 이력 보기
+     · 줄의 ⚠ → "⚠ 불합격 1 · 반려 1" (최근 6개월만 셈 · 더 오래된 건 카드에만)
+     · ⚠ 에 마우스 · 누르기 → 이력 카드: 불합격(기업 · 차수 · 날짜 · 사유) · 연계 안 함(사유 · 누가) · 연계함 · 반려(요청 · 날짜 · 사유 · 누가 · 전체 여부) · 타사 입사 · 합격
+     · ⓘ 카드의 '이력' 줄도 같은 내용
+     · (v407 수정) 프로필 붙여 넣기로 이미 있던 후보에 연결되면 그 후보 희망 시간을 프로필 표 기본값으로
+   ========================================================== */
+var H415_DAYS = 183;
+function h415Recent(on) { if (!on) return true; var d = String(on).slice(0, 10); try { return dd(d, TODAY) <= H415_DAYS } catch (e) { return true } }
+function h415Md(on) { return on ? md(String(on).slice(0, 10)) : "" }
+p413Hist = function (P) { var L = [], tid = P.t && P.t.id, pid = P.p && P.p.id;
+  (DB.rrr || []).forEach(function (x) { (x.cands || []).forEach(function (c) { if (!c || !((tid && c.tal === tid) || (pid && c.pf === pid))) return; if (P.c && c === P.c) return; var r = rcOf(x.req); if (!r) return;
+    var co = lkCo(r), seq = x.seq || 1, by = st(r.recruiter || "").name || "";
+    if (lkRej(c)) { var stg = c.final === "불합격" ? "최종" : c.iv === "불합격" ? "면접" : "서류", on = c.final_on || c.iv_on || c.doc_on || "", lk = c.lk || {};
+      L.push({ t: "불합격", co: co, seq: seq, on: on, why: c.why || "", sub: stg, bad: true,
+        lk: lk.st === "end" ? "연계 안 함 · " + (lk.why || "사유 없음") + (lk.by ? " · " + lk.by : "") + (lk.at ? " " + h415Md(lk.at) : "") : lk.st === "linked" ? "→ " + (lkCo(rcOf(lk.to)) || "다른 요청") + " " + (lk.seq || 1) + "차로 연계" + (lk.by ? " · " + lk.by : "") : lk.st === "later" || lk.st === "pool" ? "인재 풀 대기" : "" }) }
+    else if (c.final === "타사 입사") L.push({ t: "타사 입사", co: co, seq: seq, on: c.final_on || "", why: c.why || "", bad: true })
+    else if (c.final === "합격" || c.hired) L.push({ t: "합격", co: co, seq: seq, on: c.final_on || "", bad: false })
+    else L.push({ t: c.sent ? "진행 중" : "후보", co: co, seq: seq, on: c.sent || "", bad: false }) }) });
+  try { var A = rj286All(); Object.keys(A).forEach(function (rid) { var m = A[rid] || {}, v = (tid && m["t:" + tid]) || (pid && m["p:" + pid]); if (!v) return; L.push({ t: "반려", co: lkCo(rcOf(rid)) || "다른 요청", seq: 0, on: v.at || "", why: v.why || "", by: v.by || "", all: !!v.all, bad: true }) }) } catch (e) {}
+  if (P.t && P.t.rej && !L.some(function (h) { return h.t === "반려" })) L.push({ t: "반려", co: "추천인재", seq: 0, on: P.t.dat || "", why: P.t.rej, by: P.t.dby || "", bad: true });
+  L.sort(function (a, b) { return String(b.on || "").localeCompare(String(a.on || "")) }); return L };
+function h415Line(h) { return '<b class="' + (h.bad ? "h415bad" : "h415ok") + '">' + esc(h.t) + (h.sub ? "(" + esc(h.sub) + ")" : "") + '</b> · ' + esc(h.co) + (h.seq ? " " + h.seq + "차" : "") + (h.on ? ' · <span class="muted">' + esc(h415Md(h.on)) + '</span>' : "") +
+  (h.why ? ' · 사유: ' + esc(h.why) : h.bad && h.t !== "타사 입사" ? ' · <span class="muted">사유 없음</span>' : "") + (h.by ? ' · <span class="muted">' + esc(h.by) + '</span>' : "") + (h.all ? ' · <b class="h415bad">전체 반려</b>' : "") + (h.lk ? '<br><span class="h415lk">↳ ' + esc(h.lk) + '</span>' : "") }
+function h415Count(P) { var H = p413Hist(P).filter(function (h) { return h.bad && h415Recent(h.on) }), M = {}; H.forEach(function (h) { M[h.t] = (M[h.t] || 0) + 1 }); return M }
+function h415Key(P) { if (P.c) { var x = (DB.rrr || []).find(function (y) { return (y.cands || []).indexOf(P.c) >= 0 }); return x ? "c|" + x.id + "|" + x.cands.indexOf(P.c) : "" } return P.t ? "t|" + P.t.id : P.p ? "p|" + P.p.id : "" }
+/* 줄: ⚠ 칩 글자 + 이력 카드 */
+p413Line = (function (p) { return function (P, opt) { var h = p.apply(this, arguments); if (!/cp413 warn/.test(h)) return h; var M = h415Count(P), k = h415Key(P), all = p413Hist(P).filter(function (x) { return x.bad }).length;
+  var t = Object.keys(M).map(function (z) { return z + " " + M[z] }).join(" · "), lab = t ? "⚠ " + t : "⚠ 이력 " + all + (all ? " (6개월 전)" : "");
+  return h.replace(/<span class="cp413 warn"[^>]*>⚠<\/span>/, k ? '<span class="cp413 warn' + (t ? "" : " old") + '" tabindex="0" role="button" data-p413="' + esc(k) + '|h" title="이력 보기">' + esc(lab) + '</span>' : '<span class="cp413 warn">' + esc(lab) + '</span>') } })(p413Line);
+function h415Card(P) { var H = p413Hist(P), nm = (P.c && P.c.name) || (P.t && p413Name("t", P.t)) || (P.p && P.p.name) || "";
+  return '<div class="cd413"><h4>' + esc(nm) + ' <span class="muted">· 이력 ' + H.length + '건</span></h4>' + (H.length ? '<div class="h415l">' + H.map(function (h) { return '<div class="' + (h415Recent(h.on) ? "" : "old") + '">' + h415Line(h) + '</div>' }).join("") + '</div>' : '<p class="muted">기록이 없어요</p>') + '<p class="small muted" style="margin:6px 0 0">최근 6개월 기록만 줄에 셈 · 흐린 줄은 그보다 오래된 기록</p></div>' }
+p413Show = (function (p) { return function (el) { if (!/\|h$/.test(el.dataset.p413 || "")) return p.apply(this, arguments); var P = p413FromKey(el.dataset.p413.replace(/\|h$/, "")); if (!P) return; p413Hide(true);
+  var d = document.createElement("div"); d.className = "pop413"; d.innerHTML = h415Card(P); document.body.appendChild(d); var r = el.getBoundingClientRect(), W = d.offsetWidth, Hh = d.offsetHeight, x = Math.min(r.left, window.innerWidth - W - 12), y = r.bottom + 6; if (y + Hh > window.innerHeight - 8) y = Math.max(8, r.top - Hh - 6);
+  d.style.left = Math.max(8, x) + "px"; d.style.top = y + "px"; d._a = el; d._t = r.top; P413.el = d; d.addEventListener("mouseenter", function () { clearTimeout(P413.tm) }); d.addEventListener("mouseleave", function () { p413Hide() }) } })(p413Show);
+/* ⓘ 카드 이력 줄도 자세히 */
+p413Card = (function (p) { return function (P) { var h = p.apply(this, arguments), H = p413Hist(P); if (!H.length) return h; var li = H.slice(0, 4).map(h415Line).join("<br>") + (H.length > 4 ? '<br><span class="muted">외 ' + (H.length - 4) + "건 · ⚠ 에서 전체</span>" : "");
+  return h.replace(/<i>이력<\/i><span[^>]*>[\s\S]*?<\/span>(?=<i>|<\/div>)/, '<i>이력</i><span>' + li + '</span>') } })(p413Card);
 
 /* ============ 렌더 ============ */
 function renderMain(){
