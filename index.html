@@ -19857,7 +19857,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v418";APP_VER_ON="12/16";APP_NOTE="수급 요청: 직무가 여러 개면 직무별 인원 (뉴스스크랩 2 · 디자인 2 · 총 4명) · 채널톡 알림 문구도";
+APP_VER="v419";APP_VER_ON="12/16";APP_NOTE="수급 요청 알림: 직무가 여러 개면 직무마다 상세 줄";
 
 /* ================================================================
    v208
@@ -32709,6 +32709,20 @@ shOut = (function (p) { return function (o) { if (o && o.kind === "sq" && o.wk) 
 function sq418Fix(t) { if (typeof t !== "string") return t; var sum = function (s) { return (s.match(/ (\d+)(?= · |$)/g) || []).reduce(function (a, x) { return a + (+x.trim() || 0) }, 0) };
   return t.replace(/((?:[^\n·]+? \d+ · )+[^\n·]+? \d+) (\d+)명 채용건/g, "$1 (총 $2명) 채용건").replace(/(ㅇ 직 무 : )((?:[^\n·]+? \d+ · )+[^\n·]+? \d+)(?=\n)/g, function (m, a, b) { return a + b + " (총 " + sum(b) + "명)" }) }
 shOut = (function (p) { return function (o) { if (o && o.kind === "sq") o = Object.assign({}, o, { body: sq418Fix(o.body), app: sq418Fix(o.app) }); return p.apply(this, [o].concat([].slice.call(arguments, 1))) } })(shOut);
+
+/* ==========================================================
+   v419 수급 요청 알림 · 직무 상세
+     · 직무가 여러 개인 건 ('뉴스스크랩 2 · 디자인 2'): 'ㅇ 직무 상세 :' 아래 직무마다 '   - 직무 : 상세' (v418 뒤로 상세가 빠졌던 것 · 그 전엔 첫 직무 상세만)
+     · 직무 하나면 그대로 한 줄 · 상세 없는 직무는 뺌 · 계열사 묶음 알림도 건마다 · 앱 알림도 같게
+   ========================================================== */
+function sq419Det(r) { var M = {}, O = []; (r.jobs || []).forEach(function (j) { if (!j || !j.job) return; var d = String(j.detail || "").replace(/\s+/g, " ").trim(); if (!(j.job in M)) { M[j.job] = d; O.push(j.job) } else if (!M[j.job] && d) M[j.job] = d });
+  return O.filter(function (k) { return M[k] }).map(function (k) { return { job: k, d: M[k] } }) }
+function sq419Ins(t, after, lines) { if (typeof t !== "string" || !lines.length) return t; var i = t.indexOf(after); if (i < 0) return t; var e = t.indexOf("\n", i + after.length); if (e < 0) e = t.length; return t.slice(0, e) + "\n" + lines.join("\n") + t.slice(e) }
+sq276Body = (function (p) { return function (q) { var B = p.apply(this, arguments); try { if (!q || !sq418Is(q.job)) return B; var r = rcOf(q.rr) || {}, D = sq419Det(r); if (!D.length) return B;
+  var L = ["ㅇ 직무 상세 :"].concat(D.map(function (x) { return "   - " + x.job + " : " + x.d })); ["ch", "app"].forEach(function (k) { if (typeof B[k] === "string" && B[k].indexOf("ㅇ 직무 상세") < 0) B[k] = sq419Ins(B[k], "ㅇ 직 무 : ", L) }) } catch (e) { console.warn("[v419 직무 상세]", e) } return B } })(sq276Body);
+v359SqBody = (function (p) { return function (Q) { var B = p.apply(this, arguments); try { if (!Q || Q.length < 2) return B; var R = Q.map(function (q) { return rcOf(q.rr) || {} }), multi = true;
+  Q.forEach(function (q, i) { var D = sq419Det(R[i]); if (!D.length) return; var one = !sq418Is(q.job) && D.length === 1, lab = "   - " + v359Lab(R[i], multi) + " · " + (q.job || rrJobsTxt(R[i]));
+    var L = one ? ["      · " + D[0].d] : D.map(function (x) { return "      · " + x.job + " : " + x.d }); ["ch", "app"].forEach(function (k) { B[k] = sq419Ins(B[k], lab, L) }) }) } catch (e) { console.warn("[v419 직무 상세 묶음]", e) } return B } })(v359SqBody);
 
 /* ============ 렌더 ============ */
 function renderMain(){
