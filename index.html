@@ -2578,6 +2578,12 @@ select.app414{background:#EEF4FF;color:#1D4FB8}
 .h415bad{color:#9A5B00}
 .h415ok{color:#17703A}
 .h415lk{color:#6E6A85;font-size:11.5px;margin-left:10px}
+/* v416 경력 보기 선택 */
+.pf416cv{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#6E6A85;white-space:nowrap}
+.pf416cv .seg button{padding:2px 8px}
+.pf416mc{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cp413.mgr{background:#FFF7E6;border-color:#F5D9A8;color:#8A5300;font-weight:600}
+.rrcomm .memo.rm416{background:#FFF9E8;border-left:3px solid #F0B429}
 </style>
 </head>
 <body>
@@ -19841,7 +19847,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v415";APP_VER_ON="12/16";APP_NOTE="⚠ 이력 카드 (불합격 · 반려 사유 · 처리한 사람) · 프로필 표 희망 시간 = 이미 있던 후보 희망 시간";
+APP_VER="v416";APP_VER_ON="12/16";APP_NOTE="프로필 표 경력 정리 · 최근 3건 / 전부 · 연락 칩 기관 소통 제한 · 새 차수는 채용 할 일 · 차수 메모";
 
 /* ================================================================
    v208
@@ -32548,6 +32554,83 @@ p413Show = (function (p) { return function (el) { if (!/\|h$/.test(el.dataset.p4
 /* ⓘ 카드 이력 줄도 자세히 */
 p413Card = (function (p) { return function (P) { var h = p.apply(this, arguments), H = p413Hist(P); if (!H.length) return h; var li = H.slice(0, 4).map(h415Line).join("<br>") + (H.length > 4 ? '<br><span class="muted">외 ' + (H.length - 4) + "건 · ⚠ 에서 전체</span>" : "");
   return h.replace(/<i>이력<\/i><span[^>]*>[\s\S]*?<\/span>(?=<i>|<\/div>)/, '<i>이력</i><span>' + li + '</span>') } })(p413Card);
+
+/* ==========================================================
+   v416 ① 프로필 표 변환 · 경력 칸 (②~④ 는 아래)
+     ① 중복 정리: " / " 로 나눈 직무를 띄어쓰기 빼고 비교해 한 번만 · '02.사무행정' 같은 분류 코드는 다른 직무가 있으면 뺌
+        · 직책과 업무가 같거나 업무가 직책으로 시작하면 하나만 · '미기재' 직책은 뺌 (v408 그대로)
+     ② 보기 선택 (사람마다): [최근 3건] [전부] · 처음엔 최근 3건 + "· 외 n건 (총 n년)" · 3건 이하면 선택 없음
+        · 메일 · 표 · 엑셀 복사 모두 같은 값 · 경력 칸을 직접 고치면 고친 값 우선 ('직접 수정함')
+   ========================================================== */
+var PF416_N = 3;
+function pf416K(s) { return String(s || "").replace(/\s+/g, "").replace(/^\d+\./, "") }
+function pf416Job(ti, wk) { var T = String(wk || "").split("/").map(function (x) { return x.trim() }).filter(Boolean), code = T.filter(function (x) { return /^\d+\./.test(x) }), plain = T.filter(function (x) { return !/^\d+\./.test(x) });
+  var L = plain.length ? plain : code.map(function (x) { return x.replace(/^\d+\./, "").trim() }), out = [], K = {};
+  L.forEach(function (x) { var k = pf416K(x); if (!k || K[k]) return; K[k] = 1; out.push(x) });
+  out = out.filter(function (x) { var k = pf416K(x); return !out.some(function (y) { var ky = pf416K(y); return ky !== k && ky.indexOf(k) === 0 }) });/* '사무보조' 와 '사무 보조(뉴스 스크랩)' → 뒤의 것 */
+  var w = out.join(" · "), t = String(ti || "").trim(); if (!t) return w; if (!w) return t; var kt = pf416K(t);
+  if (out.some(function (x) { return pf416K(x).indexOf(kt) === 0 })) return w; return t + "(" + w + ")" }
+function pf416List(L) { var all = pf407Block(L, "경력 사항", "보유 역량"), tot = (all.filter(function (x) { return x.slice(0, 2) === "총 " && /[년월]$/.test(x) })[0] || ""), B = all.filter(function (x) { return !(x.slice(0, 2) === "총 " && /[년월]$/.test(x)) });
+  var n = B.length, dp = []; B.forEach(function (x, i) { if (pf407IsRange(x)) dp.push(i) }); if (!n || !dp.length) return { L: [], tot: tot };
+  var R = [], pe = -1;
+  dp.forEach(function (d, j) { var nxt = j + 1 < dp.length ? dp[j + 1] : n, gap = nxt - d - 1, hw = j === dp.length - 1 ? gap >= 1 : gap >= 2;
+    var hs = pe + 1, cnt = d - hs, co = cnt >= 1 ? B[hs] : "", ti = cnt >= 2 ? B[d - 1] : "", wk = hw ? B[d + 1] : "";
+    if (["무", "없음", "-", "해당없음", "미기재"].indexOf(ti) >= 0) ti = "";
+    var s = pf407YM(B[d]), et = B[d].slice(B[d].indexOf("-") + 1).trim(), e = pf407YM(et), ong = !e, job = pf416Job(ti, wk), sep = job ? " / " + job : "";
+    var line = ong ? "- " + co + " 재직중" + sep : "- " + co + sep + " " + pf407Dur((e.y * 12 + e.m) - (s.y * 12 + s.m) + 1);
+    R.push({ k: s ? s.y * 100 + s.m : 0, i: j, t: line }); pe = d + (hw ? 1 : 0) });
+  R.sort(function (a, b) { return b.k - a.k || a.i - b.i }); return { L: R.map(function (x) { return x.t }), tot: tot } }
+pf407Career = function (L) { var r = pf416List(L); return r.L.length ? r.L.join("\n") : "-" };
+pf407Parse = (function (p) { return function (t) { var o = p.apply(this, arguments); try { var r = pf416List(pf407Lines(t)); o.careerL = r.L; o.careerTot = r.tot } catch (e) {} return o } })(pf407Parse);
+function pf416Cut(P) { var o = P.o || {}, L = o.careerL || []; if (L.length <= PF416_N || P.cmode === "all") return null; return L.slice(0, PF416_N).join("\n") + "\n· 외 " + (L.length - PF416_N) + "건" + (o.careerTot ? " (" + o.careerTot + ")" : "") }
+pf407Cells = (function (p) { return function (P) { var b = p.apply(this, arguments); if (P && !(P.ed && P.ed.career != null)) { var c = pf416Cut(P); if (c) b.career = c } return b } })(pf407Cells);
+pf407RowHtml = (function (p) { return function (P) { var h = p.apply(this, arguments), L = (P.o && P.o.careerL) || []; if (L.length <= PF416_N) return h; var m = P.cmode === "all" ? "all" : "3", ed = P.ed && P.ed.career != null;
+  var t = '<span class="pf416cv" title="고객사 표 · 메일에 넣을 경력">경력 ' + L.length + '건 <span class="seg sm">' + [["3", "최근 " + PF416_N + "건"], ["all", "전부"]].map(function (x) { return '<button type="button" data-act="pf416-cv" data-id="' + P.id + '" data-v="' + x[0] + '" class="' + (m === x[0] ? "on" : "") + '"' + (ed ? " disabled" : "") + '>' + x[1] + '</button>' }).join("") + '</span>' + (ed ? ' <span class="small muted">직접 수정함</span>' : "") + '</span>';
+  var k = h.indexOf('<input class="pf407memo"'); return k < 0 ? h : h.slice(0, k) + t + h.slice(k) } })(pf407RowHtml);
+regActs({ "pf416-cv": function (D0) { var P = (PF407.P || []).find(function (x) { return x.id === D0.id }); if (!P) return; P.cmode = D0.v === "all" ? "all" : "3"; pf407Paint() } });
+/* 행 칸 수 유지: 경력 선택을 확인사항 칸 안에 같이 (그리드 6칸 그대로) */
+pf407RowHtml = (function (p) { return function (P) { var h = p.apply(this, arguments), a = h.indexOf('<span class="pf416cv"'); if (a < 0) return h; var b = h.indexOf('<input class="pf407memo"', a), e = b < 0 ? -1 : h.indexOf(">", b); if (e < 0) return h;
+  return h.slice(0, a) + '<div class="pf416mc">' + h.slice(a, b) + h.slice(b, e + 1) + '</div>' + h.slice(e + 1) } })(pf407RowHtml);
+
+/* ==========================================================
+   v416 ② 연락 칩 · 기관 소통 제한 두 가지 (기관 DB)
+     · 근로자 직접 연락 금지만: 연락: 기관 · ○○ · 담당자 번호 · 🚫 본인 직접 연락 금지
+     · 둘 다: 연락: 발굴파트 ○○ 통해서 · 🚫 본인 · 기관 직접 연락 금지 (기관 번호 숨김)
+     · 기관 연락은 발굴파트만: 연락 대상 그대로 + '기관 연락은 발굴파트만'
+     · 칩에 마우스 = 기관 DB 설명 문구 (oBanTxt)
+   ========================================================== */
+p413Ct = (function (p) { return function (P) { var r = p.apply(this, arguments), o = P.o; if (!o) return r;
+  if (o.ban_direct && o.ban_mgr) { var who = (typeof oMem === "function" ? oMem(o.mem) : "") || "담당"; return { m: "발굴", l: "발굴파트 " + who + (o.sub && typeof oMem === "function" ? " / " + oMem(o.sub) : "") + " 통해서", p: "", ban: true, both: true } }
+  if (r && o.ban_mgr) r.mgr = true; return r } })(p413Ct);
+p413Line = (function (p) { return function (P, opt) { var h = p.apply(this, arguments), o = P.o; if (!o || !(o.ban_direct || o.ban_mgr)) return h; var tip = typeof oBanTxt === "function" ? oBanTxt(o, true) : "";
+  h = h.replace(/(<span class="cp413 (?:ban|og|gd|me))(">)/, '$1" title="' + esc(tip) + '$2');
+  if (o.ban_direct && o.ban_mgr) h = h.replace(/<span class="cp413 ban"([^>]*)>[\s\S]*?<\/span>(?=<span|<\/div>|$)/, '<span class="cp413 ban"$1>연락: ' + esc(p413Ct(P).l) + ' · 🚫 본인 · 기관 직접 연락 금지</span>');
+  else if (o.ban_direct) h = h.replace(/ 🚫<\/span>/, ' · 🚫 본인 직접 연락 금지</span>');
+  if (o.ban_mgr && !o.ban_direct) h = h.replace(/(<span class="cp413 org"[^>]*>[\s\S]*?<\/span>)/, '$1<span class="cp413 mgr" title="' + esc(tip) + '">기관 연락은 발굴파트만</span>');
+  return h } })(p413Line);
+p413Card = (function (p) { return function (P) { var h = p.apply(this, arguments), o = P.o; if (!o || !(o.ban_direct || o.ban_mgr) || typeof oBanTxt !== "function") return h; if (o.ban_direct && o.ban_mgr) h = h.replace(/(<i>연락<\/i><span>)기관 · ([^<]*?)( · 번호 없음)?(?= · <b|<\/span>)/, '$1$2'); return h.replace(/(<i>연락<\/i><span>)/, '$1<b class="bad413">' + esc(oBanTxt(o, true)) + '</b><br>') } })(p413Card);
+
+/* ==========================================================
+   v416 ③ 차수 추가 → 채용파트 할 일
+     · 마지막 차수에 후보가 없고 운영 전달 전이면 이전 차수가 진행 중이어도 'n차 후보자 찾기 · 운영파트에 이력서 전달' (→ 채용 할 일 탭)
+   ========================================================== */
+function rd416Need(r) { var X = rrRounds(r.id); if (X.length < 2) return null; var x = X.slice().sort(function (a, b) { return (b.seq || 0) - (a.seq || 0) })[0]; if (!x || x.ho_on || (x.cands || []).some(function (c) { return c && c.name })) return null; return x }
+rrBall = layer("rrBall", rrBall, 13161, "v416 새 차수 후보자 찾기", function (p) { return function (r) { var B = p.apply(this, arguments); if (!B || !r) return B; var x = rd416Need(r); if (!x) return B;
+  if (B.R.t.some(function (t) { return /^후보자 찾기|차 후보자 찾기/.test(t) })) { var j = B.R.t.findIndex(function (t) { return /^후보자 찾기/.test(t) }); if (j >= 0) B.R.t[j] = x.seq + "차 " + B.R.t[j]; return B }
+  B.R.t.push(x.seq + "차 후보자 찾기 · 운영파트에 이력서 전달"); B.R.d.push(x.due || r.due_date || addD(TODAY, 7)); return B } });
+
+/* ==========================================================
+   v416 ④ 차수 추가 메모 → 그 차수 소통 칸 첫 줄 '📝 차수 메모' (색 구분)
+     · 예전에 만든 차수: 요청 메모 "n차 추가 · …" 가 있으면 그 차수로 옮겨 보여 줌 (한 번)
+   ========================================================== */
+var _rrRaddOk416 = rrRaddOk; rrRaddOk = function () { var F = S.raddF, r = F && rcOf(F.id), memo = (($("#radd-memo") || {}).value || "").trim(), n0 = r ? rrRounds(r.id).length : 0; var out = _rrRaddOk416.apply(this, arguments);
+  if (r && memo) { var X = rrRounds(r.id); if (X.length > n0) { var x = X.slice().sort(function (a, b) { return (b.seq || 0) - (a.seq || 0) })[0]; if (!(x.comm || []).some(function (c) { return c && c.k === "memo" })) x.comm = [{ t: "📝 차수 메모 · " + memo, by: st(S.me).name, d: TODAY, k: "memo" }].concat(x.comm || []);/* 그리는 중에 옮기기가 먼저 넣었으면 그대로 */ if (LIVE && typeof schedulePersist === "function") schedulePersist(); render() } } return out };
+var RM416 = {};
+regAfter("v416 차수 메모", function () { if (!READY) return; var ch = 0;
+  (DB.memos || []).forEach(function (m) { if (!m || m.table !== "recruit_requests" || RM416[m.id]) return; var g = String(m.body || "").match(/^(\d+)차 추가 · ([\s\S]+)$/); if (!g) return; RM416[m.id] = 1; var x = rrRounds(m.tid).find(function (y) { return +y.seq === +g[1] }); if (!x) return;
+    if ((x.comm || []).some(function (c) { return c && c.k === "memo" })) return; x.comm = [{ t: "📝 차수 메모 · " + g[2].trim(), by: m.author || "", d: String(m.at || "").slice(0, 10), k: "memo" }].concat(x.comm || []); ch++ });
+  if (ch && LIVE && typeof schedulePersist === "function") schedulePersist();
+  [].forEach.call(document.querySelectorAll(".rrcomm .memo"), function (e) { if (!e.classList.contains("rm416") && /^📝 차수 메모/.test(e.textContent)) e.classList.add("rm416") }) });
 
 /* ============ 렌더 ============ */
 function renderMain(){
