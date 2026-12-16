@@ -698,7 +698,14 @@ html,body{height:100%;font-family:'Pretendard',-apple-system,BlinkMacSystemFont,
 .info-row{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;align-items:flex-start;}
 .info-row:last-child{border-bottom:none;}
 .info-key{width:90px;flex-shrink:0;color:var(--text3);font-weight:600;font-size:11px;padding-top:2px;text-transform:uppercase;letter-spacing:.03em;}
-.member-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;background:var(--purple-bg);color:var(--purple);border-radius:20px;font-size:11px;font-weight:700;}
+#job-tbl{min-width:1180px}
+#job-tbl th,#job-tbl td:not([colspan]){white-space:nowrap}
+#job-tbl th:nth-child(1),#job-tbl td:not([colspan]):nth-child(1){min-width:150px;white-space:normal}
+#job-tbl th:nth-child(2),#job-tbl td:not([colspan]):nth-child(2){min-width:150px;max-width:220px;white-space:normal}
+#job-tbl th:nth-child(3),#job-tbl td:nth-child(3){min-width:120px}
+#job-tbl th:nth-child(7),#job-tbl td:nth-child(7){min-width:190px}
+#job-tbl th:nth-child(8),#job-tbl td:nth-child(8){min-width:150px}
+.member-pill{white-space:nowrap;display:inline-flex;align-items:center;gap:4px;padding:4px 12px;background:var(--purple-bg);color:var(--purple);border-radius:20px;font-size:11px;font-weight:700;}
 
 /* ── 로딩 / 빈 상태 ── */
 .loading{display:flex;align-items:center;gap:10px;padding:3rem;color:var(--text3);font-size:12px;justify-content:center;}
@@ -1605,7 +1612,7 @@ input[type=datetime-local]{-webkit-font-smoothing:antialiased;font-family:'Prete
   <!-- 채용 건 테이블 -->
   <div class="card">
     <div class="card-header">채용 건 목록</div>
-    <table class="tbl">
+    <div style="overflow-x:auto;"><table class="tbl" id="job-tbl">
       <thead><tr style="background:#f1f4f9;">
         <th style="padding:13px 16px;font-size:11px;font-weight:700;color:#64748b;border-bottom:2px solid #e2e8f0;text-transform:uppercase;">고객사</th>
         <th style="padding:13px 16px;font-size:11px;font-weight:700;color:#64748b;border-bottom:2px solid #e2e8f0;text-transform:uppercase;">직무</th>
@@ -1619,7 +1626,7 @@ input[type=datetime-local]{-webkit-font-smoothing:antialiased;font-family:'Prete
         <th style="padding:13px 16px;font-size:11px;font-weight:700;color:#64748b;border-bottom:2px solid #e2e8f0;"></th>
       </tr></thead>
       <tbody id="job-tbody"><tr><td colspan="9"><div class="loading"><div class="spin"></div></div></td></tr></tbody>
-    </table>
+    </table></div>
   </div>
 </div>
 
@@ -3215,6 +3222,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-16-2',date:'2026-12-16',tag:'수정',title:'채용 건 목록: 칸 정렬 정리',body:['고객사 · 담당자 · 마감일 · D-day 글자가 세로로 꺾이던 것을 한 줄로 맞췄어요 (화면이 좁으면 표가 옆으로 스크롤돼요)','직무명이 "음악, 음악, 음악"처럼 겹쳐 보이던 것도 한 번만 보여요']},
  {id:'2026-12-16-1',date:'2026-12-16',tag:'새 기능',title:'기관 통해 들어온 인재의 등록 · 합격 · 입사를 구글 챗으로 축하 알림',body:['기관 소속 인재를 신규 등록하면 "○○기관 지원자 ○○님 신규 인재 등록" 알림이 가요','최종합격이 반영되면 "○월에 신규 등록된 ○○기관 ○○님이 ○○기업에 합격", 입사일이 들어오면 입사 축하 알림이 가요 (같은 건은 한 번만)','목적: 경영진이 발굴 파트의 채용 기여를 바로 알 수 있게 하기 위해서예요']},
  {id:'2026-12-15-4',date:'2026-12-15',tag:'수정',title:'입사 확인 필요 목록: 버튼 줄 맞춤',body:['[인재 보기] · [기관 보기] · [확인·반영] · [다른 사람이에요] 버튼 크기와 위치를 모든 줄에서 똑같이 맞췄어요']},
  {id:'2026-12-15-3',date:'2026-12-15',tag:'수정',title:'입사 확인 필요 목록: 눌러서 확인 + 잘못 연결된 합격자 제외',body:['목록의 이름이나 [인재 보기] · [기관 보기]를 누르면 인재 상세와 기관이 열려요. 맞는지 보고 [확인 · 반영]을 누르면 돼요','채용지원 합격자와 연결된 인재의 이름 · 연락처가 다르면 목록에 띄우지 않아요 (신준혁 합격이 신준으로 잘못 보이던 문제)']},
@@ -8364,7 +8372,7 @@ async function renderJobs(){
     }
     return`<tr class="${rowClass||''}" onclick="toggleJobRow(${j.id},event)" style="cursor:pointer;${j.status==='완료'?'opacity:.55':''}${rowClass?';display:none':''}">
       <td style="padding:13px 16px;font-weight:800;font-size:13px;">${j.company}</td>
-      <td style="padding:13px 16px;font-size:12px;color:var(--text2);">${j.job_title}</td>
+      <td style="padding:13px 16px;font-size:12px;color:var(--text2);">${uniqTitle(j.job_title)}</td>
       <td style="padding:13px 16px;font-size:12px;color:var(--text2);">
         ${j.disability_type||'상관없음'}
         ${j.severity&&j.severity!=='상관없음'?`<span class="badge b-amber" style="font-size:10px;margin-left:4px;">${j.severity}</span>`:''}
