@@ -3223,6 +3223,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-16-4',date:'2026-12-16',tag:'수정',title:'채용 건 목록: 운영에서 값을 고쳐도 표 모양이 깨지지 않게',body:['기업명 · 직무 · 담당자에 특수문자나 아주 긴 글이 들어가도 표가 깨지지 않고, 직무는 3줄까지만 보이고 나머지는 마우스를 올리면 보여요']},
  {id:'2026-12-16-3',date:'2026-12-16',tag:'수정',title:'같은 직무는 한 번만 표시 (음악 8명)',body:['운영페이지 채용 요청에서 사람마다 직무가 따로 적혀 있어도, 같은 직무는 합쳐서 "음악 8명"처럼 한 번만 보여요 (채용 건 목록 · 알림 · 구글 챗 모두)']},
  {id:'2026-12-16-2',date:'2026-12-16',tag:'수정',title:'채용 건 목록: 칸 정렬 정리',body:['고객사 · 담당자 · 마감일 · D-day 글자가 세로로 꺾이던 것을 한 줄로 맞췄어요 (화면이 좁으면 표가 옆으로 스크롤돼요)','직무명이 "음악, 음악, 음악"처럼 겹쳐 보이던 것도 한 번만 보여요']},
  {id:'2026-12-16-1',date:'2026-12-16',tag:'새 기능',title:'기관 통해 들어온 인재의 등록 · 합격 · 입사를 구글 챗으로 축하 알림',body:['기관 소속 인재를 신규 등록하면 "○○기관 지원자 ○○님 신규 인재 등록" 알림이 가요','최종합격이 반영되면 "○월에 신규 등록된 ○○기관 ○○님이 ○○기업에 합격", 입사일이 들어오면 입사 축하 알림이 가요 (같은 건은 한 번만)','목적: 경영진이 발굴 파트의 채용 기여를 바로 알 수 있게 하기 위해서예요']},
@@ -3343,6 +3344,8 @@ async function sendGChat(text){
 }
 
 // 직무명이 '음악, 음악, 음악'처럼 겹치면 한 번만 보이게 (알림 문구 전용)
+/* 채용 건 목록에 들어가는 글자는 운영페이지에서 어떤 값으로 고쳐도 표가 깨지지 않게 안전하게 바꿔서 넣는다 */
+function jEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function uniqTitle(t){const a=String(t==null?'':t).split(/\s*,\s*/).map(x=>x.trim()).filter(Boolean);return [...new Set(a)].join(', ')}
 // 채용 마감 임박 알림
 function sendGChatJobAlert(company, title, days, current, headcount, member){
@@ -8373,13 +8376,13 @@ async function renderJobs(){
       bufferBadgeHtml=`<div style="margin-top:4px;font-size:10px;font-weight:700;color:var(--purple);background:#faf5ff;padding:2px 7px;border-radius:10px;display:inline-block;white-space:nowrap;"> 추가서칭 ${targetLabel}</div>`;
     }
     return`<tr class="${rowClass||''}" onclick="toggleJobRow(${j.id},event)" style="cursor:pointer;${j.status==='완료'?'opacity:.55':''}${rowClass?';display:none':''}">
-      <td style="padding:13px 16px;font-weight:800;font-size:13px;">${j.company}</td>
-      <td style="padding:13px 16px;font-size:12px;color:var(--text2);">${uniqTitle(j.job_title)}</td>
+      <td style="padding:13px 16px;font-weight:800;font-size:13px;overflow-wrap:anywhere;">${jEsc(j.company)}</td>
+      <td style="padding:13px 16px;font-size:12px;color:var(--text2);"><div title="${jEsc(uniqTitle(j.job_title))}" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;">${jEsc(uniqTitle(j.job_title))}</div></td>
       <td style="padding:13px 16px;font-size:12px;color:var(--text2);">
         ${j.disability_type||'상관없음'}
         ${j.severity&&j.severity!=='상관없음'?`<span class="badge b-amber" style="font-size:10px;margin-left:4px;">${j.severity}</span>`:''}
       </td>
-      <td style="padding:13px 16px;"><span class="member-pill">${j.member||'—'}</span></td>
+      <td style="padding:13px 16px;"><span class="member-pill" title="${jEsc(j.member||'')}" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;">${jEsc(j.member||'—')}</span></td>
       <td style="padding:13px 16px;font-size:12px;color:var(--text2);">${j.deadline?fDate(j.deadline):'—'}</td>
       <td style="padding:13px 16px;font-weight:800;color:${daysColor};">${daysLabel}</td>
       <td style="padding:13px 16px;min-width:160px;">
