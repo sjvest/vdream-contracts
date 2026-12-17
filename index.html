@@ -2609,6 +2609,10 @@ button.b417bd:hover{filter:brightness(.95);text-decoration:underline}
 .pf424org{font-weight:700}
 .pf424pick{display:flex;flex-wrap:wrap;gap:4px;max-width:360px;padding:6px;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
 .pf424pick .chip{font-size:12px}
+/* v425 재연계 대기 */
+.rl425busy td{color:var(--muted,#888)}
+.rl425p{display:grid;gap:6px;padding:4px 0 8px}
+.rl425x>td{background:var(--soft,#f7f7fb)}
 </style>
 </head>
 <body>
@@ -19872,7 +19876,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v424";APP_VER_ON="12/17";APP_NOTE="근로자 DB 계약시작일 = 최초 · 체육인 이력서 표 (종목 · 수상경력 · 종목 칸 합치기)";
+APP_VER="v425";APP_VER_ON="12/17";APP_NOTE="불합격 연계 추천에서 이력서 넘긴 요청 · 장기대기 빼기 · 묶음 조율 알림 하나로 · 재연계 대기(맞는 요청 · 상태 · 등록/연계 안 함)";
 
 /* ================================================================
    v208
@@ -33022,6 +33026,90 @@ document.addEventListener("focusin", function (ev) { var el = ev.target; if (!el
   document.body.appendChild(box) }, true);
 document.addEventListener("focusout", function (ev) { var el = ev.target; if (!el || !el.dataset || !el.dataset.pfe || !/\|sport$/.test(el.dataset.pfe)) return; setTimeout(function () { var b = document.querySelector(".pf424pick"); if (b && document.activeElement !== el) b.remove() }, 150) }, true);
 pf407Paint = (function (p) { return function () { pf424Cols(); pf424Sort(); return p.apply(this, arguments) } })(pf407Paint);
+
+/* ==========================================================
+   v425 불합격 연계 추천 정리 · 묶음 조율 알림 하나로 · 재연계 대기 보강
+     ① 불합격 연계 '추천 요청': 마지막 차수에 이미 이력서를 넘긴 요청 · 장기대기 요청 빼고 상위 5개 (위 '외 n곳'도 같은 기준)
+        (= 업무 지원 SQL '서칭 필요 건' 기준) · 아래 '다른 요청 찾기'는 그대로 전부
+     ② 같이 묶어 만든 조율 요청(conf.grp)은 채널톡 알림을 하나로 (같은 순간에 나가는 것 합침 · 같은 스레드)
+        이름 · 처리자 줄은 합치고 나머지 같은 줄은 한 번
+     ③ 계약만료 › 재연계 대기
+        · '맞는 요청' 칸: 이전 직무가 같고 서칭이 필요한 진행 중 요청 (같은 기업 · 재입사 제한 · 장기대기 빼고) → 펼쳐서 [이 요청 후보로]
+        · 상태: 연계중 · ○○ n차 단계 / 대기 / 의사 미확인 (재입사 희망 표시) · [연계중 숨기기]
+        · 미등록: [추천인재 등록] · [연계 안 함] (추천인재로 만들고 바로 종료) · 대기: [연계 안 함]
+        · 근무시간 · 급여: 근로자 정보 → 입구서 → 원래 채용 요청 조건 순
+        · 대시보드 숫자 = 연계중 뺀 사람
+   ========================================================== */
+/* 서칭이 필요한 진행 중 요청 */
+function rq425Last(r) { var R = rrRounds(r.id); return R[R.length - 1] || null }
+function rq425Handed(r) { var x = rq425Last(r); return !!(x && (x.ho_on || (x.cands || []).some(function (c) { return c && c.sent }))) }
+function rq425Long(r) { return !!(r && (r.hold_long || (typeof rrExType === "function" && rrExType(r) === "장기대기"))) }
+function rq425Need(r) { return !!r && rrState(r) !== "완료" && r.status !== "보류" && r.status !== "취소" && !rq425Long(r) && !rq425Handed(r) }
+lkMatches = (function (p) { return function () { var L = p.apply(this, arguments) || []; return L.filter(function (o) { return o && o.r && rq425Need(o.r) }) } })(lkMatches);
+/* ② 묶음 조율 알림 합치기 */
+var SH425 = {};
+function sh425Merge(A) { if (A.length < 2) return A[0]; var o = Object.assign({}, A[0]), B = A.map(function (a) { return String(a.body || "").split("\n") });
+  if (!B.every(function (b) { return b.length === B[0].length })) return null;
+  o.body = B[0].map(function (_, i) { var U = []; B.forEach(function (b) { if (U.indexOf(b[i]) < 0) U.push(b[i]) }); if (U.length === 1) return U[0];
+    var m = U[0].match(/^(▶ 처리자:\s*(?:\([^)]*\)\s*)?)/); if (m) { var T = []; U.forEach(function (u) { u.slice(m[1].length).split(/\s*·\s*/).forEach(function (x) { if (x && T.indexOf(x) < 0) T.push(x) }) }); return m[1] + T.join(" · ") }
+    return U.join(" · ") }).join("\n");
+  var to = []; A.forEach(function (a) { (a.to || []).forEach(function (x) { if (to.indexOf(x) < 0) to.push(x) }) }); o.to = to;
+  var wk = []; A.forEach(function (a) { String(a.wk || "").split(/,\s*/).forEach(function (x) { if (x && wk.indexOf(x) < 0) wk.push(x) }) }); o.wk = wk.join(", ");
+  if (A.some(function (a) { return a.app }) && o.app) { var AP = []; A.forEach(function (a) { if (a.app && AP.indexOf(a.app) < 0) AP.push(a.app) }); o.app = AP.join("\n") }
+  return o }
+shOut = (function (p) { return function (o) { var m = o && typeof o.key === "string" && o.key.match(/^tk\|(.+)$/); if (!m) return p.apply(this, arguments);
+  var t = (DB.talks || []).find(function (x) { return x && x.id === m[1] }), g = t && t.conf && t.conf.grp; if (!g) return p.apply(this, arguments);
+  o = Object.assign({}, o, { key: "tk|" + g }); var k = g + "|" + o.kind; if (!SH425[k]) { SH425[k] = []; setTimeout(function () { var A = SH425[k] || []; delete SH425[k]; if (!A.length) return; var M = sh425Merge(A); if (M) p.call(null, M); else A.forEach(function (a) { p.call(null, a) }) }, 0) }
+  SH425[k].push(o); return true } })(shOut);
+/* ③ 재연계 대기 */
+S.rl425H = !!S.rl425H; S.rl425o = S.rl425o || "";
+function rl425In(e) { return (DB.intake || []).filter(function (a) { return a && a.emp === e.id }).pop() || null }
+function rl425Rr(e) { var a = rl425In(e); return a && a.rr ? rcOf(a.rr) : null }
+function rl425Wh(e) { if (e.wh) return e.wh; var a = rl425In(e); if (a && a.wh) return a.wh; var r = rl425Rr(e); try { return r && typeof rr2WorkTxt === "function" ? rr2WorkTxt(r) : "" } catch (x) { return "" } }
+function rl425Wage(e) { var T = termsOf(e.id).slice(-1)[0] || {}; if (T.wage) return T.wage; var r = rl425Rr(e); return r && r.pay_type !== "최저시급" && r.pay_amount ? r.pay_amount : null }
+function rl425Busy(w) { var L = typeof wkLinks === "function" ? wkLinks(w.id) : []; if (!L.length) { var h = rl423Busy(w); return h ? h : "" }
+  var o = L[0], y = (DB.rrr || []).find(function (z) { return z.req === o.r && z.seq === o.seq }), c = y && (y.cands || []).find(function (d) { return d && (d.worker === w.id || normPhone(d.phone || "") === normPhone(w.phone || "")) }), stg = c ? (c.final || (c.iv ? "면접" : "") || (c.doc ? "서류" : "") || (c.sent ? "전달" : "")) : "";
+  return o.co + " " + o.seq + "차" + (stg ? " · " + stg : "") }
+function rl425Match(e, w, t) { var J = [e.job].concat(t && t.jobs ? t.jobs : []).filter(Boolean);
+  return (DB.rr || []).filter(function (r) { if (!rq425Need(r) || r.company === e.company) return false; if (typeof rh280Block === "function" && rh280Block(w.id, r)) return false; var RJ = (r.jobs || []).map(function (j) { return j && j.job }); return J.some(function (j) { return RJ.indexOf(j) >= 0 }) })
+    .sort(function (a, b) { var s = function (r) { return r.dis_level && w.dis_level && r.dis_level === w.dis_level ? 1 : 0 }; return (s(b) - s(a)) || String(a.due_date || "9999").localeCompare(String(b.due_date || "9999")) }) }
+rl423Rows = function (all, keepBusy) { var cut = S.rl423P === "all" || all ? "" : addM(TODAY, -(+S.rl423P || 1)), seen = {}, out = [];
+  (DB.expiry || []).forEach(function (x) { if (!x || x.decision !== "종료") return; var e = emp(x.emp); if (!e || e.cancelled) return; var d = rl423End(e); if (!d || d > TODAY || (cut && d < cut)) return;
+    if (!all && !(scopeOK(e.company) && qcOK(e.company))) return; var w = wk(e.worker); if (!w || !w.id || seen[w.id]) return;
+    if ((DB.employments || []).some(function (o) { return o.worker === e.worker && o.id !== e.id && !o.cancelled && !o.end_date && (termsOf(o.id).slice(-1)[0] || {}).start >= d })) return;
+    var t = rl423Tal(e); if (t && t.status !== "대기" && t.status !== "연계중") return; var busy = rl425Busy(w); if (!busy && t && t.status === "연계중") busy = ((comp(t.lcid) || {}).name || "다른 기업") + " 연계"; if (busy && !keepBusy) return;
+    seen[w.id] = 1; out.push({ id: e.id, e: e, x: x, w: w, t: t, d: d, busy: busy, ago: Math.max(0, Math.round((pd(TODAY) - pd(d)) / 864e5)), job: e.job || "", wh: rl425Wh(e), wage: rl425Wage(e), why: typeof exWhy === "function" ? exWhy(e, x) : "", M: busy ? [] : rl425Match(e, w, t) }) });
+  return out.sort(function (a, b) { return b.d.localeCompare(a.d) }) };
+function rl425St(r) { if (r.busy) return { k: "busy", h: '<span class="b sm t" title="다른 채용 요청 후보로 들어가 있어요">연계중</span> <span class="small">' + esc(r.busy) + '</span>' };
+  if (r.t) return { k: "wait", h: '<span class="b sm">대기</span>' };
+  var rh = r.e.rehire; return { k: "new", h: '<span class="b sm warn" title="추천인재로 등록되지 않았어요 · 연계 의사 확인 전">의사 미확인</span>' + (rh === true ? ' <span class="small ok">재입사 희망</span>' : rh === false ? ' <span class="small muted">재입사 희망 안 함</span>' : "") } }
+rl423Html = function () { var R = rl423Rows(false, true), P = S.rl423P, nb = R.filter(function (r) { return r.busy }).length; if (S.rl425H) R = R.filter(function (r) { return !r.busy });
+  var seg = '<div class="seg" role="group" aria-label="만료 기간">' + [["1", "1개월"], ["3", "3개월"], ["all", "전체"]].map(function (o) { return '<button type="button" class="' + (P === o[0] ? "on" : "") + '" data-act="rl423-p" data-v="' + o[0] + '">' + o[1] + '</button>' }).join("") + '</div>';
+  var tg = '<button type="button" class="chip' + (S.rl425H ? " on" : "") + '" data-act="rl425-h" aria-pressed="' + (S.rl425H ? "true" : "false") + '">' + (S.rl425H ? "✓ " : "") + '연계중 숨기기 (' + nb + ')</button>';
+  var cols = [{ k: "w", h: "근로자", t: "text", f: function (r) { return r.w.name || "" } }, { k: "d", h: "만료일", t: "date", v: function (r) { return r.d } }, { k: "c", h: "이전 기업", t: "text", f: function (r) { return (comp(r.e.company) || {}).name || "" } },
+    { k: "j", h: "직무", t: "text", f: function (r) { return r.job || "(미입력)" } }, { k: "wh", h: "근무시간", t: "text", f: function (r) { return r.wh || "" } }, { k: "wg", h: "급여", t: "num", v: function (r) { return r.wage } },
+    { k: "why", h: "만료 사유", t: "text", f: function (r) { return r.why || "" }, fv: function (r) { return /고객사/.test(r.why) ? "고객사 종료 결정" : /근로자/.test(r.why) ? "근로자 연장 거절" : "(사유 없음)" } },
+    { k: "st", h: "상태", t: "text", f: function (r) { return { busy: "연계중", wait: "대기", "new": "의사 미확인" }[rl425St(r).k] } }, { k: "mt", h: "맞는 요청", t: "num", v: function (r) { return r.busy ? null : r.M.length } }, { k: "m", h: "담당", t: "text", f: function (r) { return st(assignee(r.e.company).who).name } }, { k: "a", h: "", t: "none" }];
+  var tbl = dtable("rl423", cols, R, function (r) { var t = r.t, S0 = rl425St(r), op = S.rl425o === r.e.id;
+    var mt = r.busy ? '<span class="muted">—</span>' : r.M.length ? '<button type="button" class="btn xs' + (op ? " pri" : "") + '" data-act="rl425-m" data-e="' + esc(r.e.id) + '" title="이전 직무가 같고 서칭이 필요한 진행 중 요청">맞는 요청 ' + r.M.length + '건 ' + (op ? "▴" : "▾") + '</button>' : '<span class="small muted">없음</span>';
+    var bt = r.busy ? "" : t ? '<button type="button" class="btn xs" data-act="rl423-end" data-t="' + esc(t.id) + '">연계 안 함</button>' : '<button type="button" class="btn xs" data-act="rl425-reg" data-e="' + esc(r.e.id) + '" title="추천인재로 등록 → 채용 요청 후보 추천에 떠요">추천인재 등록</button> <button type="button" class="btn xs" data-act="rl425-no" data-e="' + esc(r.e.id) + '">연계 안 함</button>';
+    var h = '<tr' + (r.busy ? ' class="rl425busy"' : "") + '><td>' + wlink(r.e.worker) + '</td><td class="num nowrap">' + esc(md(r.d)) + ' <span class="small muted">' + (r.ago ? r.ago + "일 전" : "오늘") + '</span></td><td>' + clink(r.e.company) + '</td><td>' + esc(r.job || "—") + '</td><td class="small">' + esc(r.wh || "—") + '</td><td class="num">' + (r.wage ? Number(r.wage).toLocaleString() + "원" : "—") + '</td><td class="small">' + esc(r.why || "—") + '</td><td>' + S0.h + '</td><td class="nowrap">' + mt + '</td><td>' + esc(st(assignee(r.e.company).who).name) + '</td><td class="nowrap">' + bt + '</td></tr>';
+    if (op && r.M.length) h += '<tr class="rl425x"><td></td><td colspan="10"><div class="rl425p">' + r.M.slice(0, 5).map(function (q) { return '<div class="lk255c"><div><b>' + esc((comp(q.company) || {}).name || q.company_label || "") + '</b> <span class="b sm">' + esc(q.kind || "") + '</span><div class="small">' + esc([rrJobsTxt(q) || "", (typeof rr2WorkTxt === "function" ? rr2WorkTxt(q) : "") || "", q.due_date ? "마감 " + md(q.due_date) : ""].filter(Boolean).join(" · ")) + '</div></div><button type="button" class="btn xs pri" data-act="rl425-to" data-e="' + esc(r.e.id) + '" data-r="' + esc(q.id) + '">이 요청 후보로</button></div>' }).join("") + (r.M.length > 5 ? '<p class="small muted" style="margin:4px 0 0">외 ' + (r.M.length - 5) + '건 · 마감 빠른 순 5개만</p>' : "") + '</div></td></tr>';
+    return h }, "이 기간에 재연계를 기다리는 사람이 없어요.");
+  return '<div class="rl423"><div class="rl423h">' + seg + tg + '<span class="small muted">만료 확정 후 아직 연계 · 종료되지 않은 사람 · 최근 만료가 위 · 맞는 요청 = 이전 직무가 같고 서칭이 필요한 진행 중 요청</span></div><div data-spec="1">' + tbl + '</div></div>' };
+function rl425Mk(e, st0, why) { var me = (st(S.me) || {}).name || "", t = talNorm({ id: nid(), worker: e.worker, emp: e.id, source: "담당자 추천", origin: "계약만료 종료", jobs: e.job ? [e.job] : [], hrs: [], region: "", reason: "", ev: {}, status: st0, by: me, created: stamp(), dby: st0 === "종료" ? me : "", dat: st0 === "종료" ? stamp() : "", close_type: st0 === "종료" ? "재연계 안 함" : "", close_reason: why || "", closed_at: st0 === "종료" ? stamp() : "", lcid: "", ldate: "", lnote: "", rej: "" });
+  DB.talent.push(t); return t }
+regActs({ "rl425-h": function () { S.rl425H = !S.rl425H; if (typeof FRZ === "object") delete FRZ.rl423;/* 고정된 줄 순서(흐린 줄) 풀기 */ render(); return true },
+  "rl425-m": function (D0) { S.rl425o = S.rl425o === D0.e ? "" : D0.e; render(); return true },
+  "rl425-to": function (D0) { var e = emp(D0.e), r = rcOf(D0.r); if (!e || !r) return true; var t = rl423Tal(e);
+    if (t && t.status === "대기") { var x = rq425Last(r); if (!x) { toast("그 요청에 차수가 없어요"); return true } talRecAdd(x.id, t.id) } else rlTo(r.id, e.worker);
+    S.rl425o = ""; render(); return true },
+  "rl425-reg": function (D0) { var e = emp(D0.e); if (!e) return true; var w = wk(e.worker), t = rl425Mk(e, "대기", "");
+    logChange("workers", e.worker, (w || {}).name || "", "추천인재 등록", "", "계약만료 재연계 · 대기", "내부"); if (LIVE && READY) schedulePersist(); toast("추천인재로 등록했어요 · 채용 요청 후보 추천에 떠요"); render(); return true },
+  "rl425-no": function (D0) { var e = emp(D0.e); if (!e) return true; var w = wk(e.worker) || {};
+    var ov = ovAsk("재연계 안 함 · " + (w.name || ""), '<label class="f"><span>사유 (필수)</span><input data-rl425="why" placeholder="예: 구직 중단 · 연락 두절 · 다른 곳 취업 · 재입사 희망 안 함"></label><p class="small muted" style="margin:6px 0 0">추천인재로 남기고 \'종료\'로 둬요 · 이 목록과 후보 추천에서 빠져요</p>', [{ k: "x", l: "취소" }, { k: "ok", l: "연계 안 함", pri: true }],
+      function (a) { if (a !== "ok") return; var why = String((ov.querySelector('[data-rl425="why"]') || {}).value || "").trim(); if (!why) { toast("사유를 적어 주세요"); return false }
+        rl425Mk(e, "종료", why); logChange("workers", e.worker, w.name || "", "추천인재 상태", "", "종료 · 재연계 안 함 · " + why, "내부"); if (LIVE && READY) schedulePersist(); toast("연계 안 함으로 정리했어요"); render() }); return true } });
 
 /* ============ 렌더 ============ */
 function renderMain(){
