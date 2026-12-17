@@ -19857,7 +19857,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v420";APP_VER_ON="12/17";APP_NOTE="전송량 줄이기 (오류 기록 · 알림 설정 저장 줄이기 · 숨긴 탭 실시간 끊기) · 구직자 결과 안내를 채용 할 일에서 뺌";
+APP_VER="v421";APP_VER_ON="12/17";APP_NOTE="전송량 줄이기 (같은 값 다시 저장 막기 · 0줄 수정이어도 서버 값이 같으면 저장된 걸로)";
 
 /* ================================================================
    v208
@@ -32758,6 +32758,51 @@ var TELL420 = 0;
 cdNeedTell = (function (p) { return function (c) { return TELL420 ? p.apply(this, arguments) : false } })(cdNeedTell);
 cdBulk = (function (p) { return function (rid, f) { if (f !== "told") return p.apply(this, arguments); TELL420++; try { return p.apply(this, arguments) } finally { TELL420-- } } })(cdBulk);
 
+/* ==========================================================
+   v421 같은 값 다시 저장 막기 (전송량)
+     ① 추천인재 상태 자동 정리(talSync)가 화면 그릴 때마다 상태를 바꿨다 되돌리면서
+        처리 시각(decided_at) · 종결 칸만 새로 찍고 '추천인재 상태' 기록을 남기던 것
+        → 상태가 결국 그대로면 그 칸들을 원래대로 두고 기록도 남기지 않음
+     ② '0줄 수정'이 와도 서버 값이 보낸 값과 같으면 저장된 걸로 봄 (되돌리지 않음)
+     ③ 저장본에 없던 칸이 빈 기본값일 뿐이면 보내지 않음 (0373 persist)
+   ========================================================== */
+var TS421 = { n: 0, logs: 0, ok0: 0 };
+var TS421F = ["dat", "closed_at", "dby", "close_type", "close_reason", "lcid", "ldate", "lnote"];
+function ph421(d, k) { var c = (d.cols || []).find(function (x) { return colName(x) === k }); return c ? toVal(c[2], undefined) : null }
+function ts421Wrap(p) { return function () {
+  var L = DB.talent || [], B = {};
+  L.forEach(function (t) { B[t.id] = { s: t.status, v: TS421F.map(function (k) { return t[k] }) } });
+  var buf = [], lc = logChange, r;
+  logChange = function () { buf.push(Array.prototype.slice.call(arguments)) };
+  try { r = p.apply(this, arguments) } finally { logChange = lc }
+  var moved = {}, quiet = {};
+  L.forEach(function (t) { var b = B[t.id]; if (!b || b.s !== t.status) { moved[t.id] = 1; if (t.worker) moved[t.worker] = 1 } });
+  L.forEach(function (t) { var b = B[t.id]; if (!b || b.s !== t.status) return; var ch = false;
+    TS421F.forEach(function (k, i) { if (t[k] === b.v[i]) return; if (/^(lcid|ldate|lnote)$/.test(k) && t.status === "연계중") return; t[k] = b.v[i]; ch = true });
+    if (ch) TS421.n++; if (!moved[t.id]) quiet[t.id] = 1; if (t.worker && !moved[t.worker]) quiet[t.worker] = 1 });
+  buf.forEach(function (a) { if (a[3] === "추천인재 상태" && quiet[a[1]]) { TS421.logs++; return } lc.apply(null, a) });
+  return r } }
+talSync = ts421Wrap(talSync);
+/* ② 0줄 수정 → 서버 값 확인 */
+saveFailHandle = (function (p) { return function (F) {
+  var Z = [], R = [];
+  (F || []).forEach(function (f) { if (f && f.kind === "perm" && f.e && f.e.code === "0ROWS" && (f.cols || []).length && LIVE && typeof sb !== "undefined" && sb) Z.push(f); else R.push(f) });
+  if (!Z.length) return p.apply(this, arguments);
+  if (R.length) p.call(this, R);
+  var res = function (pr) { return Promise.resolve(pr).then(function (r) { return r || {} }, function (e) { return { error: e || { message: "network" } } }) };
+  return Promise.all(Z.map(function (f) { var d = f.d, cols = [f.pk].concat(f.cols.filter(function (c) { return c !== f.pk }));
+    return res(sb.from(d.t).select(cols.join(",")).in(f.pk, f.ids)).then(function (r) { if (r.error) return f;
+      var srv = {}; (r.data || []).forEach(function (x) { srv[String(x[f.pk])] = x });
+      var keep = [];
+      f.ids.forEach(function (id) { var x = srv[String(id)], o = (DB[d.k] || []).find(function (y) { return String(toRow(d, y)[f.pk]) === String(id) });
+        if (!x || !o) { keep.push(id); return }
+        var o0 = JSON.parse((SNAP[d.k] || {})[id] || "{}"), loc = toRow(d, o), sv = toRow(d, fromRow(d, Object.assign({}, o0, x)));
+        if (!f.cols.every(function (c) { return JSON.stringify(loc[c]) === JSON.stringify(sv[c]) })) { keep.push(id); return }
+        var nx = {}; Object.keys(loc).forEach(function (c) { nx[c] = f.cols.indexOf(c) >= 0 ? loc[c] : (c in o0 ? o0[c] : loc[c]) });
+        if (!SNAP[d.k]) SNAP[d.k] = {}; SNAP[d.k][id] = JSON.stringify(nx); TS421.ok0++ });
+      return keep.length ? Object.assign({}, f, { ids: keep }) : null }, function () { return f }) }))
+  .then(function (A) { var back = A.filter(Boolean); if (back.length) p.call(null, back) }) } })(saveFailHandle);
+
 /* ============ 렌더 ============ */
 function renderMain(){
   var v=S.view,h;
@@ -33334,7 +33379,7 @@ function persist(){
       if(old[id]===undefined){ins.push(r);return}
       if(old[id]===j||d.ins)return;
       /* 바뀐 칸만 보냄 → Apps Script 가 같은 행의 다른 칸(발송 결과 등)을 써도 덮어쓰지 않음 */
-      var o0=JSON.parse(old[id]),diff={};Object.keys(r).forEach(function(k){if(JSON.stringify(r[k])!==JSON.stringify(o0[k]))diff[k]=r[k]});upd.push([id,diff])});
+      var o0=JSON.parse(old[id]),diff={};Object.keys(r).forEach(function(k){if(JSON.stringify(r[k])!==JSON.stringify(o0[k])){if(!(k in o0)&&typeof ph421==="function"&&JSON.stringify(r[k])===JSON.stringify(ph421(d,k)))return;diff[k]=r[k]}});if(!Object.keys(diff).length){old[id]=j;return}/* v421 저장본에 없던 칸의 빈 기본값 · 순서만 다른 줄은 보내지 않음 */upd.push([id,diff])});
     if(d.del)Object.keys(old).forEach(function(id){if(!(id in cur))dels.push(id)});
     if(ins.length||upd.length||dels.length)jobs.push({d:d,pk:pk,cur:cur,ins:ins,upd:upd,dels:dels});
   });
