@@ -19857,7 +19857,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v419";APP_VER_ON="12/16";APP_NOTE="수급 요청 알림: 직무가 여러 개면 직무마다 상세 줄";
+APP_VER="v420";APP_VER_ON="12/17";APP_NOTE="전송량 줄이기 (오류 기록 · 알림 설정 저장 줄이기 · 숨긴 탭 실시간 끊기) · 구직자 결과 안내를 채용 할 일에서 뺌";
 
 /* ================================================================
    v208
@@ -32724,6 +32724,40 @@ v359SqBody = (function (p) { return function (Q) { var B = p.apply(this, argumen
   Q.forEach(function (q, i) { var D = sq419Det(R[i]); if (!D.length) return; var one = !sq418Is(q.job) && D.length === 1, lab = "   - " + v359Lab(R[i], multi) + " · " + (q.job || rrJobsTxt(R[i]));
     var L = one ? ["      · " + D[0].d] : D.map(function (x) { return "      · " + x.job + " : " + x.d }); ["ch", "app"].forEach(function (k) { B[k] = sq419Ins(B[k], lab, L) }) }) } catch (e) { console.warn("[v419 직무 상세 묶음]", e) } return B } })(v359SqBody);
 
+/* ==========================================================
+   v420 전송량 줄이기 2 (Supabase 무료 한도 초과 대응) · 결과 안내 할 일 정리
+     ① 저장 오류 기록(save_errors): 같은 표 · 종류 · 코드 · 내용은 10분에 한 번만 서버에 (예전: 한 번에 줄마다 → 한 번에 1만 줄 넘게 쌓인 적 있음)
+     ② 알림 설정(staff_prefs): 내용이 바뀌었을 때만 · 최대 30초에 한 번 (예전: 1.5초 뒤마다 24KB 통째로 → 20만 번)
+     ③ 숨긴 탭: 5분 넘게 안 보면 실시간 연결 끊기 · 다시 보면 바뀐 줄만 받기 (동시 연결 17개 → 실제 보는 화면만)
+     ④ 쌓기만 하는 기록(change_logs 등)을 넣다가 '이미 있음'(23505)이면 많은 줄이어도 있는 건 저장된 걸로 · 없는 것만 다시 넣기
+     ⑤ '구직자 결과 안내 n명'을 채용 할 일 · 업무 분장 건수에서 뺌 (안내는 조율 요청 · 불합격 탭 · 입구서에서) · 줄 버튼은 그대로
+        · '면접 완료'면 '면접 진행 안내' 대상 아님 (결과 기다림)
+     · SQL(v420): 값이 그대로인 수정은 서버에서 건너뜀 → 실시간 전송 · updated_at 변화 없음 (Apps Script 등이 같은 값을 다시 써도)
+   ========================================================== */
+/* ① */
+var SE420 = {};
+saveErrLog = (function (p) { return function (t, id, cols, e, kind, nm) { var k = [t, kind, String(e && e.code || kind || ""), String(e && e.message || e || "").slice(0, 120)].join("|"), now = Date.now(), m = SE420[k];
+  if (m && now - m.at < 600000) { m.n++; try { SAVE_ERR_LOCAL.unshift({ at: stamp(), tbl: t || "", row_id: String(id || ""), row_label: nm || "", cols: (cols || []).join(", "), code: String(e && e.code || kind || ""), message: String(e && e.message || e || "").slice(0, 500), kind: kind || "", by_name: "", app_ver: APP_VER, local_only: 1 }); if (SAVE_ERR_LOCAL.length > 200) SAVE_ERR_LOCAL.length = 200 } catch (x) {} return }
+  SE420[k] = { at: now, n: 1 }; return p.apply(this, arguments) } })(saveErrLog);
+/* ② */
+var NS420 = { last: "", at: 0, t: 0 };
+(function () { var orig = nSave; nSave = function () { var N = nGet(); clearTimeout(NOTI.saveT); clearTimeout(NS420.t); NS420.t = setTimeout(function go420() { try { nPrune(N) } catch (e) {} var o = Object.assign({}, N); delete o._me; delete o._fresh; var j = JSON.stringify(o);
+    try { localStorage.setItem(nKey(), j) } catch (e) {}
+    if (j === NS420.last) return; var wait = 30000 - (Date.now() - NS420.at); if (wait > 0) { NS420.t = setTimeout(go420, wait); return }
+    NS420.last = j; NS420.at = Date.now();
+    if (LIVE && typeof sb !== "undefined" && sb && NOTI.srv !== false && S.me) { try { Promise.resolve(sb.from("staff_prefs").upsert({ id: S.me, noti: o, updated_at: new Date().toISOString() }, { onConflict: "id" })).then(function (r) { if (r && r.error) { NS420.last = ""; if (/staff_prefs|PGRST205|42P01|does not exist/i.test(String(r.error.message || r.error.code))) NOTI.srv = false } else NOTI.srv = true }, function () { NS420.last = "" }) } catch (e) {} } }, 1500) } })();
+/* ③ */
+var RT420 = { off: false, t: 0 };
+function rt420Off() { if (!document.hidden || !RT || !RT.ch) return; try { sb.removeChannel(RT.ch) } catch (e) {} RT.ch = null; RT.sub = false; RT.live = false; RT420.off = true }
+rtStart = (function (p) { return function () { if (document.hidden && RT420.off) return; return p.apply(this, arguments) } })(rtStart);
+document.addEventListener("visibilitychange", function () { clearTimeout(RT420.t); if (document.hidden) { RT420.t = setTimeout(rt420Off, 5 * 60000); return }
+  if (RT420.off) { RT420.off = false; try { if (LIVE && READY) rtStart() } catch (e) {} try { maybeReload(true) } catch (e) {} } });
+/* ⑤ */
+cdRes = (function (p) { return function (c) { if (c && !c.final && c.iv === "면접 완료") return ""; return p.apply(this, arguments) } })(cdRes);
+var TELL420 = 0;
+cdNeedTell = (function (p) { return function (c) { return TELL420 ? p.apply(this, arguments) : false } })(cdNeedTell);
+cdBulk = (function (p) { return function (rid, f) { if (f !== "told") return p.apply(this, arguments); TELL420++; try { return p.apply(this, arguments) } finally { TELL420-- } } })(cdBulk);
+
 /* ============ 렌더 ============ */
 function renderMain(){
   var v=S.view,h;
@@ -33318,6 +33352,7 @@ function persist(){
       return one(chunk).then(function(r){
         if(!r.error){chunk.forEach(function(x){var id=x[J.pk];snapSet(d.k,id,J.cur[id]);lwvNote(d,id,x)});return}
         if(d.ins&&String((r.error||{}).code)==="23505"&&chunk.length===1){var id0=chunk[0][J.pk];snapSet(d.k,id0,J.cur[id0]);return}/* v245 쌓기만 하는 기록: 이미 있음 = 저장됨 */
+        if(d.ins&&String((r.error||{}).code)==="23505"&&chunk.length>1){/* v420 쌓기 기록 여러 줄 중 이미 있는 줄 → 저장된 걸로 · 없는 줄만 다시 */var ids0=chunk.map(function(x){return x[J.pk]});return res(sb.from(d.t).select(J.pk).in(J.pk,ids0)).then(function(r2){var have={};(r2.data||[]).forEach(function(x){have[x[J.pk]]=1});var rest=chunk.filter(function(x){if(have[x[J.pk]]){snapSet(d.k,x[J.pk],J.cur[x[J.pk]]);return false}return true});if(!rest.length||r2.error)return;return one(rest).then(function(r3){if(r3.error){if(String(r3.error.code)==="23505"){rest.forEach(function(x){snapSet(d.k,x[J.pk],J.cur[x[J.pk]])});return}bad(J,r3,rest.map(function(x){return x[J.pk]}),"ins");return}rest.forEach(function(x){snapSet(d.k,x[J.pk],J.cur[x[J.pk]]);lwvNote(d,x[J.pk],x)})})})}
         if(saveErrKind(r.error,r.status)!=="rule"||chunk.length===1||chunk.length>50){bad(J,r,chunk.map(function(x){return x[J.pk]}),"ins");return}
         return chunk.reduce(function(p,x){return p.then(function(){return one([x]).then(function(r1){var id=x[J.pk];if(r1.error&&!(d.ins&&String(r1.error.code)==="23505"))bad(J,r1,[id],"ins");else{snapSet(d.k,id,J.cur[id]);lwvNote(d,id,x)}})})},Promise.resolve())})})})(J.ins.slice(ci,ci+500));
     /* 바뀐 줄: 줄마다 · 실제로 바뀐 줄 수 확인 */
