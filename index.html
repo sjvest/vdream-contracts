@@ -19941,7 +19941,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v429";APP_VER_ON="12/18";APP_NOTE="면접 안내 30분 전 대기 · 점심시간 확인 · 불가 사유 · 조율 요청 고객사 조건 · 이력서 표 직무별 · 면접 조율 가이드";
+APP_VER="v431";APP_VER_ON="12/18";APP_NOTE="면접 안내 대기 시각 = 그날 첫 면접 30분 전 (전원 같은 시각)";
 
 /* ================================================================
    v208
@@ -33658,7 +33658,7 @@ tk427Job = (function (p) { return function (t, op) { var j = p.apply(this, argum
 (function () { var R = REG(), f0 = R.act["tk428-send"]; if (!f0) return;
   R.act["tk428-send"] = function (D0) { var t = tkOf(D0.id); if (!t) return true; var C = iv7Cfg(), Y = tk428Ready(t), G = Y.R.length ? Y.R : [t];
     if (!tk427Online(t) || !C.cal) return f0.apply(this, arguments);
-    var L = tk427Rows(G).filter(function (x) { var at = iv9M(x.tm); return at != null && iv9Lunch(at, +C.wait || 30) }); if (!L.length) { tk427Put(t, { lunch: "" }); return f0.apply(this, arguments) }
+    var L = iv9First(tk427Rows(G)).filter(function (x) { var at = iv9M(x.tm); return at != null && iv9Lunch(at, +C.wait || 30) });/* v431 날짜별 첫 면접만 */ if (!L.length) { tk427Put(t, { lunch: "" }); return f0.apply(this, arguments) }
     var w = +C.wait || 30, row = function (x, pol) { return iv9T(iv9Wt(x.dt, w, pol)) };
     ovAsk("대기 시각이 점심시간(12~13시)에 걸려요", '<p class="small">면접 ' + w + '분 전에 들어와 대기하도록 안내해요. 아래 후보는 대기 시각이 점심시간이에요.</p><table class="t tk429lt"><thead><tr><th>후보</th><th>면접</th><th>' + w + '분 전</th><th>10분 전</th><th>13:00 대기</th></tr></thead><tbody>' +
       L.map(function (x) { return '<tr><td><b>' + esc(x.name) + '</b></td><td>' + esc(tk3Wd(x.d) + " " + x.tm) + '</td><td class="bad">' + row(x, "") + '</td><td>' + row(x, "10") + '</td><td>' + row(x, "13") + '</td></tr>' }).join("") + '</tbody></table><p class="small muted" style="margin:6px 0 0">13:00 이전 면접은 13:00 대신 10분 전으로 안내해요 · 다른 후보는 ' + w + '분 전 그대로</p>',
@@ -33763,7 +33763,7 @@ var IV9_GUIDE = [
     s: ["이메일이 없던 후보: 이메일 칸에 넣고 [넣고 보내기]", "이메일을 잘못 넣었음: 주소를 고치고 [넣은 주소로 보내기]", "면접 시각이 바뀜: 그 후보 날짜 · 시각을 고치면 '시각 바뀜' → [변경 안내 보내고 캘린더 고치기]", "면접이 취소됨: [면접 취소 (캘린더 지우기)]", "면접 테이블 메일을 못 찾음: '⋯' → [면접 테이블 다시 받기]"],
     tip: "변경 안내를 보내면 새 면접 테이블도 다시 받아요" },
   { k: "i", t: "케이스 9 · 대기 시각이 점심시간에 걸릴 때", who: "채용", when: "④ [보내기]를 눌렀을 때",
-    s: ["후보에게는 면접 30분 전에 들어와 대기하도록 안내해요", "30분 전이 12:00~13:00이면 창이 떠요 → [10분 전으로] / [13:00에 대기] / [30분 전 그대로]", "13:00 이전 면접은 '13:00에 대기'를 골라도 10분 전으로 안내해요", "고른 값은 재발송 · 변경 안내에도 그대로 써요"],
+    s: ["후보에게는 그날 가장 먼저 면접하는 사람의 30분 전에 모두 들어와 대기하도록 안내해요 (예: 10:00 · 10:10 · 10:20 → 전원 9:30 · 날짜가 다르면 날짜별)", "첫 면접 30분 전이 12:00~13:00이면 창이 떠요 → [10분 전으로] / [13:00에 대기] / [30분 전 그대로]", "13:00 이전 면접은 '13:00에 대기'를 골라도 10분 전으로 안내해요", "고른 값은 재발송 · 변경 안내에도 그대로 써요"],
     tip: "" },
   { k: "j", t: "케이스 10 · 잘못 눌렀을 때", who: "누구나", when: "",
     s: ["단계를 잘못 넘김: 카드 오른쪽 아래 '⋯' → [한 단계 되돌리기]", "후보 한 명을 잘못 정함: 시각 목록에서 다시 고르기 · 불가 · 제안은 [고치기]", "메일 없이 면접일만 넣고 끝낼 때: '⋯' → [메일 없이 면접일만 넣고 끝내기]", "보낸 메일은 되돌릴 수 없어요 → [변경 안내] 또는 [면접 취소]"],
@@ -33776,6 +33776,24 @@ function iv9GuideBody(img) { img = img || {};
     '<section class="iv9s"><div class="iv9h"><span class="iv9no">' + pad(IV9_GUIDE.length) + '</span><div><h3>메일 · 캘린더는 누가 받나요</h3></div></div><table class="iv9t"><thead><tr><th></th><th>받는 사람</th><th>참조 · 호스트</th><th>참고</th></tr></thead><tbody>' + IV9_MAIL.map(function (r) { return '<tr>' + r.map(function (c, j) { return j ? '<td>' + esc(c) + '</td>' : '<th>' + esc(c) + '</th>' }).join("") + '</tr>' }).join("") + '</tbody></table></section></div>' }
 regActs({ "iv9-guide": function () { $("#modal").innerHTML = '<div class="ov"><div class="dlg iv9dlg" role="dialog" aria-modal="true" aria-label="면접 조율 가이드"><div class="ph"><div><div class="k">운영파트 · 채용파트</div><h2>면접 조율 가이드</h2></div><button class="close" data-act="modal-close" aria-label="닫기">×</button></div><div class="ps">' + iv9GuideBody() + '</div></div></div>'; return true } });
 tk428Card = (function (p) { return function (t) { var h = p.apply(this, arguments); return h.replace('<button type="button" class="btn xs tk428dots', '<button type="button" class="btn xs" data-act="iv9-guide">가이드</button><button type="button" class="btn xs tk428dots') } })(tk428Card);
+
+/* ==========================================================
+   v430 면접 안내
+     ① 버튼 위 안내 문구 '면접 테이블 메일 → ○○'도 [보내기] 누른 사람 (실제 받는 사람과 같게)
+     ② 메일에 차수(1차 등) 넣지 않음: 후보 안내 메일 제목 · 본문 · 면접 테이블 메일 제목 · 본문 · 캘린더 제목
+   ========================================================== */
+tk427Recs = function () { var me = st(S.me) || {}; return me.email ? [me.email] : [] };
+tk427Job = (function (p) { return function () { var j = p.apply(this, arguments); try { var P = j && j.payload; if (P) { P.round = ""; (P.rows || []).forEach(function (r) { r.round = "" }) } } catch (e) {} return j } })(tk427Job);
+
+/* ==========================================================
+   v431 면접 안내 대기 시각 = 그날 가장 먼저 면접하는 사람 기준 (전원 같은 시각)
+     · 첫 면접 30분 전 (점심시간에 걸리면 v429 창에서 고른 대로) · 날짜가 다르면 날짜별 첫 면접 기준
+     · 재발송 · 변경 안내도 같은 기준 (묶음 전체 후보로 계산)
+   ========================================================== */
+function iv9First(R) { var F = {}; (R || []).forEach(function (x) { var d = String(x.dt || x.at || "").slice(0, 10); if (!F[d] || String(x.dt || x.at) < String(F[d].dt || F[d].at)) F[d] = x }); return Object.keys(F).sort().map(function (d) { return F[d] }) }
+tk427Job = (function (p) { return function (t) { var j = p.apply(this, arguments); try { var P = j && j.payload; if (!P || !(P.rows || []).length) return j; var pol = tk427S(t).lunch || "", W = {};
+    iv9First(P.rows).forEach(function (f) { var w = iv9Wt(f.at, P.wait, pol); if (w != null) W[String(f.at).slice(0, 10)] = iv9T(w) });
+    P.rows.forEach(function (r) { var w = W[String(r.at).slice(0, 10)]; if (w) r.wt = w }) } catch (e) { console.warn("[v431 대기]", e) } return j } })(tk427Job);
 
 /* ============ 렌더 ============ */
 function renderMain(){
