@@ -2678,6 +2678,8 @@ button.b417bd:hover{filter:brightness(.95);text-decoration:underline}
 .iv9tip{border-left:3px solid #F7941C;background:#FFF7EC;border-radius:0 8px 8px 0;padding:6px 10px;font-size:12.5px;margin-top:6px}
 .iv9t{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}.iv9t th,.iv9t td{border-bottom:1px solid #ECEAF4;padding:6px 8px;text-align:left}.iv9t thead th{background:#F1EFFA;color:#433594}
 .iv9f{margin:8px 0 0}.iv9f img{max-width:100%;border:1px solid #E4E1F0;border-radius:8px}.iv9f figcaption{font-size:12px;color:#777;margin-top:2px}
+/* v432 17세 이하 (미리보기만) */
+.pf407t td.pf432minor{color:#C62828;font-weight:700;background:#FDECEC}
 </style>
 </head>
 <body>
@@ -19941,7 +19943,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v431";APP_VER_ON="12/18";APP_NOTE="면접 안내 대기 시각 = 그날 첫 면접 30분 전 (전원 같은 시각)";
+APP_VER="v432";APP_VER_ON="12/18";APP_NOTE="이력서 표: 최종학력 · 전공 한 칸 · 17세 이하 나이 빨강 (미리보기만)";
 
 /* ================================================================
    v208
@@ -33794,6 +33796,21 @@ function iv9First(R) { var F = {}; (R || []).forEach(function (x) { var d = Stri
 tk427Job = (function (p) { return function (t) { var j = p.apply(this, arguments); try { var P = j && j.payload; if (!P || !(P.rows || []).length) return j; var pol = tk427S(t).lunch || "", W = {};
     iv9First(P.rows).forEach(function (f) { var w = iv9Wt(f.at, P.wait, pol); if (w != null) W[String(f.at).slice(0, 10)] = iv9T(w) });
     P.rows.forEach(function (r) { var w = W[String(r.at).slice(0, 10)]; if (w) r.wt = w }) } catch (e) { console.warn("[v431 대기]", e) } return j } })(tk427Job);
+
+/* ==========================================================
+   v432 이력서 표 (프로필 → 표)
+     ① 최종학력 · 전공 한 칸: '최종학력 (전공)' = 학력 + 줄바꿈 + (전공) · 전공이 '-'면 학력만 · 엑셀용 복사도 한 칸
+        (예전에 고친 전공 칸 값도 합침) · 체육인 표는 그대로
+     ② 나이 17세 이하 → 미리보기 칸만 빨강 (복사하는 메일 · 엑셀에는 색 없음)
+     · v429 칸 너비: 최종학력 (전공) 240 · 체육인 표 종목 · 수상경력 너비 추가
+   ========================================================== */
+(function () { var B = typeof PF424_BASE !== "undefined" ? PF424_BASE : PF407_COLS, i = B.findIndex(function (c) { return c[0] === "major" }); if (i >= 0) B.splice(i, 1);
+  B.forEach(function (c) { if (c[0] === "edu") c[1] = "최종학력 (전공)" }); if (PF407_COLS !== B && !(typeof pf424Ath === "function" && pf424Ath())) PF407_COLS = B })();
+PF429_W.edu = 240; PF429_W.sport = 90; PF429_W.awards = 300;
+function pf432Edu(e, m) { e = String(e == null ? "" : e).trim(); m = String(m == null ? "" : m).trim(); if (!m || m === "-") return e || "-"; return (e && e !== "-" ? e + "\n" : "") + "(" + m + ")" }
+pf407Cells = (function (p) { return function (P) { var C = p.apply(this, arguments); if (!(P.ed && P.ed.edu != null)) C.edu = pf432Edu(C.edu, C.major); return C } })(pf407Cells);
+function pf432Minor(v) { var m = String(v || "").match(/^(\d+)세$/); return !!m && +m[1] <= 17 }
+pf407CellHtml = (function (p) { return function (P, k, v) { var h = p.apply(this, arguments); if (k === "age" && pf432Minor(v)) h = h.replace('class="pf407c', 'title="17세 이하 · 확인 필요" class="pf432minor pf407c'); return h } })(pf407CellHtml);
 
 /* ============ 렌더 ============ */
 function renderMain(){
