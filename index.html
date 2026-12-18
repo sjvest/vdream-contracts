@@ -2613,6 +2613,11 @@ button.b417bd:hover{filter:brightness(.95);text-decoration:underline}
 .rl425busy td{color:var(--muted,#888)}
 .rl425p{display:grid;gap:6px;padding:4px 0 8px}
 .rl425x>td{background:var(--soft,#f7f7fb)}
+/* v426 면접 자동화 테스트 */
+.ivt426 .ivt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 12px;margin:8px 0}
+.ivt426 .ivt-res{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--soft,#f7f7fb)}
+.ivt426 .ivt-steps{list-style:none;margin:6px 0;padding:0;display:grid;gap:3px}
+.ivt426 .ivt-steps li{font-size:13px}
 </style>
 </head>
 <body>
@@ -19876,7 +19881,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v425";APP_VER_ON="12/17";APP_NOTE="불합격 연계 추천에서 이력서 넘긴 요청 · 장기대기 빼기 · 묶음 조율 알림 하나로 · 재연계 대기(맞는 요청 · 상태 · 등록/연계 안 함)";
+APP_VER="v426";APP_VER_ON="12/18";APP_NOTE="관리자 › 설정 › 면접 자동화 테스트 (미트 · 공동 호스트 · 캘린더 · 면접 테이블 / 후보 안내 메일) · Code_v426 필요";
 
 /* ================================================================
    v208
@@ -33110,6 +33115,48 @@ regActs({ "rl425-h": function () { S.rl425H = !S.rl425H; if (typeof FRZ === "obj
     var ov = ovAsk("재연계 안 함 · " + (w.name || ""), '<label class="f"><span>사유 (필수)</span><input data-rl425="why" placeholder="예: 구직 중단 · 연락 두절 · 다른 곳 취업 · 재입사 희망 안 함"></label><p class="small muted" style="margin:6px 0 0">추천인재로 남기고 \'종료\'로 둬요 · 이 목록과 후보 추천에서 빠져요</p>', [{ k: "x", l: "취소" }, { k: "ok", l: "연계 안 함", pri: true }],
       function (a) { if (a !== "ok") return; var why = String((ov.querySelector('[data-rl425="why"]') || {}).value || "").trim(); if (!why) { toast("사유를 적어 주세요"); return false }
         rl425Mk(e, "종료", why); logChange("workers", e.worker, w.name || "", "추천인재 상태", "", "종료 · 재연계 안 함 · " + why, "내부"); if (LIVE && READY) schedulePersist(); toast("연계 안 함으로 정리했어요"); render() }); return true } });
+
+/* ==========================================================
+   v426 면접 자동화 테스트 (관리자 › 설정)
+     공용 계정 작업기(Apps Script Code_v426)가 ① 미트 만들기 ② 공동 호스트 ③ 캘린더 일정 ④ 면접 테이블 메일 ⑤ 후보 안내 메일을 해 보고
+     단계별 ✅/❌를 남겨요 · 가짜 후보(홍OO · 김OO) · 테스트 메일 받을 주소는 직접 입력 · [테스트 일정 지우기]
+     입력값은 app_settings(iv_test)에 기억
+   ========================================================== */
+JOB_KIND.iv_test = "면접 자동화 테스트"; JOB_KIND.iv_test_del = "면접 테스트 일정 지우기";
+var IVT_L = { input: "입력", meet: "① 미트 만들기", cohost: "② 공동 호스트", calendar: "③ 캘린더 일정", table_mail: "④ 면접 테이블 메일", cand_mail: "⑤ 후보 안내 메일" };
+function ivt426Cfg() { var d = { calendar: "", cohosts: "", table_to: "", cand_to: "", start: "", minutes: 30, notify: false }, v = appSet("iv_test", {}) || {}; Object.keys(d).forEach(function (k) { if (v[k] !== undefined) d[k] = v[k] }); return d }
+function ivt426Def() { var d = new Date(Date.now() + 864e5); d.setHours(10, 0, 0, 0); var z = function (n) { return (n < 10 ? "0" : "") + n }; return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "T10:00" }
+function ivt426Last(k) { return (DB.jobs || []).filter(function (j) { return j.kind === (k || "iv_test") }).sort(function (a, b) { return String(b.created).localeCompare(String(a.created)) })[0] || null }
+function ivt426Res() { var j = ivt426Last(); if (!j) return '<p class="small muted" style="margin:6px 0 0">아직 테스트한 적 없어요</p>';
+  var st0 = j.status === "done" ? "끝남" : j.status === "failed" ? "실패" : j.status === "running" ? "처리 중" : "대기 중 (1분 안에 가져가요)", r = j.result || {}, S0 = r.steps || [];
+  var h = '<div class="ivt-res"><div class="small"><b>마지막 테스트</b> ' + esc(String(j.created || "").slice(5, 16)) + ' · ' + esc(j.by_name || "") + ' · <span class="' + (j.status === "done" ? "ok" : j.status === "failed" ? "bad" : "muted") + '">' + st0 + '</span>' + (j.error ? ' <span class="bad">' + esc(j.error) + '</span>' : "") + '</div>';
+  if (S0.length) h += '<ul class="ivt-steps">' + S0.map(function (s) { return '<li class="' + (s.ok ? "ok" : "bad") + '">' + (s.ok ? "✅" : "❌") + ' <b>' + esc(IVT_L[s.k] || s.k) + '</b> <span class="small">' + esc(s.msg) + '</span></li>' }).join("") + '</ul>';
+  if (r.meet || r.eventLink) h += '<div class="small">' + (r.meet ? '미트 <a href="' + esc(r.meet) + '" target="_blank" rel="noopener">' + esc(r.meet) + '</a> ' : "") + (r.eventLink ? ' · <a href="' + esc(r.eventLink) + '" target="_blank" rel="noopener">캘린더에서 보기</a>' : "") + '</div>';
+  var d = ivt426Last("iv_test_del"); if (d && d.created >= j.created) h += '<div class="small ' + ((d.result || {}).ok ? "ok" : d.status === "done" ? "bad" : "muted") + '">일정 지우기: ' + esc((d.result || {}).msg || (d.status === "done" ? "끝남" : "대기 중")) + '</div>';
+  return h + '</div>' }
+function ivt426Html() { var C = ivt426Cfg(), j = ivt426Last(), busy = j && (j.status === "queued" || j.status === "running"), canDel = j && j.status === "done" && (j.result || {}).event;
+  var f = function (k, lab, ph, type) { return '<label class="f"><span>' + lab + '</span><input data-ivt="' + k + '" type="' + (type || "text") + '" value="' + esc(k === "start" ? (C.start || ivt426Def()) : C[k]) + '" placeholder="' + esc(ph || "") + '"></label>' };
+  return '<div class="card ivt426"><div class="cc-h"><b>면접 자동화 테스트</b><span class="small muted">공용 계정 작업기가 미트 만들기 · 공동 호스트 · 캘린더 일정 · 면접 테이블 / 후보 안내 메일을 해 봐요 · 가짜 후보(홍OO · 김OO) · 실제 후보에게는 안 가요 · Code_v426 필요</span></div>' +
+    '<div class="ivt-grid">' + f("calendar", "캘린더 ID", "브이드림_채용 캘린더 › 설정 › 캘린더 통합 › 캘린더 ID") + f("cohosts", "공동 호스트 이메일", "쉼표로 여러 명 · 회사 계정") +
+    f("table_to", "면접 테이블 받을 주소", "테스트 메일 받을 주소") + f("cand_to", "후보 안내 받을 주소", "비우면 위 주소") + f("start", "테스트 일시", "", "datetime-local") +
+    '<label class="f"><span>면접 시간 (분)</span><input data-ivt="minutes" type="number" min="10" step="10" value="' + esc(C.minutes || 30) + '"></label></div>' +
+    '<label class="ckl small"><input type="checkbox" data-ivt="notify"' + (C.notify ? " checked" : "") + '> 공동 호스트에게 캘린더 초대 메일도 보내기</label>' +
+    '<div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn sm pri" data-act="ivt-run"' + (busy ? " disabled" : "") + '>' + (busy ? "테스트 중…" : "테스트 실행") + '</button>' + (canDel ? '<button type="button" class="btn sm" data-act="ivt-del">테스트 일정 지우기</button>' : "") + '</div>' + ivt426Res() + '</div>' }
+vSet = (function (p) { return function () { var h = p.apply(this, arguments); if (S.role !== "admin") return h; return h + ivt426Html() } })(vSet);
+document.addEventListener("change", function (ev) { var t = ev.target; if (!t || !t.dataset || t.dataset.ivt == null || S.role !== "admin") return; var C = ivt426Cfg(), k = t.dataset.ivt;
+  C[k] = t.type === "checkbox" ? !!t.checked : k === "minutes" ? (+t.value || 30) : String(t.value || "").trim(); appSetPut("iv_test", C); if (LIVE && READY) schedulePersist() }, true);
+function ivt426Mail(s) { return /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(s) }
+regActs({ "ivt-run": function () { if (S.role !== "admin") return true; var C = ivt426Cfg();
+    [].forEach.call(document.querySelectorAll("[data-ivt]"), function (el) { var k = el.dataset.ivt; C[k] = el.type === "checkbox" ? !!el.checked : k === "minutes" ? (+el.value || 30) : String(el.value || "").trim() }); appSetPut("iv_test", C);
+    var co = String(C.cohosts || "").split(/[,\s]+/).filter(Boolean), tt = C.table_to, ct = C.cand_to || C.table_to, st0 = C.start || ivt426Def(), dt = new Date(st0);
+    if (!C.calendar) { toast("캘린더 ID를 넣어 주세요"); return true } if (!co.length || !co.every(ivt426Mail)) { toast("공동 호스트 이메일을 확인해 주세요"); return true }
+    if (!ivt426Mail(tt) || !ivt426Mail(ct)) { toast("테스트 메일 받을 주소를 확인해 주세요"); return true } if (isNaN(dt.getTime())) { toast("테스트 일시를 넣어 주세요"); return true }
+    addJob("iv_test", "admin", { calendar: C.calendar, cohosts: co, table_to: tt, cand_to: ct, start: dt.toISOString(), minutes: +C.minutes || 30, notify: !!C.notify, by: st(S.me).name, company: "가기업", round: 2 });
+    if (LIVE && READY) schedulePersist(); toast("테스트를 작업 대기열에 넣었어요 · 1분 안에 공용 계정이 처리해요"); render(); return true },
+  "ivt-del": function () { if (S.role !== "admin") return true; var j = ivt426Last(), r = j && j.result || {}; if (!r.event) { toast("지울 일정이 없어요"); return true }
+    addJob("iv_test_del", "admin", { calendar: r.calendar, event: r.event, notify: !!(j.payload || {}).notify }); if (LIVE && READY) schedulePersist(); toast("테스트 일정 지우기를 넣었어요"); render(); return true } });
+simJob = (function (p) { return function (j) { if (j.kind === "iv_test") { var P = j.payload || {}; j.result = { steps: [{ k: "meet", ok: true, msg: "https://meet.google.com/aaa-bbbb-ccc (예시)" }].concat((P.cohosts || []).map(function (e) { return { k: "cohost", ok: true, msg: e } }), [{ k: "calendar", ok: true, msg: "예시 일정" }, { k: "table_mail", ok: true, msg: P.table_to }, { k: "cand_mail", ok: true, msg: P.cand_to }]), meet: "https://meet.google.com/aaa-bbbb-ccc", event: "ev-test", calendar: P.calendar, eventLink: "" }; return }
+  if (j.kind === "iv_test_del") { j.result = { ok: true, msg: "테스트 일정을 지웠어요 (예시)" }; return } return p.apply(this, arguments) } })(simJob);
 
 /* ============ 렌더 ============ */
 function renderMain(){
