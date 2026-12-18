@@ -2658,6 +2658,26 @@ button.b417bd:hover{filter:brightness(.95);text-decoration:underline}
 .tk428det{margin-top:6px;padding-top:6px;border-top:1px solid #F0EEF6}
 .tkcard.tk428.done .tkhd .tk427cnt{margin-left:4px}
 .tk428 .tk427ti{flex:1;min-width:320px}
+/* v429 */
+.tk429sec{display:flex;gap:8px;align-items:flex-start;border:1px solid transparent;border-radius:10px;padding:4px 8px;margin:4px 0}
+.tk429sec.here{border:2px solid #4FB3A5;background:#F4FAF8}
+.tk429n{font-weight:700;color:#4B3F99;font-size:14px;line-height:30px;min-width:18px}.tk429sec.here .tk429n{color:#0F6B63}
+.tk429sb{flex:1;min-width:0}.tk429sb .tk428ln{margin:2px 0}.tk429hint{margin:0 0 2px 90px}
+.tk429why{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.tk429r{border:1px solid #CFCBE0;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}.tk429r:has(input:checked){border-color:#4FB3A5;background:#E6F4F1;color:#0F6B63;font-weight:700}
+.tk429lt td,.tk429lt th{font-size:12.5px;padding:4px 8px}
+.pf429h{font-weight:700;font-size:15px;margin:10px 0 4px}.pf429j{max-width:200px;font-size:12px}.pf429j.bad{border-color:#E24B4A}
+.pf407t{table-layout:fixed}
+.tk429ol{list-style:none;padding-left:4px!important}
+.pf407row.pf429row{grid-template-columns:24px 76px 200px minmax(380px,2.2fr) minmax(160px,1fr) auto}
+.pf429c{display:flex;flex-direction:column;gap:4px;padding-top:2px}.pf429c .pf429j{max-width:196px}
+.iv9dlg{width:min(880px,calc(100vw - 32px))}.iv9dlg .ps{max-height:76vh;overflow:auto}
+.iv9s{background:#fff;border:1px solid #ECEAF4;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.iv9h{display:flex;gap:10px;align-items:flex-start}.iv9no{font-weight:800;color:#25B7AA;font-size:15px;min-width:24px;padding-top:2px}
+.iv9s h3{margin:0;font-size:15px;color:#433594}.iv9m{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:#777;margin-top:2px}.iv9who{background:#EEECF6;color:#4B3F99;border-radius:6px;padding:0 6px;font-weight:700}
+.iv9ol{margin:8px 0 4px;padding-left:20px;font-size:13px;line-height:1.8}
+.iv9tip{border-left:3px solid #F7941C;background:#FFF7EC;border-radius:0 8px 8px 0;padding:6px 10px;font-size:12.5px;margin-top:6px}
+.iv9t{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}.iv9t th,.iv9t td{border-bottom:1px solid #ECEAF4;padding:6px 8px;text-align:left}.iv9t thead th{background:#F1EFFA;color:#433594}
+.iv9f{margin:8px 0 0}.iv9f img{max-width:100%;border:1px solid #E4E1F0;border-radius:8px}.iv9f figcaption{font-size:12px;color:#777;margin-top:2px}
 </style>
 </head>
 <body>
@@ -19921,7 +19941,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v428";APP_VER_ON="12/18";APP_NOTE="면접 조율 4단계로 다시 (① 운영 요청 → ② 채용 근로자 조율 → ③ 운영 기업 조율 → ④ 채용 확정 · 발송) · 단계마다 지금 할 일 상자 · 발송하면 바로 완료";
+APP_VER="v429";APP_VER_ON="12/18";APP_NOTE="면접 안내 30분 전 대기 · 점심시간 확인 · 불가 사유 · 조율 요청 고객사 조건 · 이력서 표 직무별 · 면접 조율 가이드";
 
 /* ================================================================
    v208
@@ -33610,6 +33630,152 @@ regAfter("v428 예전 5단계 정리", function () { if (TK428_MIG || !READY || 
   if (n) { tkSave(); setTimeout(render, 0) } });
 /* 다른 곳 단계 이름도 새 이름으로 (v422 '면접 조율 중 · ○○' 등) */
 if (typeof IV5_L === "object") { IV5_L[1] = "요청"; IV5_L[2] = "근로자 조율"; IV5_L[3] = "기업 조율"; IV5_L[4] = "확정 · 발송" }
+
+/* ==========================================================
+   v429
+     ① 면접 안내: 대기 = 면접 30분 전 (예전 기본 20분 → 30분) · 대기 시각이 점심시간(12:00~13:00)에 걸리면 발송 전에 묻기
+        [10분 전으로] [13:00에 대기] [30분 전 그대로] · 고른 값은 재발송 · 변경 안내에도 그대로
+        면접 테이블 메일 = [보내기] 누른 사람 · 메일 글자 크기 (Code_v429)
+     ② 불가 사유: 시간이 안 맞음(가능 시간 적으면 '다른 시각 제안') · 면접 포기(후보 지원취소 물음) · 연락 안 됨 + 메모
+     ③ ① 운영 화면: 할 일 4개 (면접 방식 · 고객사 조건 · 일시 · 후보) · 칸에 같은 번호 · 다음 할 칸 청록 테두리 · 고객사 조건은 처음에 안 골라짐
+     ④ 이력서 표: 요청 직무가 2개 이상이면 사람마다 직무 · 직무별 [제목] + 표 (연번 다시 1부터) · 표 칸 너비 고정
+     ⑤ 면접 조율 가이드 (케이스별) · 면접 일정 카드 [가이드]
+   ========================================================== */
+/* 확인 창 callback 이 false 를 돌려주면 창을 다시 띄움 (입력 값 그대로 · v428 · v429 확인 창) */
+ovAsk = (function (p) { return function (title, html, btns, cb) { var ov = null, cb2 = cb ? function (k) { var r = cb(k); if (r === false && ov) document.body.appendChild(ov); return r } : cb; ov = p.call(this, title, html, btns, cb2); return ov } })(ovAsk);
+/* ---------- ① 대기 시간 · 점심 ---------- */
+iv7Cfg = (function (p) { return function () { var C = p.apply(this, arguments), v = appSet("iv_auto", {}) || {}; if (v.wait == null || (+v.wait === 20 && !v.w429)) C.wait = 30; return C } })(iv7Cfg);
+iv7Put = (function (p) { return function (o) { if (o && o.wait !== undefined) o.w429 = 1; return p.apply(this, arguments) } })(iv7Put);
+function iv9M(s) { var m = String(s || "").match(/(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null }
+function iv9T(n) { return pad(Math.floor(n / 60)) + ":" + pad(n % 60) }
+var IV9_L0 = 720, IV9_L1 = 780;/* 점심 12:00~13:00 */
+function iv9Lunch(at, wait) { var w = at - wait; return w >= IV9_L0 && w < IV9_L1 }
+/* 대기 시각 (분) · pol: "10" 10분 전 · "13" 13:00 · "" 그대로 */
+function iv9Wt(dt, wait, pol) { var at = iv9M(String(dt).slice(11)); if (at == null) return null; wait = +wait || 30; var w = at - wait; if (!iv9Lunch(at, wait) || !pol) return w;
+  if (pol === "13") return at > IV9_L1 ? IV9_L1 : at - 10; var w2 = at - 10; return (w2 >= IV9_L0 && w2 < IV9_L1 && at > IV9_L1) ? IV9_L1 : w2 }
+tk427Job = (function (p) { return function (t, op) { var j = p.apply(this, arguments); try { var P = j && j.payload; if (!P) return j; var me = st(S.me) || {}; if (me.email) P.rec_to = [me.email];/* 면접 테이블 = 누른 사람 */
+    var pol = tk427S(t).lunch || ""; (P.rows || []).forEach(function (r) { var w = iv9Wt(r.at, P.wait, pol); if (w != null) r.wt = iv9T(w) }) } catch (e) { console.warn("[v429 대기]", e) } return j } })(tk427Job);
+(function () { var R = REG(), f0 = R.act["tk428-send"]; if (!f0) return;
+  R.act["tk428-send"] = function (D0) { var t = tkOf(D0.id); if (!t) return true; var C = iv7Cfg(), Y = tk428Ready(t), G = Y.R.length ? Y.R : [t];
+    if (!tk427Online(t) || !C.cal) return f0.apply(this, arguments);
+    var L = tk427Rows(G).filter(function (x) { var at = iv9M(x.tm); return at != null && iv9Lunch(at, +C.wait || 30) }); if (!L.length) { tk427Put(t, { lunch: "" }); return f0.apply(this, arguments) }
+    var w = +C.wait || 30, row = function (x, pol) { return iv9T(iv9Wt(x.dt, w, pol)) };
+    ovAsk("대기 시각이 점심시간(12~13시)에 걸려요", '<p class="small">면접 ' + w + '분 전에 들어와 대기하도록 안내해요. 아래 후보는 대기 시각이 점심시간이에요.</p><table class="t tk429lt"><thead><tr><th>후보</th><th>면접</th><th>' + w + '분 전</th><th>10분 전</th><th>13:00 대기</th></tr></thead><tbody>' +
+      L.map(function (x) { return '<tr><td><b>' + esc(x.name) + '</b></td><td>' + esc(tk3Wd(x.d) + " " + x.tm) + '</td><td class="bad">' + row(x, "") + '</td><td>' + row(x, "10") + '</td><td>' + row(x, "13") + '</td></tr>' }).join("") + '</tbody></table><p class="small muted" style="margin:6px 0 0">13:00 이전 면접은 13:00 대신 10분 전으로 안내해요 · 다른 후보는 ' + w + '분 전 그대로</p>',
+      [{ k: "keep", l: w + "분 전 그대로" }, { k: "13", l: "13:00에 대기" }, { k: "10", l: "10분 전으로", pri: true }], function (a) { if (!a || a === "x") return; tk427Put(t, { lunch: a === "keep" ? "" : a }); setTimeout(function () { f0.call(null, D0) }, 30) }); return true } })();
+/* ---------- ② 불가 사유 ---------- */
+var TK429_WHY = [["time", "시간이 안 맞음"], ["quit", "면접 포기"], ["nores", "연락 안 됨"]];
+(function () { var R = REG();
+  R.act["tk428-no"] = function (D0) { var t = tkOf(D0.id), k = t && tk428K(t, D0); if (!k) return true; var o = tkCand(t.rr, k), c = (t.conf || {})[k] || {};
+    var ov = ovAsk("불가 · " + (o.name || ""), '<div class="tk429why">' + TK429_WHY.map(function (w, i) { return '<label class="tk429r"><input type="radio" name="tk429w" value="' + w[0] + '"' + (c.nk === w[0] ? " checked" : "") + '> ' + w[1] + '</label>' }).join("") + '</div>' +
+      '<label class="f tk429tm"><span>가능한 시간 (적으면 \'다른 시각 제안\'으로 넘어가요)</span><input data-tk429="pr" placeholder="예: 12/20 14시 이후 · 평일 오전" value="' + esc(c.s === "제안" ? c.pr || "" : "") + '"></label>' +
+      '<label class="f"><span>덧붙일 말 (선택)</span><input data-tk429="nm" placeholder="예: 다른 곳 합격 · 건강 문제" value="' + esc(c.nm || "") + '"></label>', [{ k: "x", l: "취소" }, { k: "ok", l: "저장", pri: true }],
+      function (a) { if (a !== "ok") return; var r = ov.querySelector('input[name="tk429w"]:checked'), nk = r && r.value, pr = String((ov.querySelector('[data-tk429="pr"]') || {}).value || "").trim(), nm = String((ov.querySelector('[data-tk429="nm"]') || {}).value || "").trim();
+        if (!nk) { toast("불가 사유를 골라 주세요"); return false }
+        if (nk === "time" && pr) { tk3SetC(t, k, { s: "제안", pr: pr + (nm ? " · " + nm : ""), nk: "", nr: "", nm: "", si: null, li: null, d: "", t: "", cf: 0 }); tkSave(); render(); toast("다른 시각 제안으로 적었어요"); return }
+        var nr = (TK429_WHY.find(function (w) { return w[0] === nk }) || [])[1]; tk3SetC(t, k, { s: "불가", nk: nk, nr: nr, nm: nm, pr: "", cf: 0, li: null }); tkMsg(t, "자동", "불가 · " + (o.name || "") + " · " + nr + (nm ? " (" + nm + ")" : "")); tkSave(); render();
+        if (nk === "quit" && o.c && o.c.iv !== "지원취소") setTimeout(function () { ovAsk("후보를 지원취소로 바꿀까요?", '<p class="small">' + esc(o.name || "") + '님이 면접을 포기했어요. 후보 결과를 \'지원취소\'로 바꾸면 후보 목록 · 통계에도 맞게 남아요' + (nm ? ' (사유: ' + esc(nm) + ')' : "") + '</p>', [{ k: "x", l: "그대로 두기" }, { k: "ok", l: "지원취소로 바꾸기", pri: true }], function (b) { if (b !== "ok") return;
+          cdPut(o.x.id, o.i, function (cc) { cc.iv = "지원취소"; if (!cc.why) cc.why = /합격|입사/.test(nm) ? "타사 입사" : "개인 사정" }, true); logChange("recruit_requests", t.rr || "", cdCoName(rcOf(t.rr)), (o.x.seq || 1) + "차 후보 지원취소 (면접 포기)", "", (o.name || "") + (nm ? " · " + nm : ""), "내부"); render(); toast("지원취소로 바꿨어요") }) }, 60) });
+    setTimeout(function () { var sync = function () { var r = ov.querySelector('input[name="tk429w"]:checked'), b = ov.querySelector(".tk429tm"); if (b) b.style.display = r && r.value === "time" ? "" : "none" }; sync(); ov.addEventListener("change", sync) }, 20); return true } })();
+tk428ResHtml = (function (p) { return function (r) { var c = r.c || {}; if (tk428Res(r) === "no" && c.nr) return '<span class="b sm bad">불가</span> <span class="small">' + esc(c.nr + (c.nm ? " (" + c.nm + ")" : "")) + '</span>'; return p.apply(this, arguments) } })(tk428ResHtml);
+tk428Sum = (function (p) { return function (t) { return tk428Rows(t).map(function (r) { var x = tk428Res(r), c = r.c || {}; return r.o.name + " " + (x === "ok" ? tk3Wd(c.d) + " " + c.t : x === "no" ? "불가" + (c.nr ? " · " + c.nr + (c.nm ? " (" + c.nm + ")" : "") : "") : x === "pr" ? "제안 " + (c.pr || "") : "미정") }).join(" / ") } })(tk428Sum);
+/* 고객사 전달 문구에도 사유 */
+tk3CopyCo = (function (p) { return function (t) { var s = p.apply(this, arguments); try { var L = tk3M(t).R.filter(function (r) { var c = r.c || {}; return tk428Res(r) === "pr" || c.s === "불가" })/* 지원취소로 빠진 후보도 사유 전달 */.map(function (r) { var c = r.c || {}; return "- " + r.o.name + "님: " + (tk428Res(r) === "pr" ? "제안 " + (c.pr || "") : "불가" + (c.nr ? " · " + c.nr + (c.nm ? " (" + c.nm + ")" : "") : "")) });
+  if (L.length && s.indexOf(L[0]) < 0) s += "\n" + L.join("\n") } catch (e) {} return s } })(tk3CopyCo);
+/* ---------- ③ ① 운영 화면 ---------- */
+function tk429Ck(t) { var G = tk3G(t), g = iv7Gen(t), ns = (t.slots || []).length, nc = tk428Rows(t).length; return [true, !!g.mc || ns > 0, ns > 0, nc > 0] }
+tk428S1 = function (t, can) { var id = t.id, G = tk3G(t), g = iv7Gen(t), ns = (t.slots || []).length, nc = tk428Rows(t).length, K = tk429Ck(t), here = K.indexOf(false);
+  var lab = ["면접 방식 고르기 (" + ({ "방문": "방문", "전화": "전화" }[G.how] || "화상") + ")", "고객사 조건 고르기 (시각 지정 · 시간대 · 날짜만)" + (g.mc || ns ? " · " + ({ rng: "시간대", day: "날짜만" }[g.mode] || "시각 지정") : ""), "고객사가 준 면접 일시 넣기" + (ns ? " (" + ns + "개)" : ""), "대상 후보 확인" + (nc ? " (" + nc + "명)" : "")];
+  var h = can ? tk428Now(lab.map(function (l, i) { return ["①②③④"[i] + " " + l, K[i]] }), tk428Btn("tk428-req", id, "채용에 요청 →", ns > 0 && nc > 0) + (ns && nc ? "" : '<span class="small muted">일시와 후보가 있어야 보낼 수 있어요</span>')) : "";
+  var sec = function (i, body) { return '<div class="tk429sec' + (can && i === here ? " here" : "") + '"><span class="tk429n">' + "①②③④"[i] + '</span><div class="tk429sb">' + body + '</div></div>' };
+  h = h.replace(/<ol>/, '<ol class="tk429ol">');
+  h += sec(0, tk428How(t));
+  if (can) { var gh = tk427GenHtml(t), a = gh.indexOf('<span class="seg sm">'), b = gh.indexOf("</span>", a), inp = gh.slice(b + 7, gh.lastIndexOf("</div>")).replace(/class="btn xs pri"/g, here === 1 || here === 2 ? 'class="btn xs act"' : 'class="btn xs"'), m = g.mode || "at";
+    var seg = '<span class="seg sm">' + [["at", "시각 지정"], ["rng", "시간대"], ["day", "날짜만"]].map(function (x) { return '<button type="button" class="' + ((g.mc || ns) && m === x[0] ? "on" : "") + '" data-act="tk427-mode" data-id="' + id + '" data-v="' + x[0] + '">' + x[1] + '</button>' }).join("") + '</span>';
+    h += sec(1, '<div class="tk428ln"><span class="tk428lab">고객사 조건</span>' + seg + (g.mc || ns ? inp : '<span class="small muted">고객사가 준 조건을 먼저 골라 주세요</span>') + '</div>' + (g.mc || ns ? '<div class="small muted tk429hint">' + ({ rng: "시간대 · 간격을 고르고 [시간대로 만들기] → 간격마다 1명씩 칸이 생겨요", day: "날짜를 넣고 [날짜 추가] → 채용파트가 후보와 시각을 정해요 (고객사 확인 필요)" }[m] || "날짜 · 시각을 넣고 [시각 추가] → 고객사가 준 시각마다 하나씩") + '</div>' : ""));
+    var ed = tk428SlotEd(t).replace(/<div class="tk3line tk427gen">[\s\S]*?<\/div>/, "").replace(/날짜와 시작 시간을 넣고 \[일시 만들기\]를 눌러요/, "②에서 조건을 고르고 [추가]를 누르면 여기에 쌓여요");
+    h += sec(2, ed || '<div class="small">' + esc(tk428SlotLine(t)) + '</div>') }
+  else h += sec(1, '<div class="tk428ln"><span class="tk428lab">가능 일시</span><span class="small">' + esc(tk428SlotLine(t)) + '</span></div>');
+  h += sec(can ? 3 : 2, '<div class="tk428ln"><span class="tk428lab">대상 후보</span>' + tk428Rows(t).map(function (r) { return '<span class="chip xs">' + esc(r.o.name) + '</span>' }).join("") + (can ? '<button type="button" class="btn xs" data-act="tk3-reck" data-id="' + id + '">후보 더하기 · 빼기</button>' : "") + '</div>');
+  return h };
+(function () { var R = REG(), f0 = R.act["tk427-mode"]; if (!f0) return; R.act["tk427-mode"] = function (D0) { var r = f0.apply(this, arguments), t = tkOf(D0.id); if (t) { var g = iv7Gen(t); if (!g.mc) { tk3SetA(t, { gen: Object.assign({}, g, { mode: g.mode || D0.v, mc: 1 }) }); tkSave(); render() } } return r } })();
+/* ---------- ④ 이력서 표 직무별 · 너비 고정 ---------- */
+var PF429_W = { no: 40, name: 62, sex: 42, age: 50, dtype: 84, ddeg: 62, edu: 160, major: 220, career: 470, note: 270 };
+function pf429Jobs() { var r = pf407R(); return r ? (r.jobs || []).filter(function (j) { return j && j.job }).map(function (j) { return j.job }) : [] }
+function pf429Multi() { return pf429Jobs().length > 1 && !(typeof pf424Ath === "function" && pf424Ath()) }
+function pf429Job(P) { if (P.job != null) return P.job; var x = pf408X(), i = pf408Idx(P), c = x && i >= 0 ? x.cands[i] : null, J = pf429Jobs(); return c && J.indexOf(c.job) >= 0 ? c.job : "" }
+function pf429Title(j) { var M = PF407.mail; M.jt = M.jt || {}; if (M.jt[j] != null) return M.jt[j]; return j ? String(j).replace(/\s*\(.*$/, "").trim() || j : "직무 미정" }
+function pf429Groups() { var J = pf429Jobs(), G = J.map(function (j) { return { j: j, P: [] } }), none = { j: "", P: [] };
+  PF407.P.forEach(function (P) { var j = pf429Job(P), g = G.find(function (x) { return x.j === j }); (g || none).P.push(P) }); if (none.P.length) G.push(none); return G.filter(function (g) { return g.P.length }) }
+/* 그룹마다 원래 함수를 그 사람들만으로 돌림 (연번 1부터) */
+function pf429Each(fn) { var all = PF407.P, no = all.map(function (P) { return P.no }), out = [];
+  try { pf429Groups().forEach(function (g) { PF407.P = g.P.slice(); PF407.P.forEach(function (P, i) { P.no = i + 1 }); out.push({ g: g, v: fn() }) }) } finally { PF407.P = all; all.forEach(function (P, i) { P.no = no[i] }) } return out }
+function pf429Fix(tb) { if (!/^<table/.test(tb)) return tb; var i = 0, keys = PF407_COLS.map(function (c) { return c[0] }), n = (tb.match(/<th[ >]/g) || []).length; if (n !== keys.length) return tb.replace('<table style="', '<table style="table-layout:fixed;');
+  var tw = keys.reduce(function (s, k) { return s + PF429_W[k] }, 0);
+  tb = tb.replace(/^<table style="/, '<table width="' + tw + '" style="table-layout:fixed;width:' + tw + 'px;').replace(/<th style="/g, function () { var k = keys[i++]; return '<th width="' + PF429_W[k] + '" style="width:' + PF429_W[k] + 'px;' }).replace(/white-space:nowrap/g, "word-break:keep-all");
+  var a = tb.indexOf(">") + 1; return tb.slice(0, a) + '<colgroup>' + keys.map(function (k) { return '<col width="' + PF429_W[k] + '" style="width:' + PF429_W[k] + 'px">' }).join("") + '</colgroup>' + tb.slice(a) }
+function pf429Head(title) { return '<b style="font-size:12pt">[' + esc(title) + ']</b><br>' }/* 본문 글꼴은 Gmail 기본 (v408) */
+pf407Out = (function (p) { return function () { var o = p.apply(this, arguments); try {
+    var one = /<table[\s\S]*<\/table>/;
+    if (!pf429Multi()) { var m = one.exec(o.tbl); if (m) { var f = pf429Fix(m[0]); o.tbl = o.tbl.replace(m[0], f); o.html = o.html.replace(m[0], f) } return o }
+    var E = pf429Each(function () { return p() }), blk = E.map(function (e) { var m2 = one.exec(e.v.tbl); return pf429Head(pf429Title(e.g.j)) + (m2 ? pf429Fix(m2[0]) : "") }).join("<br>");
+    var ts = E.map(function (e) { return "[" + pf429Title(e.g.j) + "]\n" + e.v.tsv }).join("\n\n"), m0 = one.exec(o.html);
+    if (m0) o.html = o.html.replace(m0[0], blk); o.tbl = o.tbl.replace(one, blk); o.text = o.text.replace(o.tsv, ts); o.tsv = ts } catch (e) { console.warn("[v429 이력서 표]", e) } return o } })(pf407Out);
+pf407TblHtml = (function (p) { return function () { if (!pf429Multi() || !PF407.P.length) return p.apply(this, arguments);
+  return pf429Each(function () { return p() }).map(function (e) { return '<div class="pf429h">[<span class="pf407ed" contenteditable="true" data-pfm="jt:' + esc(e.g.j) + '">' + esc(pf429Title(e.g.j)) + '</span>]' + (e.g.j ? "" : ' <span class="pf407red small">직무를 골라 주세요</span>') + '</div>' + e.v }).join("") } })(pf407TblHtml);
+pf407RowHtml = (function (p) { return function (P) { var h = p.apply(this, arguments); if (!pf429Multi()) return h; var J = pf429Jobs(), j = pf429Job(P);
+  var sel = '<select class="pf429j' + (j ? "" : " bad") + '" data-pf429j="' + P.id + '" data-nosbx aria-label="직무"><option value="">직무 고르기</option>' + J.map(function (x) { return '<option value="' + esc(x) + '"' + (x === j ? " selected" : "") + '>' + esc(x) + '</option>' }).join("") + '</select>';
+  var a = h.indexOf('<label class="small nowrap">'), e = a < 0 ? -1 : h.indexOf("</label>", a); if (e < 0) return h;
+  return h.slice(0, a).replace('class="pf407row"', 'class="pf407row pf429row"') + '<div class="pf429c">' + sel + h.slice(a, e + 8) + '</div>' + h.slice(e + 8) } })(pf407RowHtml);
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset || !el.dataset.pf429j) return; var P = PF407.P.find(function (x) { return x.id === el.dataset.pf429j }); if (!P) return; P.job = el.value;
+  var x = pf408X(), i = pf408Idx(P); if (x && i >= 0 && el.value && x.cands[i].job !== el.value) { cdPut(x.id, i, function (c) { c.job = el.value }, true); try { render() } catch (e) {} } pf407Paint() }, true);
+/* 제목 고치기 (data-pfm="jt:직무") · 원래 입력 처리보다 먼저 */
+document.addEventListener("input", function (ev) { var el = ev.target; if (!el || !el.dataset || !/^jt:/.test(el.dataset.pfm || "")) return; ev.stopPropagation(); PF407.mail.jt = PF407.mail.jt || {}; PF407.mail.jt[el.dataset.pfm.slice(3)] = el.textContent.trim() }, true);
+(function () { var R = REG(), f0 = R.act["pf407-copy"]; if (!f0) return; R.act["pf407-copy"] = function (D0) { if (pf429Multi()) { var n = PF407.P.filter(function (P) { return !pf429Job(P) }).length;
+    if (n && !D0._ok) { ovAsk("직무를 안 고른 사람이 " + n + "명 있어요", '<p class="small">그대로 복사하면 [직무 미정] 표로 따로 들어가요</p>', [{ k: "x", l: "직무 고르기" }, { k: "ok", l: "그대로 복사", pri: true }], function (a) { if (a === "ok") f0(Object.assign({}, D0, { _ok: 1 })) }); return true } } return f0.apply(this, arguments) } })();
+/* ---------- ⑤ 면접 조율 가이드 (케이스별) ---------- */
+var IV9_GUIDE = [
+  { k: "flow", t: "한눈에 보는 4단계", who: "운영 · 채용", when: "면접 일정 조율 요청 하나가 끝날 때까지",
+    s: ["① 운영 · 조율 요청: 면접 방식 · 고객사 조건 · 일시 · 대상 후보 → [채용에 요청]", "② 채용 · 근로자 조율: 후보마다 시각 고르기(= 가능) · 불가 · 다른 시각 제안 → [운영에 넘기기]", "③ 운영 · 기업 조율: 결과를 고객사에 전달 → [확정 → 채용에 발송 요청] 또는 [일시 바꿔 다시 요청]", "④ 채용 · 확정 · 발송: [미트 · 캘린더 만들고 안내 메일 보내기] → 조율 완료 · 후보 면접일 자동 입력"],
+    tip: "연보라 카드 = 내 차례 · 청록 버튼 = 지금 누를 버튼 (한 화면에 하나) · 내 차례가 아니면 '○○파트가 ~ 중이에요' 한 줄만 보여요" },
+  { k: "a", t: "케이스 1 · 후보가 모두 가능할 때 (기본)", who: "운영 → 채용 → 운영 → 채용", when: "고객사가 준 시간에 후보가 다 들어올 수 있을 때",
+    s: ["운영: ① 칸 ①~④를 순서대로 채우고 [채용에 요청]", "채용: ② 후보마다 '시각 고르기'에서 시각 선택 → 자동 '가능' → [운영에 넘기기]", "운영: ③ [고객사에 보낼 문구 복사] → 고객사 확정 → [확정 → 채용에 발송 요청]", "채용: ④ 이메일 확인 → [미트 · 캘린더 만들고 안내 메일 보내기] → 1분 안에 완료"],
+    tip: "이미 다른 후보가 고른 시각 · 정원이 찬 시각은 목록에서 고를 수 없어요" },
+  { k: "b", t: "케이스 2 · 후보가 그 시간은 안 되고 다른 시간이 될 때", who: "채용 → 운영", when: "예: \"14일 2시 이후면 가능해요\"",
+    s: ["채용: ② 그 후보 줄 [다른 시각 제안] → 가능한 시간을 적기 (또는 [불가] → '시간이 안 맞음' + 가능한 시간)", "채용: 다른 후보도 정해지면 [운영에 넘기기] (제안이 섞여 있어도 넘어가요)", "운영: ③ 노란 줄 = 제안 → 고객사에 물어봄", "고객사가 받으면 [이 시각으로 확정] → 날짜 · 시각 넣기 → 그 후보 '가능' (②로 안 돌아가요)", "고객사가 안 받으면 [불가로] 또는 [일시 바꿔 다시 요청]"],
+    tip: "제안이 남아 있으면 [확정 → 채용에 발송 요청]이 꺼져 있어요" },
+  { k: "c", t: "케이스 3 · 후보가 면접을 못 할 때 (불가)", who: "채용", when: "면접 포기 · 연락이 안 됨",
+    s: ["② 그 후보 줄 [불가] → 사유 고르기: 시간이 안 맞음 / 면접 포기 / 연락 안 됨 + 덧붙일 말", "'면접 포기'면 \"후보를 지원취소로 바꿀까요?\" → [지원취소로 바꾸기] 하면 후보 목록 결과도 바뀌어요", "'연락 안 됨'은 결과는 그대로 · 나중에 연락되면 [고치기]로 다시 정해요", "운영 화면 · 고객사 문구에도 사유가 같이 나가요"],
+    tip: "사유를 안 고르면 저장되지 않아요" },
+  { k: "d", t: "케이스 4 · 고객사가 일시를 바꾸거나 더 줄 때", who: "운영 → 채용", when: "후보 결과를 보고 고객사가 다른 날을 줬을 때",
+    s: ["운영: ③ [가능 일시 고치기 ▸] → 새 일시 넣기 (필요 없는 일시는 ×)", "운영: [일시 바꿔 다시 요청 (②로)] → 채용에게 전할 말 (선택)", "불가 · 제안 후보는 '안 정함'으로 돌아가고, 가능 후보는 그대로 남아요", "채용: ②에서 다시 조율 → [운영에 넘기기]"],
+    tip: "" },
+  { k: "e", t: "케이스 5 · 고객사 조건별 일시 넣기", who: "운영", when: "① 화면 ② 고객사 조건",
+    s: ["시각 지정: \"13일 13:30, 13:40\"처럼 정확한 시각 → 날짜 · 시각 넣고 [시각 추가] (하나씩)", "시간대: \"13일 오전 중 10분 간격\" → 날짜 · 시간대 · 간격 고르고 [시간대로 만들기] → 간격마다 1명씩 칸", "날짜만: \"13일 중 아무 때나\" → 날짜 넣고 [날짜 추가] → 채용이 후보와 시각을 정해요 · '고객사 확인 필요' 표시", "고객사 메시지를 그대로 붙여 넣고 싶으면 ③의 [메시지에서 읽기]"],
+    tip: "고객사 조건을 고르기 전에는 ② 칸에 청록 테두리가 있어요 (다음 할 칸)" },
+  { k: "f", t: "케이스 6 · 여러 채용건을 같은 날 같이 면접할 때", who: "운영 · 채용", when: "같은 계열사 · 그룹 여러 채용건",
+    s: ["조율 요청을 만들 때 같이 보낼 채용건을 묶어요 ('자세히 ▸'에서 묶음 확인)", "채용건마다 ②~③을 진행하고, 모두 ④에 오면 [보내기] 한 번에 미트 1개 · 캘린더 1개 · 안내 메일을 같이 보내요", "아직 ④가 아닌 건이 있으면 \"아직 ④ 단계가 아니라 이번 발송에서 빠져요\" → 그 건은 묶음에서 빠지고 따로 진행돼요", "캘린더 제목은 ④에서 고칠 수 있어요 (기본 \"[기업명] 면접 (홍OO님, 김OO님)\")"],
+    tip: "" },
+  { k: "g", t: "케이스 7 · 방문 · 전화 면접", who: "운영 → 채용", when: "화상(구글 미트)이 아닐 때",
+    s: ["운영: ① 면접 방식에서 [방문] (장소 입력) 또는 [전화]", "채용: ④ 버튼이 [캘린더 등록 · 면접 테이블 보내기]로 바뀌어요 · 미트 · 후보 메일은 없음", "후보 안내는 카카오톡으로 해 주세요"],
+    tip: "면접 방식 기본값은 화상이에요" },
+  { k: "h", t: "케이스 8 · 보낸 뒤에 고칠 일이 생겼을 때", who: "채용", when: "완료 줄에 '고칠 일 N'이 보일 때",
+    s: ["이메일이 없던 후보: 이메일 칸에 넣고 [넣고 보내기]", "이메일을 잘못 넣었음: 주소를 고치고 [넣은 주소로 보내기]", "면접 시각이 바뀜: 그 후보 날짜 · 시각을 고치면 '시각 바뀜' → [변경 안내 보내고 캘린더 고치기]", "면접이 취소됨: [면접 취소 (캘린더 지우기)]", "면접 테이블 메일을 못 찾음: '⋯' → [면접 테이블 다시 받기]"],
+    tip: "변경 안내를 보내면 새 면접 테이블도 다시 받아요" },
+  { k: "i", t: "케이스 9 · 대기 시각이 점심시간에 걸릴 때", who: "채용", when: "④ [보내기]를 눌렀을 때",
+    s: ["후보에게는 면접 30분 전에 들어와 대기하도록 안내해요", "30분 전이 12:00~13:00이면 창이 떠요 → [10분 전으로] / [13:00에 대기] / [30분 전 그대로]", "13:00 이전 면접은 '13:00에 대기'를 골라도 10분 전으로 안내해요", "고른 값은 재발송 · 변경 안내에도 그대로 써요"],
+    tip: "" },
+  { k: "j", t: "케이스 10 · 잘못 눌렀을 때", who: "누구나", when: "",
+    s: ["단계를 잘못 넘김: 카드 오른쪽 아래 '⋯' → [한 단계 되돌리기]", "후보 한 명을 잘못 정함: 시각 목록에서 다시 고르기 · 불가 · 제안은 [고치기]", "메일 없이 면접일만 넣고 끝낼 때: '⋯' → [메일 없이 면접일만 넣고 끝내기]", "보낸 메일은 되돌릴 수 없어요 → [변경 안내] 또는 [면접 취소]"],
+    tip: "" }
+];
+var IV9_MAIL = [["후보 안내 메일", "후보 이메일", "채용팀 · 플랫폼운영팀 참조", "화상 면접만 · 미트 링크 · 대기 시각"], ["면접 테이블 메일", "[보내기] 누른 사람", "없음", "운영파트에 전달해 주세요"], ["캘린더", "면접 캘린더 (관리자 설정)", "공동 호스트 = 채용파트 전원", "초대 메일은 안 보내요"]];
+function iv9GuideBody(img) { img = img || {};
+  return '<div class="iv9g">' + IV9_GUIDE.map(function (g, i) { return '<section class="iv9s" id="iv9-' + g.k + '"><div class="iv9h"><span class="iv9no">' + (i ? pad(i) : "00") + '</span><div><h3>' + esc(g.t) + '</h3><div class="iv9m"><span class="iv9who">' + esc(g.who) + '</span>' + (g.when ? '<span>' + esc(g.when) + '</span>' : "") + '</div></div></div>' +
+    '<ol class="iv9ol">' + g.s.map(function (x) { return '<li>' + esc(x) + '</li>' }).join("") + '</ol>' + (g.tip ? '<div class="iv9tip">' + esc(g.tip) + '</div>' : "") + (img[g.k] || []).map(function (s) { return '<figure class="iv9f"><img src="' + s[0] + '" alt="' + esc(s[1]) + '"><figcaption>' + esc(s[1]) + '</figcaption></figure>' }).join("") + '</section>' }).join("") +
+    '<section class="iv9s"><div class="iv9h"><span class="iv9no">' + pad(IV9_GUIDE.length) + '</span><div><h3>메일 · 캘린더는 누가 받나요</h3></div></div><table class="iv9t"><thead><tr><th></th><th>받는 사람</th><th>참조 · 호스트</th><th>참고</th></tr></thead><tbody>' + IV9_MAIL.map(function (r) { return '<tr>' + r.map(function (c, j) { return j ? '<td>' + esc(c) + '</td>' : '<th>' + esc(c) + '</th>' }).join("") + '</tr>' }).join("") + '</tbody></table></section></div>' }
+regActs({ "iv9-guide": function () { $("#modal").innerHTML = '<div class="ov"><div class="dlg iv9dlg" role="dialog" aria-modal="true" aria-label="면접 조율 가이드"><div class="ph"><div><div class="k">운영파트 · 채용파트</div><h2>면접 조율 가이드</h2></div><button class="close" data-act="modal-close" aria-label="닫기">×</button></div><div class="ps">' + iv9GuideBody() + '</div></div></div>'; return true } });
+tk428Card = (function (p) { return function (t) { var h = p.apply(this, arguments); return h.replace('<button type="button" class="btn xs tk428dots', '<button type="button" class="btn xs" data-act="iv9-guide">가이드</button><button type="button" class="btn xs tk428dots') } })(tk428Card);
 
 /* ============ 렌더 ============ */
 function renderMain(){
