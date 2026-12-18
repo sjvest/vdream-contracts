@@ -2680,6 +2680,8 @@ button.b417bd:hover{filter:brightness(.95);text-decoration:underline}
 .iv9f{margin:8px 0 0}.iv9f img{max-width:100%;border:1px solid #E4E1F0;border-radius:8px}.iv9f figcaption{font-size:12px;color:#777;margin-top:2px}
 /* v432 17세 이하 (미리보기만) */
 .pf407t td.pf432minor{color:#C62828;font-weight:700;background:#FDECEC}
+/* v433 종결한 차수 */
+.rr433shut{opacity:.85;background:#F7F7FA}.rr433h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 4px}.rr433shut .rrcomm{opacity:.85;padding:0 8px 8px}
 </style>
 </head>
 <body>
@@ -19943,7 +19945,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v432";APP_VER_ON="12/18";APP_NOTE="이력서 표: 최종학력 · 전공 한 칸 · 17세 이하 나이 빨강 (미리보기만)";
+APP_VER="v433";APP_VER_ON="12/18";APP_NOTE="채용 요청 차수 [지원자 없이 종결] (사유 · 기록 남김 · 다시 열기)";
 
 /* ================================================================
    v208
@@ -33811,6 +33813,54 @@ function pf432Edu(e, m) { e = String(e == null ? "" : e).trim(); m = String(m ==
 pf407Cells = (function (p) { return function (P) { var C = p.apply(this, arguments); if (!(P.ed && P.ed.edu != null)) C.edu = pf432Edu(C.edu, C.major); return C } })(pf407Cells);
 function pf432Minor(v) { var m = String(v || "").match(/^(\d+)세$/); return !!m && +m[1] <= 17 }
 pf407CellHtml = (function (p) { return function (P, k, v) { var h = p.apply(this, arguments); if (k === "age" && pf432Minor(v)) h = h.replace('class="pf407c', 'title="17세 이하 · 확인 필요" class="pf432minor pf407c'); return h } })(pf407CellHtml);
+
+/* ==========================================================
+   v433 차수 [지원자 없이 종결]
+     · 2차 이상 · 후보 없는 차수에만 버튼 · 사유: 고객사가 이전 차수 지원자로 검토 / 고객사 요청 취소 / 직접 입력
+     · 종결한 차수 = 접힌 한 줄 '2차 · 종결 (지원자 없음) · 사유' + 기업 소통 기록 그대로 · [다시 열기]
+     · '지금 차수'(rrCur · rrLastRd · rq425Last)는 종결 안 한 마지막 차수 → 서칭 · 전달 · 할 일은 이전 차수 기준
+     · 기업 소통에 '○차 종결 · 사유' 자동 기록 · 변경 이력
+   ========================================================== */
+var RR433_WHY = ["고객사가 이전 차수 지원자로 검토", "고객사 요청 취소"];
+function rr433Shut(x) { return !!(x && x.shut && x.shut.at) }
+/* 종결한 차수는 rrRounds 에서 빠짐 → 어디서든 '마지막 차수' = 종결 안 한 차수 (후보 추가 · 전달 · 서칭 · 수급 모두) · 화면 목록과 새 차수 번호만 전체로 */
+var RR433_ALL = false;
+rrRounds = (function (p) { return function (id) { var R = p.apply(this, arguments); return RR433_ALL ? R : R.filter(function (x) { return !rr433Shut(x) }) } })(rrRounds);
+function rr433All(fn) { var o = RR433_ALL; RR433_ALL = true; try { return fn() } finally { RR433_ALL = o } }
+if (typeof rrRaddOpen === "function") rrRaddOpen = (function (p) { return function () { var a = arguments, t = this; return rr433All(function () { return p.apply(t, a) }) } })(rrRaddOpen);
+if (typeof rrRaddOk === "function") rrRaddOk = (function (p) { return function () { var a = arguments, t = this; return rr433All(function () { return p.apply(t, a) }) } })(rrRaddOk);
+pRr = (function (p) { return function () { var h = p.apply(this, arguments); try { var r = S.rrSel && S.rrSel !== "new" ? rcOf(S.rrSel) : null; if (!r || typeof h !== "string") return h;
+  var all = rr433All(function () { return rrRounds(r.id) }), sh = all.filter(rr433Shut).sort(function (a, b) { return (b.seq || 0) - (a.seq || 0) }); if (!sh.length) return h;
+  h = h.replace(/\+ \d+차 추가/, "+ " + (all.length + 1) + "차 추가"); var blk = sh.map(function (x) { return rrRoundHtml(x) }).join(""), i = h.indexOf('<div class="rrround');
+  return i >= 0 ? h.slice(0, i) + blk + h.slice(i) : h } catch (e) { console.warn("[v433 차수]", e); return h } } })(pRr);
+function rr433Open(R) { var L = (R || []).filter(function (x) { return !rr433Shut(x) }); return L.length ? L : R || [] }
+function rr433Last(r) { var R = rr433Open(rrRounds(r.id)); return R[R.length - 1] || null }
+rrCur = (function (p) { return function (r) { try { return rr433Last(r) } catch (e) { return p.apply(this, arguments) } } })(rrCur);
+rrLastRd = (function (p) { return function (r) { try { return rr433Last(r) } catch (e) { return p.apply(this, arguments) } } })(rrLastRd);
+if (typeof rq425Last === "function") rq425Last = (function (p) { return function (r) { try { return rr433Last(r) } catch (e) { return p.apply(this, arguments) } } })(rq425Last);
+function rr433Empty(x) { return !(x.cands || []).some(function (c) { return c && String(c.name || "").trim() }) }
+function rr433Can(x) { if (!x || rr433Shut(x) || !rr433Empty(x)) return false; var R = rrRounds(x.req); return R.length > 1 && R[0].id !== x.id }
+regSection("round", { id: "rr433", order: 99, transform: function (h, x) { try { if (typeof h !== "string" || !x) return h;
+  if (rr433Shut(x)) { var S0 = x.shut, open = (S.rr433X || {})[x.id], a = h.indexOf('<div class="rrcomm">'), b = a >= 0 ? h.indexOf('<div class="memo-in">', a) : -1, comm = a >= 0 && b > a ? h.slice(a, b) + "</div>" : "";
+    return '<div class="rrround rr433shut"><div class="rr433h"><button class="x" data-act="rr433-tog" data-id="' + x.id + '" aria-expanded="' + (open ? "true" : "false") + '">' + (open ? "▾" : "▸") + '</button><b>' + x.seq + '차</b><span class="b sm">종결 · 지원자 없음</span><span class="small">' + esc(S0.why || "") + '</span><span class="small muted">' + esc((S0.by || "") + " · " + String(S0.at).slice(0, 10)) + '</span><span class="grow"></span><button class="btn xs" data-act="rr433-re" data-id="' + x.id + '">다시 열기</button></div>' + (open ? comm : "") + '</div>' }
+  if (!rr433Can(x)) return h; var bt = '<button class="btn xs" data-act="rr433-shut" data-id="' + x.id + '" title="추가 서칭 없이 이 차수를 닫아요 (기록은 남아요)">지원자 없이 종결</button>';
+  var i = h.indexOf('<div class="rrho">'); if (i >= 0) { var j = h.indexOf("</div>", i); return h.slice(0, j) + '<span class="grow"></span>' + bt + h.slice(j) }
+  i = h.indexOf('<div class="rrcomm">'); return i >= 0 ? h.slice(0, i) + '<div class="rrho"><span class="grow"></span>' + bt + '</div>' + h.slice(i) : h } catch (e) { return h } } });
+regActs({
+  "rr433-tog": function (D0) { S.rr433X = S.rr433X || {}; S.rr433X[D0.id] = !S.rr433X[D0.id]; render(); return true },
+  "rr433-shut": function (D0) { var x = DB.rrr.find(function (y) { return y.id === D0.id }); if (!rr433Can(x)) { toast("후보가 없는 2차 이상 차수만 닫을 수 있어요"); return true } var R = rrRounds(x.req), pv = R.filter(function (y) { return (y.seq || 0) < (x.seq || 0) }).pop();
+    var ov = ovAsk(x.seq + "차를 지원자 없이 종결할까요?", '<div class="tk429why">' + RR433_WHY.map(function (w, i) { return '<label class="tk429r"><input type="radio" name="rr433w" value="' + i + '"' + (i ? "" : " checked") + '> ' + esc(i ? w : w.replace("이전 차수", (pv ? pv.seq : 1) + "차")) + '</label>' }).join("") + '<label class="tk429r"><input type="radio" name="rr433w" value="x"> 직접 입력</label></div>' +
+      '<label class="f"><span>덧붙일 말 (선택 · 직접 입력이면 사유)</span><input data-rr433="m" placeholder="예: 담당자 휴가로 1차 전달 이력서 중 검토"></label><p class="small muted" style="margin:6px 0 0">기업 소통 기록은 그대로 남고 [다시 열기]로 되돌릴 수 있어요 · 진행은 ' + (pv ? pv.seq : 1) + '차 기준</p>', [{ k: "x", l: "취소" }, { k: "ok", l: "종결", pri: true }],
+      function (a) { if (a !== "ok") return; var v = (ov.querySelector('input[name="rr433w"]:checked') || {}).value, m = String((ov.querySelector("[data-rr433]") || {}).value || "").trim();
+        var why = v === "x" ? m : v === "0" ? RR433_WHY[0].replace("이전 차수", (pv ? pv.seq : 1) + "차") + (m ? " · " + m : "") : RR433_WHY[+v] + (m ? " · " + m : ""); if (!why) { toast("사유를 적어 주세요"); return false }
+        var me = (st(S.me) || {}).name || ""; x.shut = { at: stamp(), by: me, why: why }; x.comm = (x.comm || []).concat([{ t: x.seq + "차 종결 (지원자 없음) · " + why, by: me, d: TODAY }]);
+        var r = rcOf(x.req); logChange("recruit_requests", x.req, r ? cdCoName(r) : "", x.seq + "차 종결 (지원자 없음)", "", why, "내부"); render(); toast(x.seq + "차를 종결했어요") }); return true },
+  "rr433-re": function (D0) { var x = DB.rrr.find(function (y) { return y.id === D0.id }); if (!rr433Shut(x)) return true;
+    askConfirm("다시 열기", x.seq + "차를 다시 열까요? 진행이 " + x.seq + "차 기준으로 돌아가요", "다시 열기", function () { var me = (st(S.me) || {}).name || "", w = x.shut.why; delete x.shut; x.comm = (x.comm || []).concat([{ t: x.seq + "차 다시 열기", by: me, d: TODAY }]);
+      var r = rcOf(x.req); logChange("recruit_requests", x.req, r ? cdCoName(r) : "", x.seq + "차 다시 열기", w || "", "", "내부"); render(); toast("다시 열었어요") }); return true }
+});
+/* 수급 요청 '다음 차수' 번호: 종결한 차수 번호와 겹치면 새 번호 */
+if (typeof sqRoundSeq === "function") sqRoundSeq = (function (p) { return function (r) { var n = p.apply(this, arguments); try { var all = rr433All(function () { return rrRounds(r.id) }); if (all.some(function (x) { return rr433Shut(x) && +x.seq === +n })) return Math.max.apply(null, all.map(function (x) { return +x.seq || 0 })) + 1 } catch (e) {} return n } })(sqRoundSeq);
 
 /* ============ 렌더 ============ */
 function renderMain(){
