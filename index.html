@@ -2618,6 +2618,22 @@ button.b417bd:hover{filter:brightness(.95);text-decoration:underline}
 .ivt426 .ivt-res{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--soft,#f7f7fb)}
 .ivt426 .ivt-steps{list-style:none;margin:6px 0;padding:0;display:grid;gap:3px}
 .ivt426 .ivt-steps li{font-size:13px}
+/* v427 면접 안내 */
+.tk427{margin-top:10px;border:1px solid var(--line,#e6e6ee);border-radius:12px;padding:10px 12px;background:var(--card,#fff)}
+.tk427h{margin-bottom:6px}
+.tk427 .tk427ti{flex:1;min-width:280px}
+.tk427t td{vertical-align:middle}
+.tk427 .tk427em{width:220px}.tk427 .tk427em.bad{border-color:#E24B4A}
+.tk427gl{margin-top:8px;display:grid;gap:4px}.tk427gl .row{display:flex;gap:8px;align-items:center}
+.tk427gen select,.tk427gen input{margin-right:4px}
+.tk427ask{margin-left:4px}
+/* v427 조율 내 차례 (내 할 일 = 연보라 배경 · 버튼 청록) */
+.tkcard.tk427mine{background:#F7F5FF;border-color:#B9ACEF;box-shadow:0 0 0 2px #EFEAFD}
+.tkcard.tk427mine .iv5{background:#F3F0FF}
+.tk427me{background:#E6F4F1;color:#0F6B63;border:1px solid #B5DDD6;font-weight:700}
+.iv5s.on.me{background:#0F6B63}
+.iv5now.tk427other{opacity:.75}
+.tk427cnt{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;background:#E6F4F1;color:#0F6B63;font-size:11px;font-weight:700}
 </style>
 </head>
 <body>
@@ -19881,7 +19897,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v426";APP_VER_ON="12/18";APP_NOTE="관리자 › 설정 › 면접 자동화 테스트 (미트 · 공동 호스트 · 캘린더 · 면접 테이블 / 후보 안내 메일) · Code_v426 필요";
+APP_VER="v427";APP_VER_ON="12/18";APP_NOTE="면접 조율 개편 (고객사 조건 3가지 · 후보 시각 고르기 · 다른 시각 요청) · 면접 안내 자동 발송 (미트 · 공동 호스트 · 캘린더 · 후보 메일 · 면접 테이블) · Code_v427 · SQL 필요";
 
 /* ================================================================
    v208
@@ -33142,7 +33158,7 @@ function ivt426Html() { var C = ivt426Cfg(), j = ivt426Last(), busy = j && (j.st
     '<label class="f"><span>면접 시간 (분)</span><input data-ivt="minutes" type="number" min="10" step="10" value="' + esc(C.minutes || 30) + '"></label></div>' +
     '<label class="ckl small"><input type="checkbox" data-ivt="notify"' + (C.notify ? " checked" : "") + '> 공동 호스트에게 캘린더 초대 메일도 보내기</label>' +
     '<div class="row" style="gap:6px;margin-top:8px"><button type="button" class="btn sm pri" data-act="ivt-run"' + (busy ? " disabled" : "") + '>' + (busy ? "테스트 중…" : "테스트 실행") + '</button>' + (canDel ? '<button type="button" class="btn sm" data-act="ivt-del">테스트 일정 지우기</button>' : "") + '</div>' + ivt426Res() + '</div>' }
-vSet = (function (p) { return function () { var h = p.apply(this, arguments); if (S.role !== "admin") return h; return h + ivt426Html() } })(vSet);
+/* v427: 설정의 테스트 칸은 빼고 [테스트 면접 조율 만들기]로 바꿈 */
 document.addEventListener("change", function (ev) { var t = ev.target; if (!t || !t.dataset || t.dataset.ivt == null || S.role !== "admin") return; var C = ivt426Cfg(), k = t.dataset.ivt;
   C[k] = t.type === "checkbox" ? !!t.checked : k === "minutes" ? (+t.value || 30) : String(t.value || "").trim(); appSetPut("iv_test", C); if (LIVE && READY) schedulePersist() }, true);
 function ivt426Mail(s) { return /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(s) }
@@ -33157,6 +33173,213 @@ regActs({ "ivt-run": function () { if (S.role !== "admin") return true; var C = 
     addJob("iv_test_del", "admin", { calendar: r.calendar, event: r.event, notify: !!(j.payload || {}).notify }); if (LIVE && READY) schedulePersist(); toast("테스트 일정 지우기를 넣었어요"); render(); return true } });
 simJob = (function (p) { return function (j) { if (j.kind === "iv_test") { var P = j.payload || {}; j.result = { steps: [{ k: "meet", ok: true, msg: "https://meet.google.com/aaa-bbbb-ccc (예시)" }].concat((P.cohosts || []).map(function (e) { return { k: "cohost", ok: true, msg: e } }), [{ k: "calendar", ok: true, msg: "예시 일정" }, { k: "table_mail", ok: true, msg: P.table_to }, { k: "cand_mail", ok: true, msg: P.cand_to }]), meet: "https://meet.google.com/aaa-bbbb-ccc", event: "ev-test", calendar: P.calendar, eventLink: "" }; return }
   if (j.kind === "iv_test_del") { j.result = { ok: true, msg: "테스트 일정을 지웠어요 (예시)" }; return } return p.apply(this, arguments) } })(simJob);
+
+/* ==========================================================
+   v427 면접 조율 개편 · 면접 안내 자동 발송
+     ① 운영파트 가능 일시: 고객사 조건대로 [시각 지정 · 시간대 · 날짜만] (기존 '자동 생성' 줄 대신)
+        날짜만 · 시간대(느슨한 일시)는 채용파트가 후보와 정한 시각을 10분 단위 목록에서 골라요 → '고객사 확인 필요'
+     ② 채용파트 후보 줄: 가능 일시 목록에서만 고르기 · 겹치는 시각은 못 고름 · [다른 시각 요청] → 운영(③ 고객사 확인)
+     ③ ④ 단계 '면접 안내' (묶인 조율 = 같이 보낸 채용건 · [다른 채용건 묶기])
+        화상: 공용 계정이 미트 1개(대기실: 회사 밖은 참여 요청) · 채용파트 전원 공동 호스트 · 캘린더 일정(제목 수정) ·
+              후보별 안내 메일(참조 채용팀 · 플랫폼운영팀) · 면접 테이블 메일 → 채용 담당(참조 없음)
+        방문 · 전화: 후보 메일 없음 · 캘린더(미트 없음) + 면접 테이블 메일만
+        발송 뒤: 재발송 · 바뀐 주소로 보내기 · 이메일 넣고 보내기 · 시각 바뀌면 [변경 안내 · 캘린더 수정] · [면접 취소]
+     ④ 관리자 › 설정 › 면접 안내: 캘린더 ID · 참조 주소 · [테스트 면접 조율 만들기 / 지우기] (v426 테스트 칸 대신)
+     필요: Code_v427 · SQL v427 (gas_jobs 작업 종류 iv_send)
+   ========================================================== */
+JOB_KIND.iv_send = "면접 안내";
+var IV7_CC0 = ["채용팀 <hire@vdream.co.kr>", "플랫폼운영팀 <platform@vdream.co.kr>"];
+function iv7Cfg() { var d = { cal: "", cc: IV7_CC0.slice(), wait: 20, test: null, test_to: "" }, v = appSet("iv_auto", {}) || {};
+  Object.keys(d).forEach(function (k) { if (v[k] !== undefined && v[k] !== null) d[k] = v[k] });
+  if (!d.cal) { var o = appSet("iv_test", {}) || {}; if (o.calendar) d.cal = o.calendar } return d }
+function iv7Put(o) { var C = Object.assign(iv7Cfg(), o); appSetPut("iv_auto", C); if (LIVE && READY) schedulePersist() }
+function iv7HM(v) { var hh = Math.floor(v / 60), mm = v % 60; return (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm }
+function iv7Min(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : null }
+function iv7Gen(t) { return (t.asg && t.asg.gen) || {} }
+var IV7_RG = { am: ["09:00", "12:00", "오전"], pm: ["13:00", "18:00", "오후"], all: ["09:00", "18:00", "종일"] };
+/* ---------- ① 운영파트: 고객사 조건 ---------- */
+function tk427GenHtml(t) { var g = iv7Gen(t), m = g.mode || "at", id = t.id, per = +g.per || 10, rg = g.rg || "am";
+  var h = '<div class="tk3line tk427gen"><span class="tk3lab">고객사 조건</span><span class="seg sm">' + [["at", "시각 지정"], ["rng", "시간대"], ["day", "날짜만"]].map(function (x) { return '<button type="button" class="' + (m === x[0] ? "on" : "") + '" data-act="tk427-mode" data-id="' + id + '" data-v="' + x[0] + '">' + x[1] + '</button>' }).join("") + '</span>' +
+    '<input type="date" data-tk3g="' + id + '|d" value="' + esc(g.d || "") + '" aria-label="면접 날짜">';
+  var rgSel = function (L) { return '<select data-tk427g="' + id + '|rg" data-nosbx aria-label="시간대">' + L.map(function (k) { return '<option value="' + k + '"' + (rg === k ? " selected" : "") + '>' + (k === "cus" ? "직접 범위" : IV7_RG[k][2] + " (" + IV7_RG[k][0] + "~" + IV7_RG[k][1] + ")") + '</option>' }).join("") + '</select>' };
+  if (m === "at") h += '<input type="time" step="300" data-tk3g="' + id + '|t" value="' + esc(g.t || "") + '" aria-label="시각"><button type="button" class="btn xs pri" data-act="tk427-add" data-id="' + id + '">시각 추가</button><span class="small muted">고객사가 준 시각을 하나씩 더해요</span>';
+  else if (m === "rng") { h += rgSel(["am", "pm", "all", "cus"]); if (rg === "cus") h += '<input type="time" step="300" data-tk427g="' + id + '|f" value="' + esc(g.f || "") + '" aria-label="시작"><span class="small">~</span><input type="time" step="300" data-tk427g="' + id + '|to" value="' + esc(g.to || "") + '" aria-label="끝">';
+    h += '<select data-tk3g="' + id + '|per" data-nosbx aria-label="간격">' + [5, 10, 15, 20, 30, 60].map(function (x) { return '<option value="' + x + '"' + (per === x ? " selected" : "") + '>' + x + '분 간격</option>' }).join("") + '</select><button type="button" class="btn xs pri" data-act="tk427-rng" data-id="' + id + '">시간대로 만들기</button><span class="small muted">간격마다 1명씩</span>' }
+  else h += rgSel(["all", "am", "pm"]) + '<button type="button" class="btn xs pri" data-act="tk427-day" data-id="' + id + '">날짜 추가</button><span class="small muted">채용파트가 후보와 정한 시각을 골라요 · 고객사 확인 필요</span>';
+  return h + '</div>' }
+function tk427Push(t, add, lab) { var have = {}; (t.slots || []).forEach(function (s) { have[(s.d || "") + " " + (s.k || "at") + " " + (s.t || "") + " " + (s.t2 || "")] = 1 });
+  add = add.filter(function (s) { var k = s.d + " " + s.k + " " + s.t + " " + (s.t2 || ""); if (have[k]) return false; have[k] = 1; return true });
+  if (!add.length) { toast("새로 더할 일시가 없어요"); return false } t.slots = (t.slots || []).concat(add); tkMsg(t, "자동", "가능 일시 " + add.length + "개 · " + lab); tkSave(); render(); toast("가능 일시 " + add.length + "개를 더했어요"); return true }
+/* 느슨한 일시(날짜만 · 시간대 · 이후 · 이전) → 고를 수 있는 시각 */
+function tk427Loose(s) { if (!s || ((s.k || "at") === "at" && s.d && s.t)) return null; var d = s.d || (s.wd && typeof tkWdDate === "function" ? tkWdDate(s.wd) : ""); if (!d) return null;
+  var f = s.k === "after" ? s.t : s.k === "before" ? "09:00" : s.t || "09:00", to = s.k === "after" ? "18:00" : s.k === "before" ? s.t : s.t2 || "18:00"; var a = iv7Min(f), b = iv7Min(to); if (a == null || b == null || b < a) return null;
+  var L = []; for (var v = a; v <= b; v += 10) L.push(iv7HM(v)); return { d: d, L: L } }
+/* tk3Iv: 자동 생성 줄 → 고객사 조건 · 후보 일시 고르기 (느슨한 일시 · 겹침 막기) · 다른 시각 요청 */
+tk3Iv = (function (p) { return function (t) { var h = p.apply(this, arguments); try {
+  h = h.replace(/<div class="tk3line"><span class="tk3lab">자동 생성<\/span>[\s\S]*?다음 날짜로 이어서<\/button><\/div>(<div class="tk3line tk3sub">[\s\S]*?<\/div>)?/, tk427GenHtml(t));
+  h = h.replace(/정확한 시각 필요/g, "후보와 정해 골라요");
+  var M = tk3M(t), byK = {}; M.R.forEach(function (r) { byK[esc(r.k)] = r });
+  h = h.replace(new RegExp('<select data-tk3t="' + t.id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '\\|([^"]+)"([^>]*)>[\\s\\S]*?</select>', "g"), function (a, ke, attr) { var r = byK[ke]; if (!r) return a;
+    var taken = {}; M.R.forEach(function (o) { if (o !== r && !o.off && o.st !== "불가" && o.c.d && o.c.t) taken[o.c.d + " " + o.c.t] = 1 });
+    var o = '<option value="">일시 고르기</option>' + M.SL.filter(function (x) { return x.ok }).map(function (x) { var mine = r.c.si === x.i, full = (x.who.length >= x.cap || taken[x.s.d + " " + x.s.t]) && !mine;
+      return '<option value="' + x.i + '"' + (mine ? " selected" : "") + (full ? " disabled" : "") + '>' + "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"[x.i] + " " + esc(tk3Wd(x.s.d) + " " + x.s.t) + (full ? " · 찼음" : "") + '</option>' }).join("");
+    M.SL.forEach(function (x) { if (x.ok) return; var L = tk427Loose(x.s); if (!L) return;
+      o += '<optgroup label="' + esc("①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"[x.i] + " " + tkSlotTxt(x.s) + " · 후보와 정한 시각") + '">' + L.L.map(function (hm) { var mine = r.c.li === x.i && r.c.t === hm && r.c.d === L.d, full = taken[L.d + " " + hm] && !mine;
+        return '<option value="L|' + x.i + '|' + hm + '"' + (mine ? " selected" : "") + (full ? " disabled" : "") + '>' + esc(tk3Wd(L.d) + " " + hm) + (full ? " · 찼음" : "") + '</option>' }).join("") + '</optgroup>' });
+    return '<select data-tk3t="' + t.id + '|' + ke + '"' + attr + '>' + o + '</select>' + (r.c.cf && r.c.t ? ' <span class="b sm warn" title="날짜만 · 시간대로 받은 일시라 고객사 확인이 필요해요">고객사 확인 필요</span>' : "") +
+      (r.st !== "불가" ? ' <button type="button" class="linkbtn small tk427ask" data-act="tk427-ask" data-id="' + t.id + '" data-k="' + ke + '">다른 시각 요청</button>' : "") });
+} catch (e) { console.warn("[v427 일시]", e) } return h } })(tk3Iv);
+tk3PickSlot = (function (p) { return function (t, k, i) { var v = String(i == null ? "" : i);
+  if (v.indexOf("L|") === 0) { var q = v.split("|"), s = (t.slots || [])[+q[1]], L = tk427Loose(s); if (!L) return; tk3SetC(t, k, { si: null, li: +q[1], d: L.d, t: q[2], cf: 1 }); return }
+  var r = p.apply(this, arguments); try { var c = (t.conf || {})[k]; if (c && (c.cf || c.li != null)) { t.conf = Object.assign({}, t.conf); var c2 = Object.assign({}, c); delete c2.cf; delete c2.li; if (v === "") { c2.d = ""; c2.t = "" } t.conf[k] = c2 } } catch (e) {} return r } })(tk3PickSlot);
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset || !el.dataset.tk427g) return; var q = el.dataset.tk427g.split("|"), t = tkOf(q[0]); if (!t) return; var o = {}; o[q[1]] = el.value; tk3SetA(t, { gen: o }); tkSave(); if (q[1] === "rg") render() }, true);
+/* ---------- ④ 면접 안내 ---------- */
+function tk427Grp(t) { var g = t && t.conf && t.conf.grp; if (!g) return [t]; var L = (DB.talks || []).filter(function (x) { return x && x.kind === "면접 일정" && x.conf && x.conf.grp === g && x.st !== "취소" }); return L.length ? L : [t] }
+function tk427Root(t) { return tk427Grp(t)[0] }
+function tk427S(t) { return iv5S(tk427Root(t)).iv7 || {} }
+function tk427Put(t, o) { var s = Object.assign({}, tk427S(t), o); tk427Grp(t).forEach(function (x) { iv5Set(x, { iv7: s }) }); tkSave() }
+function tk427Email(c) { c = c || {}; if (c.email) return c.email; if (c.pfs && c.pfs.email) return c.pfs.email; var w = c.worker && wk(c.worker); if (w && w.email) return w.email;
+  if (c.pf && typeof pfOf === "function") { var f = pfOf(c.pf); if (f && f.email) return f.email } if (c.tal) { var tl = (DB.talent || []).find(function (y) { return y.id === c.tal }); var w2 = tl && tl.worker && wk(tl.worker); if (w2 && w2.email) return w2.email } return "" }
+function tk427Age(c) { var w = c.worker && wk(c.worker), b = (c.ci && c.ci.birth) || (w && w.birth) || c.birth || ""; if (/^\d{4}-\d{2}-\d{2}$/.test(b)) { var n = +TODAY.slice(0, 4) - +b.slice(0, 4); if (TODAY.slice(5) < b.slice(5)) n--; return n + "세" } var by = c.pfs && c.pfs.by; return by ? (+TODAY.slice(0, 4) - +by) + "세" : "" }
+function tk427Rows(G) { var out = []; G.forEach(function (t) { var r = rcOf(t.rr) || {}, co = (comp(r.company) || {}).name || r.company_label || "";
+    tk3M(t).A.forEach(function (x) { if (x.st !== "가능" || !x.c.d || !x.c.t) return; var c = x.o.c || {}, w = c.worker && wk(c.worker), P = c.pfs || {};
+      out.push({ t: t, key: t.id + "|" + x.k, k: x.k, o: x.o, name: x.o.name || c.name || "", email: String(tk427Email(c)).trim(), d: x.c.d, tm: x.c.t, dt: x.c.d + " " + x.c.t, cf: !!x.c.cf, r: r, co: co, job: c.job || "", seq: x.o.seq || "",
+        age: tk427Age(c), sex: P.sex || (w && w.sex) || "", edu: P.edu || "", dtype: P.dtype || (w && (w.dis_type || w.dtype)) || "", phone: c.phone || (w && w.phone) || "" }) }) });
+  return out.sort(function (a, b) { return a.dt.localeCompare(b.dt) }) }
+function tk427Online(t) { var h = (tk427Root(t).asg || {}).how || ""; return !h || h === "온라인" }
+function tk427Label(G) { var C = {}, L = []; G.forEach(function (t) { var r = rcOf(t.rr) || {}, k = r.company || r.company_label || ""; if (C[k]) return; C[k] = 1; L.push(r) });
+  if (L.length <= 1) { var r0 = L[0] || {}; return (comp(r0.company) || {}).name || r0.company_label || "" } var g = (comp(L[0].company) || {}).group_name; return g || (((comp(L[0].company) || {}).name || L[0].company_label || "") + " 외 " + (L.length - 1) + "곳") }
+function tk427Title(G, R) { return "[" + tk427Label(G) + "] 면접 (" + R.map(function (x) { return x.name + "님" }).join(", ") + ")" }
+function tk427Hosts() { return (DB.staff || []).filter(function (s) { return s && s.part === "채용파트" && s.active !== false && !s.inactive && /@vdream\.co\.kr$/i.test(String(s.email || "").trim()) }).map(function (s) { return String(s.email).trim() }) }
+function tk427Recs(G) { var E = []; G.forEach(function (t) { var r = rcOf(t.rr) || {}, s = st(rrRecruiter(r)); var e = s && s.email; if (e && E.indexOf(e) < 0) E.push(e) }); if (!E.length) { var me = st(S.me) || {}; if (me.email) E.push(me.email) } return E }
+function tk427Job(t, op, keys, extra) { var G = tk427Grp(t), R = tk427Rows(G), S0 = tk427S(t), C = iv7Cfg(), r0 = rcOf(G[0].rr) || {}, ow = assignee(r0.company).who;
+  var pick = keys ? R.filter(function (x) { return keys.indexOf(x.key) >= 0 }) : R;
+  var seqs = []; R.forEach(function (x) { if (x.seq && seqs.indexOf(x.seq) < 0) seqs.push(x.seq) });
+  var P = Object.assign({ op: op, root: G[0].id, talks: G.map(function (x) { return x.id }), online: tk427Online(t), how: (G[0].asg || {}).how || "온라인", place: (G[0].asg || {}).place || "",
+    title: S0.title || tk427Title(G, R), cal: C.cal, cc: (C.cc || []).filter(Boolean), wait: +C.wait || 20, per: +(iv7Gen(G[0]).per) || 10, hosts: tk427Hosts(),
+    label: tk427Label(G), round: seqs.length === 1 ? seqs[0] : "", by: (st(S.me) || {}).name || "", ops: ow && st(ow) ? st(ow).name : "운영파트", rec_to: tk427Recs(G),
+    span: R.length ? [R[0].dt, R[R.length - 1].dt] : [], meet: S0.meet || null, event: S0.event || "", send: pick.map(function (x) { return x.key }),
+    rows: R.map(function (x) { return { key: x.key, name: x.name, email: x.email, at: x.dt, co: x.co, round: x.seq, job: x.job, age: x.age, sex: x.sex, edu: x.edu, dtype: x.dtype, phone: x.phone } }) }, extra || {});
+  var j = addJob("iv_send", G[0].id, P); tk427Put(t, { pend: j.id, pendOp: op }); if (LIVE && READY) schedulePersist(); return j }
+/* 작업 결과 → 조율에 반영 (한 번) */
+var TK427_APPLY = {};
+function tk427Sync() { (DB.jobs || []).forEach(function (j) { if (j.kind !== "iv_send" || TK427_APPLY[j.id]) return; if (j.status !== "done" && j.status !== "failed") return; var P = j.payload || {}, t = tkOf(P.root); if (!t) { TK427_APPLY[j.id] = 1; return }
+    var S0 = tk427S(t), done = S0.done || {}; if (done[j.id]) { TK427_APPLY[j.id] = 1; return } TK427_APPLY[j.id] = 1; var R = j.result || {}, sent = Object.assign({}, S0.sent || {});
+    Object.keys(R.sent || {}).forEach(function (k) { sent[k] = R.sent[k] }); done[j.id] = 1;
+    var o = { done: done, sent: sent, pend: S0.pend === j.id ? "" : S0.pend, err: j.status === "failed" ? (j.error || "실패") : (R.err || "") };
+    if (R.meet) o.meet = R.meet; if (R.event !== undefined) o.event = R.event; if (R.link !== undefined) o.link = R.link; if (R.tbl) o.tbl = R.tbl; if (P.op === "new" || P.op === "update") o.title = P.title; if (P.op === "cancel" && R.ok) { o.event = ""; o.link = ""; o.cancel = stamp() }
+    tk427Put(t, o);
+    if (P.op === "new" && j.status === "done" && R.ok) tk427Grp(t).forEach(function (x) { try { iv5Apply(x); if (iv5Step(x) < 5) { iv5Set(x, { made: stamp(), by: P.by, tbl: "(면접 안내 자동 발송)" }); iv5Go(x, 5, "ops", "④ 면접 안내 발송 · 공용 계정 · " + (P.online ? "미트 · 후보 메일 " + Object.keys(R.sent || {}).filter(function (k) { return R.sent[k].ok }).length + "명 · " : "") + "면접 테이블 → 채용 담당") } } catch (e) { console.warn(e) } }) });
+}
+function tk427Html(t) { var G = tk427Grp(t), R = tk427Rows(G), S0 = tk427S(t), C = iv7Cfg(), on = tk427Online(t), id = G[0].id, sent = S0.sent || {}, pend = S0.pend && (DB.jobs || []).some(function (j) { return j.id === S0.pend && (j.status === "queued" || j.status === "running") });
+  var title = S0.title || tk427Title(G, R), hosts = tk427Hosts(), ch = R.filter(function (x) { var s = sent[x.key]; return s && s.ok && s.dt && s.dt !== x.dt });
+  var h = '<div class="tk427"><div class="tk427h"><b>면접 안내</b> <span class="small muted">' + (on ? "화상 · 공용 계정이 미트(대기실) · 캘린더 · 후보 메일 · 면접 테이블 메일을 보내요 · 공동 호스트 채용파트 " + hosts.length + "명" : esc((G[0].asg || {}).how || "") + " · 후보 메일 없이 캘린더 · 면접 테이블 메일만") + (G.length > 1 ? " · 묶인 채용건 " + G.length + "건" : "") + '</span></div>';
+  if (!C.cal) h += '<div class="miss small">관리자 › 설정 › 면접 안내에서 캘린더 ID를 먼저 넣어 주세요</div>';
+  h += '<div class="tk3line"><span class="tk3lab">캘린더 제목</span><input class="tk427ti" data-tk427ti="' + id + '" value="' + esc(title) + '" aria-label="캘린더 제목"><button type="button" class="linkbtn small" data-act="tk427-tdef" data-id="' + id + '">기본으로</button></div>';
+  h += '<table class="t tk427t"><thead><tr><th>후보</th><th>채용건</th>' + (on ? '<th>이메일</th>' : "") + '<th>면접 일시</th>' + (on ? '<th>안내 메일</th><th></th>' : "") + '</tr></thead><tbody>' + (R.length ? R.map(function (x) { var s = sent[x.key], k = esc(x.key);
+      var st0 = !on ? "" : !s ? (x.email ? '<span class="muted small">안 보냄</span>' : '<span class="bad small">❌ 이메일 없음</span>') : s.ok ? '<span class="ok small">✅ ' + esc(String(s.at || "").slice(5, 16)) + ' · ' + esc(s.to) + '</span>' + (s.dt && s.dt !== x.dt ? ' <span class="b sm warn">시각 바뀜</span>' : "") : '<span class="bad small">❌ ' + esc(s.err || "실패") + '</span>';
+      var bt = !on ? "" : !x.email ? '<span class="small muted">이메일을 넣으면 보낼 수 있어요</span>' : !s ? (S0.event || S0.meet ? '<button type="button" class="btn xs pri" data-act="tk427-mail" data-id="' + id + '" data-k="' + k + '">넣고 보내기</button>' : "") : s.ok && s.to !== x.email ? '<button type="button" class="btn xs pri" data-act="tk427-mail" data-id="' + id + '" data-k="' + k + '">바뀐 주소로 보내기</button>' : '<button type="button" class="btn xs" data-act="tk427-mail" data-id="' + id + '" data-k="' + k + '">' + (s.ok ? "재발송" : "다시 보내기") + '</button>';
+      return '<tr><td><b>' + esc(x.name) + '</b></td><td class="small">' + esc([x.co, x.seq ? x.seq + "차" : "", x.job].filter(Boolean).join(" · ")) + '</td>' + (on ? '<td><input class="tk427em' + (x.email ? "" : " bad") + '" data-tk427em="' + id + '|' + k + '" value="' + esc(x.email) + '" placeholder="이메일 없음 · 넣어 주세요"' + (s && s.ok && s.to !== x.email ? ' title="보낸 주소: ' + esc(s.to) + '"' : "") + '>' + (s && s.ok && s.to !== x.email ? ' <span class="b sm warn">바꿈</span>' : "") + '</td>' : "") +
+        '<td class="nowrap">' + esc(tk3Wd(x.d) + " " + x.tm) + (x.cf ? ' <span class="b sm warn">고객사 확인 필요</span>' : "") + '</td>' + (on ? '<td>' + st0 + '</td><td class="nowrap">' + bt + '</td>' : "") + '</tr>' }).join("") : '<tr><td colspan="6" class="small muted">후보별 정리에서 \'가능\'이고 일시가 정해진 후보가 없어요</td></tr>') + '</tbody></table>';
+  var B = []; if (pend) B.push('<span class="small muted">⏳ 공용 계정이 처리 중이에요 (1분 안)</span>');
+  else if (!S0.event && !S0.meet) B.push('<button type="button" class="btn sm pri" data-act="tk427-send" data-id="' + id + '"' + (R.length && C.cal ? "" : " disabled") + '>' + (on ? "안내 발송 (" + R.filter(function (x) { return x.email }).length + "명)" : "면접 확정 · 테이블 보내기") + '</button>');
+  else { if (ch.length) B.push('<button type="button" class="btn sm pri" data-act="tk427-upd" data-id="' + id + '">변경 안내 · 캘린더 수정 (' + ch.length + '명)</button>'); else B.push('<button type="button" class="btn sm" data-act="tk427-upd" data-id="' + id + '" title="캘린더 제목 · 시간만 맞춰요 (메일 안 보냄)">캘린더 수정</button>');
+    B.push('<button type="button" class="btn sm" data-act="tk427-cancel" data-id="' + id + '">면접 취소</button>') }
+  if (iv5Step(t) !== 4) B.push('<button type="button" class="btn sm" data-act="iv5-copy" data-id="' + t.id + '">면접 테이블 복사</button>');/* ④ 단계는 위에 이미 있음 */
+  B.push('<button type="button" class="btn sm" data-act="tk427-grp" data-id="' + id + '">다른 채용건 묶기</button>');
+  h += '<div class="iv5b">' + B.join("") + '<span class="grow"></span>' + (S0.meet && S0.meet.uri ? '<span class="small">미트 <a href="' + esc(S0.meet.uri) + '" target="_blank" rel="noopener">' + esc(String(S0.meet.uri).replace(/^https?:\/\//, "")) + '</a></span>' : "") + (S0.link ? ' <a class="small" href="' + esc(S0.link) + '" target="_blank" rel="noopener">캘린더에서 보기</a>' : "") + '</div>';
+  if (S0.tbl) h += '<div class="small ' + (S0.tbl.ok ? "ok" : "bad") + '">' + (S0.tbl.ok ? "✅ 면접 테이블 메일 → " + esc((S0.tbl.to || []).join(", ")) + " · 운영파트에 전달해 주세요" : "❌ 면접 테이블 메일: " + esc(S0.tbl.err || "")) + '</div>';
+  if (S0.err) h += '<div class="small bad">❌ ' + esc(S0.err) + '</div>'; if (S0.cancel) h += '<div class="small muted">면접 취소 · 캘린더 일정 삭제 ' + esc(String(S0.cancel).slice(5, 16)) + '</div>';
+  if (S.tk427G === id) { var r0 = rcOf(G[0].rr) || {}, gn = (comp(r0.company) || {}).group_name || "", have = {}; G.forEach(function (x) { have[x.id] = 1 });
+    var O = (DB.talks || []).filter(function (x) { if (!x || have[x.id] || x.kind !== "면접 일정" || x.st === "완료" || x.st === "취소") return false; var r = rcOf(x.rr) || {}; return r.company === r0.company || (gn && (comp(r.company) || {}).group_name === gn) });
+    h += '<div class="tk427gl">' + (O.length ? O.map(function (x) { var r = rcOf(x.rr) || {}; return '<div class="row"><span>' + esc(((comp(r.company) || {}).name || r.company_label || "") + " · " + rrJobsTxt(r) + " · 후보 " + (x.ck || []).length + "명") + '</span><button type="button" class="btn xs" data-act="tk427-join" data-id="' + id + '" data-o="' + esc(x.id) + '">묶기</button></div>' }).join("") : '<span class="small muted">같은 기업 · 그룹의 진행 중 면접 조율이 없어요</span>') + '</div>' }
+  return h + '</div>' }
+iv5Html = (function (p) { return function (t) { var h = p.apply(this, arguments); try { var s = iv5S(t); if (iv5Step(t) >= 4 || (s.iv7 && (s.iv7.meet || s.iv7.event))) h += tk427Html(t);
+  if (iv5Step(t) === 4) h = h.replace("[면접 테이블 복사]로 메일 본문을 만들어 보내고 [작성 완료]를 눌러 주세요", "아래 면접 안내에서 [안내 발송]을 누르면 미트 · 캘린더 · 후보 메일 · 면접 테이블 메일까지 보내요 · 손으로 보냈으면 [작성 완료]") } catch (e) { console.warn("[v427 안내]", e) } return h } })(iv5Html);
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset) return; var d = el.dataset;
+  if (d.tk427ti) { var t = tkOf(d.tk427ti); if (t) { tk427Put(t, { title: el.value.trim() }) } return }
+  if (d.tk427em) { var q = d.tk427em.split("|"), t2 = tkOf(q[1]), k = q.slice(2).join("|"); if (!t2) return; var o = tkCand(t2.rr, k); if (!o) return; var v = el.value.trim();
+    if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast("이메일 형식을 확인해 주세요"); return } cdPut(o.x.id, o.i, function (c) { c.email = v }, true); if (LIVE && READY) schedulePersist(); render() } }, true);
+regActs({
+  "tk427-mode": function (D0) { var t = tkOf(D0.id); if (!t) return true; tk3SetA(t, { gen: { mode: D0.v } }); tkSave(); render(); return true },
+  "tk427-add": function (D0) { var t = tkOf(D0.id); if (!t) return true; var g = iv7Gen(t); if (!g.d) { toast("면접 날짜를 넣어 주세요"); return true } if (iv7Min(g.t) == null) { toast("시각을 넣어 주세요"); return true }
+    tk427Push(t, [{ d: g.d, wd: "", k: "at", t: g.t, t2: "", cap: 1 }], tk3Wd(g.d) + " " + g.t); return true },
+  "tk427-rng": function (D0) { var t = tkOf(D0.id); if (!t) return true; var g = iv7Gen(t), rg = g.rg || "am", per = +g.per || 10; if (!g.d) { toast("면접 날짜를 넣어 주세요"); return true }
+    var f = rg === "cus" ? g.f : IV7_RG[rg][0], to = rg === "cus" ? g.to : IV7_RG[rg][1], a = iv7Min(f), b = iv7Min(to); if (a == null || b == null || b <= a) { toast("시간 범위를 확인해 주세요"); return true }
+    var add = []; for (var v = a; v + per <= b + (rg === "cus" ? 0 : 0) && add.length < 40; v += per) add.push({ d: g.d, wd: "", k: "at", t: iv7HM(v), t2: "", cap: 1 }); if (!add.length) add.push({ d: g.d, wd: "", k: "at", t: iv7HM(a), t2: "", cap: 1 });
+    tk427Push(t, add, tk3Wd(g.d) + " " + f + "~" + to + " " + per + "분 간격"); return true },
+  "tk427-day": function (D0) { var t = tkOf(D0.id); if (!t) return true; var g = iv7Gen(t), rg = g.rg && IV7_RG[g.rg] ? g.rg : "all"; if (!g.d) { toast("면접 날짜를 넣어 주세요"); return true }
+    tk427Push(t, [{ d: g.d, wd: "", k: "range", t: IV7_RG[rg][0], t2: IV7_RG[rg][1], cap: 99 }], tk3Wd(g.d) + " " + IV7_RG[rg][2] + " 중 (시각은 채용파트가 후보와 정함)"); return true },
+  "tk427-ask": function (D0) { var t = tkOf(D0.id); if (!t) return true; var k = String(D0.k || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">"), o = tkCand(t.rr, k); if (!o) return true;
+    var ov = ovAsk("다른 시각 요청 · " + (o.name || ""), '<label class="f"><span>후보가 가능한 시간 (필수)</span><input data-tk427="ask" placeholder="예: 15시 이후 · 13일 오후 · 다음 주 화요일"></label><p class="small muted" style="margin:6px 0 0">운영파트에 넘어가요 (③ 고객사 확인) · 고객사와 맞춰 가능 일시를 더해 주면 다시 고를 수 있어요</p>', [{ k: "x", l: "취소" }, { k: "ok", l: "운영에 요청", pri: true }],
+      function (a) { if (a !== "ok") return; var v = String((ov.querySelector('[data-tk427="ask"]') || {}).value || "").trim(); if (!v) { toast("가능한 시간을 적어 주세요"); return false }
+        tk3SetC(t, k, { s: "회신 대기", si: null, li: null, d: "", t: "", cf: 0 }); iv5Go(t, 3, "ops", "② 다른 시각 요청 → 운영 · " + (o.name || "") + ": " + v); toast("운영파트에 요청했어요") }); return true },
+  "tk427-tdef": function (D0) { var t = tkOf(D0.id); if (!t) return true; tk427Put(t, { title: "" }); render(); return true },
+  "tk427-send": function (D0) { var t = tkOf(D0.id); if (!t) return true; var C = iv7Cfg(), R = tk427Rows(tk427Grp(t)); if (!C.cal) { toast("관리자 › 설정 › 면접 안내에서 캘린더 ID를 넣어 주세요"); return true } if (!R.length) { toast("보낼 후보가 없어요"); return true }
+    var on = tk427Online(t), no = R.filter(function (x) { return !x.email }), dup = {}, bad = R.some(function (x) { if (dup[x.dt]) return true; dup[x.dt] = 1 });
+    if (bad) { toast("시각이 겹치는 후보가 있어요 · 후보별 정리에서 확인해 주세요"); return true }
+    if (on && !tk427Hosts().length) { toast("공동 호스트로 넣을 채용파트 회사 계정(@vdream.co.kr)이 없어요"); return true }
+    var msg = on ? "미트 1개 · 공동 호스트 " + tk427Hosts().length + "명 · 캘린더 등록 · 후보 메일 " + (R.length - no.length) + "명" + (no.length ? " (이메일 없는 " + no.length + "명은 나중에)" : "") + " · 면접 테이블 → 채용 담당" : "캘린더 등록(미트 없음) · 면접 테이블 → 채용 담당 · 후보 메일 없음";
+    ovAsk("면접 안내 발송", '<p>' + esc(msg) + '</p><p class="small muted">캘린더 제목: ' + esc(tk427S(t).title || tk427Title(tk427Grp(t), R)) + '</p>', [{ k: "x", l: "취소" }, { k: "ok", l: "보내기", pri: true }], function (a) { if (a !== "ok") return; tk427Job(t, "new"); toast("공용 계정에 넘겼어요 · 1분 안에 처리돼요"); render() }); return true },
+  "tk427-mail": function (D0) { var t = tkOf(D0.id); if (!t) return true; var key = String(D0.k || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'), x = tk427Rows(tk427Grp(t)).find(function (y) { return y.key === key }); if (!x || !x.email) { toast("이메일을 넣어 주세요"); return true }
+    var s = (tk427S(t).sent || {})[key]; tk427Job(t, "mail", [key], { change: !!(s && s.ok && s.dt && s.dt !== x.dt) }); toast(x.name + "님에게 보내요 · 1분 안"); render(); return true },
+  "tk427-upd": function (D0) { var t = tkOf(D0.id); if (!t) return true; var S0 = tk427S(t), sent = S0.sent || {}, R = tk427Rows(tk427Grp(t)), ch = R.filter(function (x) { var s = sent[x.key]; return s && s.ok && s.dt && s.dt !== x.dt && x.email }).map(function (x) { return x.key });
+    tk427Job(t, "update", ch, { change: true }); toast(ch.length ? "캘린더를 고치고 " + ch.length + "명에게 변경 안내를 보내요" : "캘린더 제목 · 시간을 맞춰요"); render(); return true },
+  "tk427-cancel": function (D0) { var t = tkOf(D0.id); if (!t) return true; ovAsk("면접 취소", '<p>캘린더 일정을 지워요 · 후보에게 메일은 보내지 않아요 (카카오톡으로 안내)</p>', [{ k: "x", l: "닫기" }, { k: "ok", l: "일정 지우기", pri: true }], function (a) { if (a !== "ok") return; tk427Job(t, "cancel", []); toast("캘린더 일정 지우기를 넘겼어요"); render() }); return true },
+  "tk427-grp": function (D0) { S.tk427G = S.tk427G === D0.id ? "" : D0.id; render(); return true },
+  "tk427-join": function (D0) { var t = tkOf(D0.id), o = tkOf(D0.o); if (!t || !o) return true; var g = (t.conf && t.conf.grp) || t.id; [t, o].forEach(function (x) { x.conf = Object.assign({}, x.conf || {}); x.conf.grp = g });
+    tkMsg(t, "자동", "다른 채용건 묶음 · 같은 면접 안내로"); tkSave(); S.tk427G = ""; toast("같이 안내하도록 묶었어요"); render(); return true } });
+/* 작업 결과가 들어오면 다시 그리기 */
+var TK427_SEEN = {};
+setInterval(function () { try { var any = false; (DB.jobs || []).forEach(function (j) { if (j.kind === "iv_send" && (j.status === "done" || j.status === "failed") && !TK427_SEEN[j.id]) { TK427_SEEN[j.id] = 1; if (!TK427_APPLY[j.id]) any = true } }); if (any && typeof render === "function") { tk427Sync(); render() } } catch (e) {} }, 4000);
+/* ---------- 관리자 › 설정 › 면접 안내 ---------- */
+function iv7SetHtml() { var C = iv7Cfg(), T = C.test || null, hosts = tk427Hosts();
+  return '<div class="card iv7set"><div class="cc-h"><b>면접 안내</b><span class="small muted">조율 요청 ④ 단계 [안내 발송] · 공용 계정 작업기(Code_v427)가 보내요 · 공동 호스트 = 채용파트 회사 계정 ' + hosts.length + '명</span></div>' +
+    '<div class="ivt-grid"><label class="f"><span>캘린더 ID</span><input data-iv7="cal" value="' + esc(C.cal) + '" placeholder="브이드림_채용 캘린더 › 설정 › 캘린더 통합 › 캘린더 ID"></label><label class="f"><span>후보 메일 참조 (쉼표)</span><input data-iv7="cc" value="' + esc((C.cc || []).join(", ")) + '"></label>' +
+    '<label class="f"><span>대기 안내 (면접 몇 분 전)</span><input data-iv7="wait" type="number" min="0" step="5" value="' + esc(C.wait) + '"></label></div>' +
+    '<div class="row" style="gap:8px;align-items:flex-end;margin-top:6px"><label class="f" style="flex:1;max-width:320px"><span>테스트 후보 이메일 (받을 주소)</span><input data-iv7="test_to" value="' + esc(C.test_to || "") + '" placeholder="예: me@vdream.co.kr"></label>' +
+    (T ? '<button type="button" class="btn sm" data-act="iv7-topen">테스트 조율 열기</button><button type="button" class="btn sm" data-act="iv7-tdel">테스트 데이터 지우기</button>' : '<button type="button" class="btn sm pri" data-act="iv7-tmk">테스트 면접 조율 만들기</button>') + '</div>' +
+    '<p class="small muted" style="margin:6px 0 0">[테스트] 가기업 · 나기업(채용건 2개 묶음) · 가명 후보 3명 · 이메일은 위 주소 · 실제 흐름(일시 고르기 → 확정 → 발송 → 수정 · 재발송 · 취소)을 해 보고 지워요</p></div>' }
+vSet = (function (p) { return function () { var h = p.apply(this, arguments); if (S.role !== "admin") return h; return h + iv7SetHtml() } })(vSet);
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset || el.dataset.iv7 == null || S.role !== "admin") return; var k = el.dataset.iv7, v = el.value.trim(), o = {};
+  o[k] = k === "cc" ? v.split(/\s*,\s*/).filter(Boolean) : k === "wait" ? (+v || 0) : v; iv7Put(o); toast("저장했어요") }, true);
+regActs({
+  "iv7-tmk": function () { if (S.role !== "admin") return true; var C = iv7Cfg(), em = String(C.test_to || "").trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { toast("테스트 후보 이메일을 넣어 주세요"); return true }
+    var me = S.me, d = addD(TODAY, 1), mk = function (lab, job) { var r = { id: nid(), company: "", kind: "신규", requested: TODAY, due_date: addD(TODAY, 7), jobs: [{ job: job, n: 2 }], headcount: 2, status: "진행", company_label: lab, recruiter: me, requester: (st(me) || {}).name || "", extra: "[테스트] 면접 자동화 · 지워도 돼요", created: stamp() }; DB.rr.push(r); return r };
+    var r1 = mk("[테스트] 가기업", "사무행정"), r2 = mk("[테스트] 나기업", "디자인");
+    var cand = function (nm, job) { return { name: nm, job: job, phone: "010-0000-000" + Math.floor(Math.random() * 9 + 1), email: em, sent: TODAY, doc: "통과", iv: "", final: "", pfs: { sex: "여", by: 1998, dtype: "지적장애", edu: "OO고등학교 졸업" } } };
+    var x1 = { id: nid(), req: r1.id, seq: 1, cands: [cand("홍OO", "사무행정"), cand("김OO", "사무행정")], comm: [] }, x2 = { id: nid(), req: r2.id, seq: 1, cands: [cand("박OO", "디자인")], comm: [] }; DB.rrr.push(x1, x2);
+    var slots = [{ d: d, wd: "", k: "at", t: "13:30", t2: "", cap: 1 }, { d: d, wd: "", k: "at", t: "13:40", t2: "", cap: 1 }, { d: d, wd: "", k: "range", t: "14:00", t2: "15:00", cap: 99 }];
+    var tk = function (r, x) { var ck = x.cands.map(function (_, i) { return x.id + ":" + i }); return { id: nid(), rr: r.id, kind: "면접 일정", ck: ck, org: "ops", turn: "rec", due: d, st: "진행", mode: "", slots: slots, asg: { how: "온라인", gen: { d: d, mode: "at" }, s5: { step: 2 } }, conf: {}, msgs: [{ at: stamp(), by: (st(me) || {}).name || "", who: "고객사", text: "[테스트] " + md(d) + " 13:30부터 10분 간격 · 14시~15시 사이도 가능" }], by: (st(me) || {}).name || "", at: stamp() } };
+    var t1 = tk(r1, x1), t2 = tk(r2, x2); t1.conf.grp = t1.id; t2.conf.grp = t1.id; DB.talks = (DB.talks || []).concat([t1, t2]);
+    iv7Put({ test: { rr: [r1.id, r2.id], rrr: [x1.id, x2.id], tk: [t1.id, t2.id] } }); if (LIVE && READY) schedulePersist(); toast("테스트 면접 조율을 만들었어요 · [테스트 조율 열기]"); render(); return true },
+  "iv7-topen": function () { var T = iv7Cfg().test; if (!T || !T.rr) return true; go("rreq"); S.rrSel = T.rr[0]; S.rrPT = "talk"; S.tk2O = S.tk2O || {}; (T.tk || []).forEach(function (id) { S.tk2O[id] = true }); render(); return true },
+  "iv7-tdel": function () { var T = iv7Cfg().test; if (!T) return true; var has = function (L) { return function (x) { return x && L.indexOf(x.id) < 0 } };
+    DB.talks = (DB.talks || []).filter(has(T.tk || [])); DB.rrr = (DB.rrr || []).filter(has(T.rrr || [])); DB.rr = (DB.rr || []).filter(has(T.rr || [])); iv7Put({ test: null }); if (LIVE && READY) schedulePersist(); toast("테스트 데이터를 지웠어요 · 캘린더 일정은 [면접 취소]로 지우거나 캘린더에서 지워 주세요"); render(); return true } });
+simJob = (function (p) { return function (j) { if (j.kind !== "iv_send") return p.apply(this, arguments); var P = j.payload || {}, R = { ok: true, sent: {} }, at = stamp();
+  if (P.op === "cancel") { j.result = { ok: true }; return } if (P.op === "new") { R.meet = P.online ? { uri: "https://meet.google.com/aaa-bbbb-ccc", code: "aaa-bbbb-ccc", space: "spaces/x" } : null; R.event = "ev-" + j.id; R.link = ""; R.tbl = { ok: true, to: P.rec_to, at: at } }
+  if (P.op === "update") R.event = P.event; if (P.online) (P.rows || []).forEach(function (x) { if ((P.send || []).indexOf(x.key) < 0 || !x.email) return; R.sent[x.key] = { ok: true, to: x.email, at: at, dt: x.at } }); j.result = R } })(simJob);
+/* 안내까지 보냈으면 '면접 조율 중' 대신 확정으로 (v422 표시) */
+if (typeof iv422Wait === "function") iv422Wait = (function (p) { return function (r, x, i) { var w = p.apply(this, arguments); if (!w || !w.t) return w; var s = iv5S(w.t).iv7; return s && (s.event || s.meet) && !s.cancel ? null : w } })(iv422Wait);
+/* ---------- 내 차례 보이기 (규칙: 내 할 일 = 연보라 배경 · 내가 누를 버튼 = 청록) ---------- */
+function tk427Mine(t) { if (!t || t.st === "완료" || t.st === "취소") return false; if (typeof tkMine === "function" && tkMine(t)) return true; var w = typeof tkWho === "function" ? tkWho(t) : ""; if (w) return false;
+  var side = tk2Side(t), part = tk2MyPart(); return (side === "ops" && part === "운영파트") || (side === "rec" && part === "채용파트") }
+var TK427_ACT = /^(iv5-(quick|fix|back|made|ok|redo)|tk3-hand|tk3-fix|tk427-(send|upd|mail))$/;
+tkCard = (function (p) { return function (t) { var h = p.apply(this, arguments); if (typeof h !== "string" || !t) return h; try {
+  var mine = tk427Mine(t), side = tk2Side(t) === "ops" ? "운영파트" : "채용파트";
+  if (mine) { h = h.replace(/^<div class="tkcard((?: [a-z0-9]+)*)"/, function (a, c) { return '<div class="tkcard' + (/ mine/.test(c) ? c : c + " mine") + ' tk427mine"' });
+    h = h.replace('<span class="tk2turn', '<span class="b sm tk427me">내 차례</span> <span class="tk2turn') }
+  else if (t.st !== "완료") h = h.replace(/^<div class="tkcard((?: [a-z0-9]+)*) mine"/, '<div class="tkcard$1"');
+  /* 버튼: 내 차례면 청록 · 아니면 보라를 빼서 회색 */
+  h = h.replace(/<button([^>]*?) class="btn (sm|xs)( pri)?"([^>]*?) data-act="([a-z0-9-]+)"/g, function (a, pre, sz, pri, mid, act) { if (!TK427_ACT.test(act)) return a; return '<button' + pre + ' class="btn ' + sz + (mine ? " act" : "") + '"' + mid + ' data-act="' + act + '"' });
+  h = h.replace(/<button class="btn (sm|xs)( pri)?" data-act="([a-z0-9-]+)"/g, function (a, sz, pri, act) { if (!TK427_ACT.test(act)) return a; return '<button class="btn ' + sz + (mine ? " act" : "") + '" data-act="' + act + '"' });
+  /* 단계 표시: 지금 단계에 누구 차례인지 */
+  h = h.replace(/<span class="iv5s on">([^<]*)<\/span>/, function (a, lab) { return '<span class="iv5s on' + (mine ? " me" : "") + '">' + lab + ' · ' + (side === "운영파트" ? "운영" : "채용") + (mine ? " (나)" : "") + '</span>' });
+  if (!mine && t.st !== "완료" && t.kind === "면접 일정") h = h.replace('<div class="iv5now">', '<div class="iv5now tk427other">');
+} catch (e) { console.warn("[v427 내 차례]", e) } return h } })(tkCard);
+regAfter("v427 조율 탭 내 차례", function () { var b = document.querySelector('[data-act="rr-pt"][data-v="talk"]'); if (!b || !S.rrSel) return; var n = (typeof tksOf === "function" ? tksOf(S.rrSel) : []).filter(tk427Mine).length,
+  ex = b.querySelector(".b.sm.p") || b.querySelector(".tk427cnt");/* 기존 '내 차례' 칩을 파트 기준 숫자로 · 청록 */
+  if (!n) { if (ex) ex.remove(); return } if (ex) { ex.className = "tk427cnt"; ex.textContent = "내 차례 " + n; return } b.insertAdjacentHTML("beforeend", ' <span class="tk427cnt">내 차례 ' + n + '</span>') });
 
 /* ============ 렌더 ============ */
 function renderMain(){
