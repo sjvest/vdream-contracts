@@ -19945,7 +19945,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v433";APP_VER_ON="12/18";APP_NOTE="채용 요청 차수 [지원자 없이 종결] (사유 · 기록 남김 · 다시 열기)";
+APP_VER="v434";APP_VER_ON="12/21";APP_NOTE="차수 종결이 새로고침해도 유지되도록 저장 (SQL 필요: recruit_rounds.shut)";
 
 /* ================================================================
    v208
@@ -33853,7 +33853,7 @@ regActs({
       '<label class="f"><span>덧붙일 말 (선택 · 직접 입력이면 사유)</span><input data-rr433="m" placeholder="예: 담당자 휴가로 1차 전달 이력서 중 검토"></label><p class="small muted" style="margin:6px 0 0">기업 소통 기록은 그대로 남고 [다시 열기]로 되돌릴 수 있어요 · 진행은 ' + (pv ? pv.seq : 1) + '차 기준</p>', [{ k: "x", l: "취소" }, { k: "ok", l: "종결", pri: true }],
       function (a) { if (a !== "ok") return; var v = (ov.querySelector('input[name="rr433w"]:checked') || {}).value, m = String((ov.querySelector("[data-rr433]") || {}).value || "").trim();
         var why = v === "x" ? m : v === "0" ? RR433_WHY[0].replace("이전 차수", (pv ? pv.seq : 1) + "차") + (m ? " · " + m : "") : RR433_WHY[+v] + (m ? " · " + m : ""); if (!why) { toast("사유를 적어 주세요"); return false }
-        var me = (st(S.me) || {}).name || ""; x.shut = { at: stamp(), by: me, why: why }; x.comm = (x.comm || []).concat([{ t: x.seq + "차 종결 (지원자 없음) · " + why, by: me, d: TODAY }]);
+        var me = (st(S.me) || {}).name || ""; x.shut = { at: stamp(), by: me, why: why }; if (!(x.comm || []).some(function (m) { return String(m.t || "").indexOf(x.seq + "차 종결 (지원자 없음)") === 0 })) x.comm = (x.comm || []).concat([{ t: x.seq + "차 종결 (지원자 없음) · " + why, by: me, d: TODAY }]);/* v434 이미 적힌 종결 줄은 다시 안 씀 */
         var r = rcOf(x.req); logChange("recruit_requests", x.req, r ? cdCoName(r) : "", x.seq + "차 종결 (지원자 없음)", "", why, "내부"); render(); toast(x.seq + "차를 종결했어요") }); return true },
   "rr433-re": function (D0) { var x = DB.rrr.find(function (y) { return y.id === D0.id }); if (!rr433Shut(x)) return true;
     askConfirm("다시 열기", x.seq + "차를 다시 열까요? 진행이 " + x.seq + "차 기준으로 돌아가요", "다시 열기", function () { var me = (st(S.me) || {}).name || "", w = x.shut.why; delete x.shut; x.comm = (x.comm || []).concat([{ t: x.seq + "차 다시 열기", by: me, d: TODAY }]);
@@ -34316,7 +34316,7 @@ TB.push({k:"issues",t:"issue_reports",cols:[["id"],["table","case_table"],["tid"
   f("memos").cols.push(["cat","category"],["shared",null,"bool"],["src_t","src_table"],["src_id"]);
   TB.push({k:"dreps",t:"daily_reports",cols:[["id"],["staff","staff_id"],["date","report_date","date"],["data",null,"obj"]]});
   TB.push({k:"rr",t:"recruit_requests",del:true,cols:[["id"],["company","company_id"],["kind"],["requested","requested_on","date"],["start_date",null,"date"],["start_note"],["due_date",null,"date"],["wk_days",null,"int"],["day_hours"],["break_min",null,"int"],["time_note"],["weekly_off"],["pay_type"],["pay_amount",null,"int"],["work_type"],["work_note"],["term_months",null,"int"],["probation_months",null,"int"],["dis_level"],["dis_exclude",null,"json"],["dis_require",null,"json"],["jobs",null,"json"],["headcount",null,"int"],["replaced",null,"json"],["replaced_names"],["extra"],["status"],["status_note"],["company_label"],["recruiter","recruiter_id"],["requester","requester_name"],["auto","auto_created","bool"],["raw"],["created","created_at","tsm"],["vm","vmatch_uploaded","bool"],["vm_on","vmatch_uploaded_on","date"]]});
-  TB.push({k:"rrr",t:"recruit_rounds",del:true,cols:[["id"],["req","request_id"],["seq",null,"int"],["channel"],["notice"],["docs"],["comm",null,"json"],["cands",null,"json"],["raw"],["due","due_date","date"],["ho_on","handoff_on","date"],["ho_n","handoff_count","int"],["ho_by","handoff_by"]]});
+  TB.push({k:"rrr",t:"recruit_rounds",del:true,cols:[["id"],["shut",null,"obj"]/* v434 차수 종결 정보 (SQL: recruit_rounds.shut) */,["req","request_id"],["seq",null,"int"],["channel"],["notice"],["docs"],["comm",null,"json"],["cands",null,"json"],["raw"],["due","due_date","date"],["ho_on","handoff_on","date"],["ho_n","handoff_count","int"],["ho_by","handoff_by"]]});
   TB.push({k:"pf",t:"portfolios",del:true,cols:[["id"],["worker","worker_id"],["name"],["phone"],["birth","birth_date","date"],["gender"],["dis_type"],["dis_level"],["jobs",null,"json"],["job_detail"],["wish_hours"],["wish_pay"],["level","job_level"],["files",null,"json"],["note"],["proposed"],["status"],["source"],["source_mgr"],["consent",null,"bool"],["consent_on",null,"date"],["keep_until",null,"date"],["hired_emp","hired_employment_id"],["hired_on",null,"date"],["notsame","not_same","json"],["by","created_by_name"],["created","created_at","tsm"]]});
 })();
 /* v24: 기관 · 보호자 관계 · 월간 레포트 · 진행 특이사항 · 메모 기준 기업 */
