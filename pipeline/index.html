@@ -272,7 +272,8 @@ function wkTal(w){var E=(raw.employments||[]).filter(function(e){return e.worker
   var og=rFind("organizations",w.org_id);return{id:num("tal","wk:"+w.id),name:w.name||"",org_id:num("org",w.org_id),source_org_id:num("org",w.org_id),channel:"기관연계",referrer:null,job:e&&e.dept||"",member:og?stName(og.owner_id):"",date:st1,status:end&&end<today()?"계약종료":"인재등록",memo:"운영페이지 근로자 DB · 기관 소속 근로자",
     hire_company:e?compName(e.company_id):null,contract_end_date:end,join_date:st1,phone:w.phone||null,birth_date:w.birth_date||null,disability_type:w.disability_type||null,disability_grade:w.disability_level||null,created_by:null,created_by_name:"V-Work",created_at:st1,updated_at:null,updated_by_name:"",
     event_id:null,is_test:false,status_history:[],availability_status:null,files:[],_vw:w.id,_k:"wk"}}
-function talShow(k,t){var p=plOf(t);return!!(t.src_org_id||p.src||/^예전 앱/.test(String((k==="pf"?t.note:t.reason)||"")))}
+/* 2026-12-21: 기관 소속 인재는 발굴 파이프라인에서 등록한 사람만 목록에 올린다 (이 페이지에서 만든 표시 pl.src="pl" 이거나, 표시가 없던 때 발굴파트 팀원이 등록한 기록) */
+function talShow(k,t){var p=plOf(t);var piped=p.src==="pl"||(typeof SCOUT_TEAM!=="undefined"&&SCOUT_TEAM.indexOf(String(t.created_by_name||"").trim())>=0);return!!((t.src_org_id&&piped)||p.src||/^예전 앱/.test(String((k==="pf"?t.note:t.reason)||"")))}
 function talPatch(k,t,p){var x={},pl={},has=function(kk){return kk in p};
   if(has("name")&&!(k==="tl"&&t&&t.worker_id))x.name=p.name||"";if(has("phone")&&!(k==="tl"&&t&&t.worker_id))x.phone=p.phone||null;
   if(has("birth_date")){if(k==="pf"||"birth_date" in(t||{birth_date:1}))x.birth_date=d10(p.birth_date)}
@@ -288,7 +289,7 @@ function talPatch(k,t,p){var x={},pl={},has=function(kk){return kk in p};
 VT.talents={deps:["staff","organizations","talent_picks","portfolios","workers","employments","contract_terms","companies"],
   rows:function(){var L=[],seenW={};(raw.talent_picks||[]).forEach(function(t){if(t.worker_id)seenW[t.worker_id]=1;if(tlAlias()[t.id])return;if(talShow("tl",t))L.push(talOld("tl",t))});(raw.portfolios||[]).forEach(function(t){if(t.worker_id)seenW[t.worker_id]=1;if(talShow("pf",t))L.push(talOld("pf",t))});
     /* 기관 소속 근로자 중 입사 기록이 있는 사람 (운영페이지 근로자 DB) */
-    (raw.workers||[]).forEach(function(w){if(!w.org_id||seenW[w.id]||w.merged_into)return;var _wd=String(w.phone||"").replace(/\D/g,""),_wn=String(w.name||"").replace(/\s/g,"");if(_wd.length>=9&&(raw.portfolios||[]).some(function(x){return String(x.phone||"").replace(/\D/g,"")===_wd&&String(x.name||"").replace(/\s/g,"")===_wn}))return;var E=(raw.employments||[]).filter(function(e){return e.worker_id===w.id&&!e.cancelled});if(!E.length)return;L.push(wkTal(w))});return L},
+    (raw.workers||[]).forEach(function(w){if(1)return;/* 2026-12-21: 운영 근로자 DB에서 온 기관 소속 사람은 발굴 파이프라인에서 등록한 게 아니라서 목록에 올리지 않는다 */if(!w.org_id||seenW[w.id]||w.merged_into)return;var _wd=String(w.phone||"").replace(/\D/g,""),_wn=String(w.name||"").replace(/\s/g,"");if(_wd.length>=9&&(raw.portfolios||[]).some(function(x){return String(x.phone||"").replace(/\D/g,"")===_wd&&String(x.name||"").replace(/\s/g,"")===_wn}))return;var E=(raw.employments||[]).filter(function(e){return e.worker_id===w.id&&!e.cancelled});if(!E.length)return;L.push(wkTal(w))});return L},
   blobs:function(sel,rows){if(!/(^|,)\s*files\s*(,|$)/.test(sel))return Promise.resolve();return blobGet(rows.map(function(r){return"tfiles:"+talKey(r._k,r._vw)}))},
   ins:function(p){var id=uid(),m=talPatch("tl",null,p);try{var R0=(raw.talent_picks||[]).find(function(r){return r&&("avail_from" in r)});if(R0)Object.assign(m.x,plAvRead())}catch(e){}var o=txt("org",p.source_org_id||p.org_id);
     var row=Object.assign({id:id,source:o?"기관 추천":"담당자 추천",origin:o?"기관 추천":"담당자 추천",status:"대기",reason:p.memo||"",links:[],wish_hours_list:[],created_by_name:p.created_by_name||myName(),created_at:new Date().toISOString(),pl:Object.assign({src:"pl"},m.pl)},m.x);
@@ -3248,6 +3249,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-21-8',date:'2026-12-21',tag:'수정',title:'기관 소속 인재는 발굴 파이프라인에서 등록한 사람만 목록에 표시',body:['기관 소속 인재 목록에는 이 페이지(발굴 파이프라인)에서 등록한 사람만 나와요. 운영페이지 쪽에서 만든 포트폴리오나 근로자 DB에서 가져온 사람은 목록에서 빠져요.','빠지는 사람의 기록은 지우지 않아요. 운영페이지에서는 그대로 있어요.']},
  {id:'2026-12-21-7',date:'2026-12-21',tag:'수정',title:'같은 사람 중복 등록 막기: 연락처 · 생년월일 · 직무로 구분',body:['인재 등록과 포트폴리오 등록에서 이름이 같고 연락처 또는 생년월일이 같으면 같은 사람으로 보고 새로 만들지 않아요. 포트폴리오는 인재영입에 이미 있는 사람이면 따로 만들지 않아요.','연락처 · 생년월일이 서로 다르면 다른 사람이에요. 이름만 같고 판단할 정보가 없으면 직무가 겹치지 않을 때는 다른 사람으로, 모르겠을 때는 확인창이 떠요.','이전에 등록한 기관 소속 인재와도 같은 방식으로 비교해요.']},
  {id:'2026-12-21-6',date:'2026-12-21',tag:'수정',title:'기관 소속 인원 숫자: 발굴파트가 직접 등록한 사람만 · 같은 사람은 한 번만',body:['기관 소속 인원 숫자는 발굴파트 팀원(이재성 · 이슬민 · 세세)이 인재영입 페이지에서 직접 등록한 사람만 세요.','같은 사람이 인재영입과 포트폴리오에 둘 다 있으면 1명으로 세고, 포트폴리오 줄은 감춰요.','발굴파트가 아닌 사람이 등록한 줄은 지우지 않고 "발굴 외 등록" 표시만 달고 숫자에서 빼요.']},
  {id:'2026-12-21-5',date:'2026-12-21',tag:'수정',title:'기관 상세: 연락처 없는 중복 줄 감추기',body:['기관 상세 창의 인재풀 / 지원 현황에서, 연락처가 없는데 같은 이름의 연락처 있는 사람이 이미 있으면 한 사람으로 보고 감춰요. 화면에서만 정리하는 거고 기록은 지우지 않아요.']},
