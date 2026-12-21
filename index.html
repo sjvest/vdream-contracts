@@ -2714,6 +2714,18 @@ button.b417bd:hover{filter:brightness(.95);text-decoration:underline}
 .t439on .tk2f>*{flex-shrink:0}.t439bar{flex:0 0 auto}
 /* v442 기업 채용 특이사항 (채용 요청 창 맨 위) */
 .ps.hn442,.hn442{background:#FFF8E1;border:1px solid #F3D48A;border-left:5px solid #E8A317;border-radius:10px;padding:10px 14px}.hn442 b{font-size:14px;color:#7A4E00}.hn442b{margin-top:4px;font-size:14px;line-height:1.6;color:#3A2E12}
+/* v443 후보 표 · 합격자 외 불합격 · 이력서 미리보기 */
+.rrc443w{overflow-x:auto;max-width:100%}
+.rrc443w>table.rrc{min-width:100%}
+table.rrc select{min-width:86px}
+table.rrc select[data-cd$="|job"]{min-width:130px}
+table.rrc select.k327{display:block;min-width:0;width:100%;max-width:260px;margin-top:4px;text-overflow:ellipsis}
+table.rrc .pfln,table.rrc [data-act="onb-go"]{white-space:nowrap}
+.rj443b{border-color:#E7B4B4;color:#A33}
+.rj443l{display:flex;flex-direction:column;gap:4px;max-height:320px;overflow:auto;border:1px solid #EEE;border-radius:8px;padding:8px 10px}
+#pf407-tb table.pf443t{width:100%;table-layout:fixed}
+#pf407-tb table.pf443t td{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+#pf407-tb table.pf443t th{white-space:normal;word-break:keep-all}
 </style>
 </head>
 <body>
@@ -19977,7 +19989,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v442";APP_VER_ON="12/21";APP_NOTE="수급 요청 원글 짧게 · 상세 · 기업 채용 특이사항은 댓글 · 조건 바뀌면 댓글 · 채용조건 조율 완료 때 요청서 반영 · 기업 DB 채용 특이사항 칸";
+APP_VER="v443";APP_VER_ON="12/21";APP_NOTE="자동 새로고침과 저장이 겹치면 고친 값이 사라지던 것 · 후보 표 찌그러짐 · 합격자 외 일괄 불합격 · 이력서 표 미리보기 창 폭 · 복사본 폭 고정";
 
 /* ================================================================
    v208
@@ -34193,6 +34205,58 @@ tk2Done = (function (p) { return function (t, res) { var self = this, a = argume
   S.v352Rf = { id: t.id, res: res, L: L, go: function () { p.apply(self, a) } }; v352RfShow() } })(tk2Done);
 v352RfShow = (function (p) { return function () { var rv = p.apply(this, arguments); try { var k = document.querySelector("#modal .v352rf .k"); if (k) k.textContent = k.textContent.replace("채용 조건", "채용조건 조율") } catch (e) {} return rv } })(v352RfShow);
 
+/* ==========================================================
+   v443
+     ① (0373) 3분 · 탭 복귀 전체 새로고침이 저장과 겹치면 읽어 온 옛 값을 버리고 10초 뒤 다시 → 고친 값이 가끔 사라지던 것
+     ② 후보 표: 합격자 '입사 자리' 선택칸을 직무 칸 아래 줄로 (옆 칸을 덮던 것) · 선택칸 최소 폭 · 칸이 넘치면 표만 가로 스크롤
+     ③ 차수마다 [합격자 외 불합격 처리]: 합격자가 있고 결과 없는 후보가 있을 때 · 확인 창에서 사람 · 사유 고르기
+        · 면접 '진행 예정'은 기본 체크 꺼짐 · 변경 이력 + 차수 기록 한 줄
+     ④ 이력서 표: 미리보기는 창 폭에 맞춤 (비율은 복사본과 같게) · 복사본은 칸마다 폭 속성까지 넣어 고정 + 같은 폭 틀로 감쌈
+   ========================================================== */
+/* ---------- ② 후보 표 가로 스크롤 틀 ---------- */
+regAfter("v443 후보 표 틀", function () { var P = document.querySelector("aside.pnl"); if (!P) return;
+  [].forEach.call(P.querySelectorAll("table.mini.rrc"), function (t) { if (t.parentElement && t.parentElement.classList.contains("rrc443w")) return; var w = document.createElement("div"); w.className = "rrc443w"; t.parentNode.insertBefore(w, t); w.appendChild(t) }) });
+/* ---------- ③ 합격자 외 일괄 불합격 ---------- */
+(function () { try { if (typeof RR_WHY !== "undefined" && RR_WHY.indexOf("타 지원자 합격") < 0) RR_WHY.push("타 지원자 합격") } catch (e) {} })();
+var RJ443_DONE = ["합격", "불합격", "타사 입사", "지원 취소", "지원취소"];
+function rj443Pass(x) { return (x.cands || []).some(function (c) { return c && c.final === "합격" }) }
+function rj443Targets(x) { return (x.cands || []).map(function (c, i) { return { c: c, i: i } }).filter(function (o) { var c = o.c;
+  if (!c || !String(c.name || "").trim()) return false; if (RJ443_DONE.indexOf(c.final || "") >= 0) return false; if (c.hired) return false; if (c.doc === "불합격" || c.doc === "지원취소") return false; return true }) }
+function rj443Wait(c) { var v = String(c.iv || ""); return v === "진행 예정" || (/^\d{4}-\d{2}-\d{2}/.test(v) && v.slice(0, 10) >= TODAY) }
+regAfter("v443 합격자 외 불합격 버튼", function () { var P = document.querySelector("aside.pnl"); if (!P) return;
+  [].forEach.call(P.querySelectorAll('[data-act="cd-add"][data-id]'), function (b) { var id = b.dataset.id, x = (DB.rrr || []).find(function (y) { return y.id === id }), box = b.parentElement; if (!x || !box) return;
+    var old = box.querySelector('[data-act="rj443-open"]'), ok = rj443Pass(x) && rj443Targets(x).length > 0; if (!ok) { if (old) old.remove(); return } if (old) return;
+    box.insertAdjacentHTML("beforeend", '<button type="button" class="btn xs rj443b" data-act="rj443-open" data-id="' + esc(id) + '" title="이 차수에서 결과가 없는 후보를 한 번에 불합격으로">합격자 외 불합격 처리 (' + rj443Targets(x).length + ')</button>') }) });
+regActs({ "rj443-open": function (D0) { var x = (DB.rrr || []).find(function (y) { return y.id === D0.id }); if (!x) return true;
+  try { var R = rdRead(x.id); if (R) x.cands = R.C } catch (e) {}/* 화면에서 고치고 아직 저장 안 한 값도 */
+  var L = rj443Targets(x); if (!L.length) { toast("불합격으로 바꿀 후보가 없어요"); render(); return true }
+  var W = (typeof RR_WHY !== "undefined" ? RR_WHY : []).filter(Boolean);
+  var body = '<p class="small" style="margin:0 0 8px">' + x.seq + '차 · 합격자 ' + (x.cands || []).filter(function (c) { return c && c.final === "합격" }).length + '명 외 결과가 없는 후보예요 · 체크한 사람만 불합격으로 바뀌어요</p>' +
+    '<div class="rj443l">' + L.map(function (o) { var w = rj443Wait(o.c); return '<label class="ckl"><input type="checkbox" data-rj443="' + o.i + '"' + (w ? "" : " checked") + '> <b>' + esc(o.c.name) + '</b>' +
+      (o.c.job ? ' <span class="small muted">' + esc(o.c.job) + '</span>' : "") + (w ? ' <span class="b sm warn">면접 예정</span>' : (o.c.iv ? ' <span class="small muted">면접 ' + esc(o.c.iv) + '</span>' : "")) + '</label>' }).join("") + '</div>' +
+    '<label class="f" style="margin-top:10px"><span>불합격 사유 (모두 같이)</span><select data-rj443w>' + W.map(function (v) { return '<option' + (v === "타 지원자 합격" ? " selected" : "") + '>' + esc(v) + '</option>' }).join("") + '</select></label>';
+  var ov = ovAsk("합격자 외 불합격 처리", body, [{ k: "x", l: "닫기" }, { k: "go", l: "불합격 처리", pri: 1 }], function (k) { if (k !== "go") return;
+    var I = [].map.call(ov.querySelectorAll("[data-rj443]:checked"), function (c) { return +c.dataset.rj443 }), why = (ov.querySelector("[data-rj443w]") || {}).value || "";
+    if (!I.length) { toast("불합격으로 바꿀 사람을 골라 주세요"); return false }
+    var C = x.cands.slice(), N = []; I.forEach(function (i) { var c = Object.assign({}, C[i]); c.final = "불합격"; c.final_on = TODAY; if (why) c.why = why; C[i] = c; N.push(c.name) }); x.cands = C;
+    var r = rcOf(x.req), me = (st(S.me) || {}).name || "";
+    logChange("recruit_requests", r ? r.id : x.req, r ? ((coR(r) || {}).name || "") : "", x.seq + "차 합격자 외 일괄 불합격 " + N.length + "명", "", N.join(", ") + (why ? " (" + why + ")" : ""), "내부");
+    x.comm = (x.comm || []).concat([{ t: "합격자 외 " + N.length + "명 일괄 불합격" + (why ? " · " + why : ""), by: me, d: TODAY }]);
+    toast(N.length + "명을 불합격으로 바꿨어요"); render() }); return true } });
+/* ---------- ④ 이력서 표 ---------- */
+function pf443Keys() { return PF407_COLS.map(function (c) { return c[0] }) }
+function pf443Tw() { return pf443Keys().reduce(function (s, k) { return s + (PF429_W[k] || 80) }, 0) }
+/* 미리보기: 창 폭에 맞춤 · 칸 비율 = 복사본 */
+pf407TblHtml = (function (p) { return function () { var h = p.apply(this, arguments); try { var K = pf443Keys(), tw = pf443Tw(), cg = '<colgroup>' + K.map(function (k) { return '<col style="width:' + ((PF429_W[k] || 80) / tw * 100).toFixed(2) + '%">' }).join("") + '</colgroup>';
+  return h.replace(/<table class="pf407t">/g, '<table class="pf407t pf443t">' + cg) } catch (e) { return h } } })(pf407TblHtml);
+/* 복사본: 칸마다 폭 속성 · 같은 폭 틀 */
+function pf443Fix(tb) { var K = pf443Keys(), tw = pf443Tw(); if (!/^<table width="\d+"/.test(tb)) return tb;
+  tb = tb.replace(/<tr>([\s\S]*?)<\/tr>/g, function (m, inner) { var i = 0; return "<tr>" + inner.replace(/<td style="/g, function () { var w = PF429_W[K[i++]] || 80; return '<td width="' + w + '" style="width:' + w + 'px;' }) + "</tr>" });
+  tb = tb.replace(/^<table width="(\d+)" style="/, '<table width="$1" cellspacing="0" cellpadding="0" style="min-width:$1px;max-width:none;');
+  return '<table width="' + tw + '" cellspacing="0" cellpadding="0" border="0" style="width:' + tw + 'px;min-width:' + tw + 'px;border-collapse:collapse"><tr><td width="' + tw + '" style="width:' + tw + 'px;padding:0;border:0">' + tb + '</td></tr></table>' }
+pf407Out = (function (p) { return function () { var o = p.apply(this, arguments); try { var re = /<table width="\d+"[\s\S]*?<\/table>/g;
+  ["html", "tbl"].forEach(function (k) { if (typeof o[k] === "string") o[k] = o[k].replace(re, function (m) { return pf443Fix(m) }) }) } catch (e) { console.warn("[v443 이력서 표 폭]", e) } return o } })(pf407Out);
+
 /* ============ 렌더 ============ */
 function renderMain(){
   var v=S.view,h;
@@ -34594,7 +34658,7 @@ document.addEventListener("keydown",function(ev){
      화면이 다시 그려질 때마다 바뀐 행만 골라 저장합니다(upsert).
    - 테이블 · 컬럼 대응은 TB 한 곳에서 관리합니다.
    ================================================================ */
-var sb=null,READY=!LIVE,SNAP={},persisting=false,dirty=false,pT=null,pending=false,lastLoad=0,SAVEST="";
+var sb=null,READY=!LIVE,SNAP={},persisting=false,dirty=false,pT=null,pending=false,lastLoad=0,SAVEST="",PSEQ=0,LOAD_BG=null;/* v443 PSEQ = 실제로 보낸 저장 횟수 · LOAD_BG = 배경 새로고침 표시 */
 /* [화면 필드, DB 컬럼(생략 시 같은 이름), 형식] · 첫 줄이 기본키 · 순서 = 저장 순서(외래키 순서)
    ins: 추가만(메모 · 이력 · 작업 대기열) · del: 화면에서 지우면 DB에서도 삭제 · ro: 읽기 전용(Apps Script 가 씀) */
 var TB=[
@@ -34712,8 +34776,10 @@ function snapAll(){
   lastLoad=Date.now();
 }
 function loadAll(){
-  var names=["staff"].concat(TB.map(function(d){return d.t}),["todos"]);
+  var names=["staff"].concat(TB.map(function(d){return d.t}),["todos"]),bg=LOAD_BG;LOAD_BG=null;
   return Promise.all(names.map(fetchAll)).then(function(res){
+    /* v443 배경 새로고침(3분 · 탭 복귀) 도중 저장 대기 · 저장 중 · 새로 저장한 게 있으면 읽어 온 (옛) 값을 버림 → 방금 고친 값이 옛 값으로 덮이던 것 */
+    if(bg&&(pending||persisting||PSEQ!==bg.p)){bg.skip=true;console.info("[v443] 새로고침 건너뜀 (저장과 겹침) · 10초 뒤 다시");return}
     DB.staff=res[0].map(staffFrom);
     TB.forEach(function(d,i){DB[d.k]=res[i+1].map(function(r){return fromRow(d,r)})});
     DB.meta={};res[res.length-1].forEach(function(r){DB.meta[r.todo_key]={status:r.status||"",final:r.final_due?String(r.final_due).slice(0,10):"",started:r.started_on?String(r.started_on).slice(0,10):"",hold:r.hold_until?String(r.hold_until).slice(0,10):"",holdWhy:r.hold_note||""};if("hold_until" in r)DB._holdLoaded=true});
@@ -34775,7 +34841,7 @@ function persist(){
   });
   var mc={},mu=[];metaRows().forEach(function(r){var j=JSON.stringify(r);mc[r.todo_key]=j;if((SNAP.meta||{})[r.todo_key]!==j)mu.push(r)});
   if(!jobs.length&&!mu.length){if(SAVE_WAIT){SAVE_WAIT=false;setSaving("저장됨")}return}
-  persisting=true;setSaving("저장 중…");
+  PSEQ++;/* v443 */persisting=true;setSaving("저장 중…");
   var fails=[],net=null;
   var snapSet=function(k,id,j){if(!SNAP[k])SNAP[k]={};if(j==null)delete SNAP[k][id];else SNAP[k][id]=j};
   var res=function(pr){return Promise.resolve(pr).then(function(r){return r||{}},function(e){return{error:e||{message:"network"},status:0}})};
@@ -34850,15 +34916,16 @@ function maybeReload(force){
   if(!force&&Date.now()-lastLoad<60000)return;
   var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
   if($("#modal").innerHTML)return;
-  loadAll().then(function(){autoLinkMine();render()}).catch(function(e){console.warn(e)});
+  var bg=LOAD_BG={p:PSEQ};/* v443 */
+  loadAll().then(function(){if(bg.skip){setTimeout(function(){maybeReload(true)},10000);return}autoLinkMine();render()}).catch(function(e){console.warn(e)});
 }
 /* 입구서 발송: 작업기가 처리한 결과(발송 · 수신 · 파일)를 자주 다시 읽음 */
 var POLL_T=["intake_applicants","intake_rerequests","gas_jobs","mail_logs","email_uploads","gas_heartbeat"];
 function pollIntake(){
   if(!LIVE||!READY||persisting||pending)return;
-  var ds=TB.filter(function(d){return POLL_T.indexOf(d.t)>=0});
+  var ds=TB.filter(function(d){return POLL_T.indexOf(d.t)>=0}),p0=PSEQ;
   Promise.all(ds.map(function(d){return fetchAll(d.t)})).then(function(res){
-    if(persisting||pending)return;
+    if(persisting||pending||PSEQ!==p0)return;/* v443 그 사이 저장했으면 이번 결과는 버림 */
     ds.forEach(function(d,i){DB[d.k]=res[i].map(function(r){return fromRow(d,r)});var m={},pk=colName(d.cols[0]);DB[d.k].forEach(function(o){var r=toRow(d,o);m[r[pk]]=JSON.stringify(r)});SNAP[d.k]=m});
     lwvPatchAll();autoLinkMine();
     var a=document.activeElement;if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))return;if($("#modal").innerHTML)return;render();
