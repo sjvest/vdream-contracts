@@ -2682,6 +2682,8 @@ button.b417bd:hover{filter:brightness(.95);text-decoration:underline}
 .pf407t td.pf432minor{color:#C62828;font-weight:700;background:#FDECEC}
 /* v433 종결한 차수 */
 .rr433shut{opacity:.85;background:#F7F7FA}.rr433h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 4px}.rr433shut .rrcomm{opacity:.85;padding:0 8px 8px}
+/* v437 ① 아직 채용파트에 안 감 */
+.tk437warn{background:#FFF7EC;border-left:3px solid #F7941C;border-radius:0 8px 8px 0;padding:6px 10px;margin:2px 0 8px;font-size:13px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -19945,7 +19947,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v434";APP_VER_ON="12/21";APP_NOTE="차수 종결이 새로고침해도 유지되도록 저장 (SQL 필요: recruit_rounds.shut)";
+APP_VER="v437";APP_VER_ON="12/21";APP_NOTE="면접 조율 ① 단계: 알림은 [채용에 요청] 때 · 아직 안 갔어요 안내 · 30분 멈춤 할 일 · 요청 내용 일시 자동 채우기";
 
 /* ================================================================
    v208
@@ -33626,7 +33628,7 @@ simJob = (function (p) { return function (j) { if (j.kind === "iv_send" && (j.pa
 /* 운영파트가 면접 일정을 만들면 ① 단계에서 일시를 맞추고 [채용에 요청] */
 document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="tk2-create"]'); if (!b) return; var F = S.tkNew; if (!F || F.kind !== "면접 일정" || F.mode === "배정") return;
   if (!(tk2MyPart() === "운영파트" || S.role === "admin")) return; var n0 = (DB.talks || []).length;
-  setTimeout(function () { var x = (DB.talks || []).length > n0 ? DB.talks[DB.talks.length - 1] : null; if (!x || x.kind !== "면접 일정") return; iv5Set(x, { step: 1 }); x.turn = "ops"; S.tk2O = S.tk2O || {}; S.tk2O[x.id] = true; tkSave(); render() }, 80) }, true);
+  setTimeout(function () { var x = (DB.talks || []).length > n0 ? DB.talks[DB.talks.length - 1] : null; if (!x || x.kind !== "면접 일정") return; iv5Set(x, { step: 1 }); x.turn = "ops"; S.tk2O = S.tk2O || {}; S.tk2O[x.id] = true; if (typeof tk437Made === "function") tk437Made(x); tkSave(); render() }, 0) }, true);/* v437 0: 첫 알림(v365)보다 먼저 ① 로 */
 /* 예전 ⑤(운영 확인) 단계 조율 → 완료 (면접 테이블은 이미 손으로 보냄) */
 var TK428_MIG = false;
 regAfter("v428 예전 5단계 정리", function () { if (TK428_MIG || !READY || !(DB.talks || []).length) return; TK428_MIG = true; var n = 0;
@@ -33861,6 +33863,36 @@ regActs({
 });
 /* 수급 요청 '다음 차수' 번호: 종결한 차수 번호와 겹치면 새 번호 */
 if (typeof sqRoundSeq === "function") sqRoundSeq = (function (p) { return function (r) { var n = p.apply(this, arguments); try { var all = rr433All(function () { return rrRounds(r.id) }); if (all.some(function (x) { return rr433Shut(x) && +x.seq === +n })) return Math.max.apply(null, all.map(function (x) { return +x.seq || 0 })) + 1 } catch (e) {} return n } })(sqRoundSeq);
+
+/* ==========================================================
+   v437 면접 조율 ① 단계 (운영파트가 일시 넣는 중)
+     ① 알림: ① 단계에서는 채널톡 · 구글챗 조율 알림을 보내지 않음 → [채용에 요청]을 누를 때 채용파트로 (처리자 = 채용파트)
+     ② 만든 직후: '아직 채용파트에 안 갔어요' 알림 + ① 화면 맨 위 안내
+     ③ ① 에 30분 넘게 머문 건: 만든 사람 할 일 '채용에 요청 안 함' (기한 오늘)
+     ④ 만들 때 적은 요청 내용에서 일시 읽어 미리 채우기 (시각이 있으면 시각 · 날짜만 있으면 날짜(종일) · '12/22-12/23' 은 하루씩)
+   ========================================================== */
+function tk437S1(t) { try { return tk428Ours(t) && t.st === "진행" && tk428Step(t) === 1 } catch (e) { return false } }
+tk279Send = (function (p) { return function (t) { if (tk437S1(t)) return; return p.apply(this, arguments) } })(tk279Send);
+function tk437Text(t) { var m = (t.msgs || []).find(function (x) { return x && x.who !== "자동" && String(x.text || "").trim() }); return m ? String(m.text) : "" }
+function tk437Dates(txt) { var y = +TODAY.slice(0, 4), out = [], fix = function (mm, dd) { var d = y + "-" + pad(mm) + "-" + pad(dd); if (d < addD(TODAY, -30)) d = (y + 1) + d.slice(4); return d };
+  var re = /(\d{1,2})\s*[\/.월]\s*(\d{1,2})\s*일?(?:\s*\([월화수목금토일]\))?(?:\s*[~\-]\s*(?:(\d{1,2})\s*[\/.월]\s*)?(\d{1,2})\s*일?(?:\s*\([월화수목금토일]\))?)?/g, m;
+  while ((m = re.exec(txt))) { var a = fix(+m[1], +m[2]); if (out.indexOf(a) < 0) out.push(a); if (m[4]) { var b = fix(m[3] ? +m[3] : +m[1], +m[4]); for (var d = addD(a, 1), n = 0; d <= b && n < 7; d = addD(d, 1), n++) if (out.indexOf(d) < 0) out.push(d) } }
+  return out.sort() }
+/* 만든 직후 (v428 이 ① 로 돌린 뒤 부름) */
+function tk437Made(t) { try { if ((t.slots || []).length) return; var txt = tk437Text(t); if (!txt) return; var P = tkParse(txt), S0 = (P.slots || []).filter(function (s) { return s.t && (s.d || s.wd) }), how = "";
+    if (S0.length) { t.slots = S0.map(function (s) { return Object.assign({ cap: s.k === "at" ? 1 : 99 }, s) }); how = "at" }
+    else { var D = tk437Dates(txt); if (D.length) { t.slots = D.map(function (d) { return { d: d, wd: "", k: "range", t: IV7_RG.all[0], t2: IV7_RG.all[1], cap: 99 } }); how = "day" } }
+    if (how) { tk3SetA(t, { gen: Object.assign({}, iv7Gen(t), { mode: how, mc: 1, auto437: 1 }) }); tkMsg(t, "자동", "요청 내용에서 일시 읽음 · " + tk428SlotLine(t)) } } catch (e) { console.warn("[v437 일시 읽기]", e) }
+  setTimeout(function () { toast("아직 채용파트에 안 갔어요 · 일시를 확인하고 [채용에 요청 →]을 눌러 주세요") }, 50) }
+tk428S1 = (function (p) { return function (t, can) { var h = p.apply(this, arguments); if (!can) return h; var g = iv7Gen(t);
+  var w = '<div class="tk437warn"><b>아직 채용파트에 안 갔어요</b> · 일시를 확인하고 <b>[채용에 요청 →]</b>을 눌러야 채용파트로 넘어가요' + (g.auto437 ? '<br><span class="small">요청 내용에서 일시를 읽어 미리 넣었어요 · 맞는지 확인해 주세요</span>' : "") + '</div>';
+  return h.replace('<div class="tk428nh">지금 할 일</div>', '<div class="tk428nh">지금 할 일</div>' + w) } })(tk428S1);
+/* 할 일: ① 에 머문 건 → 만든 사람 · 30분 넘으면 기한 오늘 */
+function tk437Mins(t) { var a = String(t.at || ""), n = stamp(); if (a.slice(0, 10) !== n.slice(0, 10)) return 9999; var mi = function (s) { var x = /(\d{2}):(\d{2})/.exec(s.slice(11)); return x ? +x[1] * 60 + +x[2] : 0 }; return mi(n) - mi(a) }
+regTodo("v437 면접 조율 채용에 요청 안 함", function (L) { L.forEach(function (o) { if (!o || o.type !== "talk") return; var t = tkOf(o.tk); if (!tk437S1(t)) return; var late = tk437Mins(t) >= 30;
+  o.task = "[조율 요청] " + String(o.task || "").replace(/^\[조율 요청\]\s*/, "").replace(/ · [^·]*$/, "") + " · 일시 넣고 [채용에 요청] (아직 채용파트에 안 감)" + (late ? " · 30분 넘음" : "");
+  var m = (t.msgs || []).find(function (x) { return x && x.who !== "자동" }), s = m && (DB.staff || []).find(function (y) { return y.name === m.by }); if (s) o.assignee = s.id;
+  if (late) o.fixedDue = TODAY }) });
 
 /* ============ 렌더 ============ */
 function renderMain(){
