@@ -257,7 +257,7 @@ function talOld(k,t){/* 2026-11-30: 인재영입의 상태·기업명·계약종
   if(!p.status&&vst==="최종합격")vst=""; /* 2026-12-14: 운영페이지 연계완료·취업완료는 합격으로 자동 연결하지 않는다 (직접 입력·입사 확인 버튼으로만 합격) */
   var stt=p.status||(t.close_type==="자동"?"":vst)||"인재등록"; /* 운영페이지가 입사를 보고 자동으로 닫은 건은 상태로 쓰지 않는다 */
   var jobs=k==="pf"?(t.jobs||[]):(t.wish_jobs||(t.wish_job?[t.wish_job]:[]));
-  return Object.assign({},p.extra||{},{id:num("tal",talKey(k,t.id)),name:(k==="pf"?t.name:(t.name||(w&&w.name)))||"",org_id:t.src_org_id?num("org",t.src_org_id):null,source_org_id:t.src_org_id?num("org",t.src_org_id):null,
+  return Object.assign({},p.extra||{},{id:num("tal",talKey(k,t.id)),reg_by:t.created_by_name||"",is_pf:k==="pf",name:(k==="pf"?t.name:(t.name||(w&&w.name)))||"",org_id:t.src_org_id?num("org",t.src_org_id):null,source_org_id:t.src_org_id?num("org",t.src_org_id):null,
     channel:p.channel||(k==="pf"?t.source:t.origin)||"",referrer:p.referrer||null,job:p.job!=null?p.job:jobs.join(", "),member:p.member||t.created_by_name||"",date:p.date||String(t.created_at||"").slice(0,10)||null,status:stt,
     memo:p.memo!=null?p.memo:(k==="pf"?(t.note||""):(t.reason||"")),hire_company:e?compName(e.company_id):(p.hire_company||null),contract_end_date:e?curEnd(e.id):(p.contract_end_date||null),join_date:p.join_date||autoJoin(k,t)||null,
     phone:(k==="pf"?t.phone:(t.phone||(w&&w.phone)))||null,birth_date:(k==="pf"?t.birth_date:(t.birth_date||(w&&w.birth_date)))||null,disability_type:(k==="pf"?t.dis_type:(w&&w.disability_type))||p.disability_type||null,disability_grade:(k==="pf"?t.dis_level:(w&&w.disability_level))||p.disability_grade||null,
@@ -2593,7 +2593,15 @@ function isTestJob(j){
   return false;
 }
 function getMetricOrgs(){ return (cache.orgs||[]).filter(o=>!o.is_test); }
-function getMetricTalents(){ return (cache.talents||[]).filter(t=>!isTestTalent(t)); }
+/* 2026-12-21: 기관 소속 인원은 발굴파트 팀원이 인재영입 페이지에서 직접 등록한 사람만 세고, 같은 사람은 한 번만 센다 (인재영입 + 포트폴리오가 둘 다 있으면 1명) */
+const SCOUT_TEAM=['이재성','이슬민','세세','임세진'];
+function scoutMade(t){return SCOUT_TEAM.indexOf(String((t&&t.reg_by)||'').trim())>=0;}
+function tlOrgNameSet(list){const S=new Set();(list||[]).forEach(t=>{const o=t.source_org_id||t.org_id;if(o&&!t.is_pf&&t.name)S.add(o+'|'+String(t.name).trim());});return S;}
+function isDupPf(t,S){const o=t.source_org_id||t.org_id;return !!(t.is_pf&&o&&t.name&&S.has(o+'|'+String(t.name).trim()));}
+function getMetricTalents(){
+  const all=cache.talents||[],S=tlOrgNameSet(all);
+  return all.filter(t=>!isTestTalent(t)).filter(t=>{const o=t.source_org_id||t.org_id;if(!o)return true;return scoutMade(t)&&!isDupPf(t,S);});
+}
 function getMetricApplications(){ return (cache.applications||[]).filter(a=>!isTestApplication(a)); }
 function getMetricJobs(){ return (cache.jobs||[]).filter(j=>!isTestJob(j)); }
 let currentUser=null, currentProfile=null, isGuest=false;
@@ -3221,6 +3229,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-21-6',date:'2026-12-21',tag:'수정',title:'기관 소속 인원 숫자: 발굴파트가 직접 등록한 사람만 · 같은 사람은 한 번만',body:['기관 소속 인원 숫자는 발굴파트 팀원(이재성 · 이슬민 · 세세)이 인재영입 페이지에서 직접 등록한 사람만 세요.','같은 사람이 인재영입과 포트폴리오에 둘 다 있으면 1명으로 세고, 포트폴리오 줄은 감춰요.','발굴파트가 아닌 사람이 등록한 줄은 지우지 않고 "발굴 외 등록" 표시만 달고 숫자에서 빼요.']},
  {id:'2026-12-21-5',date:'2026-12-21',tag:'수정',title:'기관 상세: 연락처 없는 중복 줄 감추기',body:['기관 상세 창의 인재풀 / 지원 현황에서, 연락처가 없는데 같은 이름의 연락처 있는 사람이 이미 있으면 한 사람으로 보고 감춰요. 화면에서만 정리하는 거고 기록은 지우지 않아요.']},
  {id:'2026-12-21-4',date:'2026-12-21',tag:'수정',title:'구글 챗 축하 알림에서 기관명 · 인재 이름 · 기업명을 굵게 표시',body:['신규 등록 · 합격 · 입사 알림에서 기관명과 인재 이름, 합격·입사 기업명이 굵게 보여요.']},
  {id:'2026-12-21-3',date:'2026-12-21',tag:'수정',title:'구글 챗 축하 알림의 이모티콘을 줄였어요',body:['신규 등록 · 합격 · 입사 알림마다 이모티콘을 제목 옆 1개로 줄이고 나머지는 글로만 보내요.']},
@@ -9993,10 +10002,10 @@ async function openOrg(id){
     ${(()=>{
       const orgTals=dedupTalList(cache.talents.filter(t=>(t.source_org_id||t.org_id)===id));
       const orgApps=(cache.applications||[]).filter(a=>a.org_id===id);
-      const availTals=orgTals.filter(t=>t.availability_status==='가용');
+      const availTals=orgTals.filter(t=>t.availability_status==='가용'&&scoutMade(t));
       if(!orgTals.length&&!orgApps.length)return '';
       const tabs=[
-        {key:'all',label:'전체 인재풀',cnt:orgTals.length},
+        {key:'all',label:'전체 인재풀',cnt:orgTals.filter(scoutMade).length},
         {key:'avail',label:'가용 인재',cnt:availTals.length},
         {key:'applied',label:'채용 지원',cnt:orgApps.length},
         {key:'pass',label:'최종합격',cnt:orgApps.filter(a=>a.status==='최종합격').length},
@@ -10012,7 +10021,7 @@ async function openOrg(id){
       const renderRow=(t,ap)=>{
         const apJob=ap?.job_id?cache.jobs.find(j=>j.id===ap.job_id):null;
         return`<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-weight:700;min-width:60px;">${t.name||'—'}</span>
+          <span style="font-weight:700;min-width:60px;">${t.name||'—'}</span>${scoutMade(t)?'':'<span title="발굴파트 팀원이 인재영입 페이지에서 등록한 사람이 아니라서 인원 숫자에는 넣지 않아요" style="font-size:10px;color:var(--text3);background:#f1f3f6;border-radius:8px;padding:1px 6px;">발굴 외 등록</span>'}
           <span style="color:var(--text3);">${t.job||'—'}</span>
           ${t.phone?`<span style="color:var(--text3);">${t.phone}</span>`:''}
           ${t.availability_status?`<span style="padding:1px 7px;border-radius:10px;font-size:10px;font-weight:700;background:${t.availability_status==='가용'?'var(--green-bg)':'var(--bg)'};color:${t.availability_status==='가용'?'var(--green)':'var(--text3)'};">${t.availability_status}</span>`:''}
@@ -10794,7 +10803,8 @@ function dedupTalList(list){
   /* 2026-12-21: 연락처가 없는 기록은, 같은 이름의 연락처 있는 기록이 이 목록에 있으면 같은 사람의 포트폴리오 등으로 보고 감춘다 (화면에서만 · 기록은 그대로) */
   const _dg=x=>String(x.phone||'').replace(/\D/g,'').length>=9,_nm=x=>String(x.name||'').trim();
   const withPh=new Set(out.filter(x=>_dg(x)&&_nm(x)).map(_nm));
-  return out.filter(x=>_dg(x)||!_nm(x)||!withPh.has(_nm(x)));
+  const _S=tlOrgNameSet(out);
+  return out.filter(x=>(_dg(x)||!_nm(x)||!withPh.has(_nm(x)))&&!isDupPf(x,_S));
 }
 function switchOrgTalentTab(tabKey,orgId){
   const orgTals=dedupTalList(cache.talents.filter(t=>(t.source_org_id||t.org_id)===orgId));
@@ -10808,7 +10818,7 @@ function switchOrgTalentTab(tabKey,orgId){
   const renderRow=(t,ap)=>{
     const apJob=ap?.job_id?cache.jobs.find(j=>j.id===ap.job_id):null;
     return`<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <span style="font-weight:700;min-width:60px;">${t.name||'—'}</span>
+      <span style="font-weight:700;min-width:60px;">${t.name||'—'}</span>${scoutMade(t)?'':'<span title="발굴파트 팀원이 인재영입 페이지에서 등록한 사람이 아니라서 인원 숫자에는 넣지 않아요" style="font-size:10px;color:var(--text3);background:#f1f3f6;border-radius:8px;padding:1px 6px;">발굴 외 등록</span>'}
       <span style="color:var(--text3);">${t.job||'—'}</span>
       ${t.phone?`<span style="color:var(--text3);">${t.phone}</span>`:''}
       ${t.availability_status?`<span style="padding:1px 7px;border-radius:10px;font-size:10px;font-weight:700;background:${t.availability_status==='가용'?'var(--green-bg)':'var(--bg)'};color:${t.availability_status==='가용'?'var(--green)':'var(--text3)'};">${t.availability_status}</span>`:''}
