@@ -2712,6 +2712,8 @@ button.b417bd:hover{filter:brightness(.95);text-decoration:underline}
 .t439on.t439tab3 .v359iv{padding-left:14px}
 .t439bar{align-self:stretch}.t439on .tk2form{grid-template-columns:1fr}
 .t439on .tk2f>*{flex-shrink:0}.t439bar{flex:0 0 auto}
+/* v442 기업 채용 특이사항 (채용 요청 창 맨 위) */
+.ps.hn442,.hn442{background:#FFF8E1;border:1px solid #F3D48A;border-left:5px solid #E8A317;border-radius:10px;padding:10px 14px}.hn442 b{font-size:14px;color:#7A4E00}.hn442b{margin-top:4px;font-size:14px;line-height:1.6;color:#3A2E12}
 </style>
 </head>
 <body>
@@ -19975,7 +19977,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v441";APP_VER_ON="12/21";APP_NOTE="조율 요청 채널톡 알림 · 시작은 받는 쪽 방 · 넘김 · 완료 기록은 운영 · 채용 방 양쪽에 (다른 쪽은 태그 없이)";
+APP_VER="v442";APP_VER_ON="12/21";APP_NOTE="수급 요청 원글 짧게 · 상세 · 기업 채용 특이사항은 댓글 · 조건 바뀌면 댓글 · 채용조건 조율 완료 때 요청서 반영 · 기업 DB 채용 특이사항 칸";
 
 /* ================================================================
    v208
@@ -34117,6 +34119,80 @@ shOut = (function (p) { return function (o) {
     SH.last441 = { key: key, rooms: other, reply: tk441Plain(o.reply) } } catch (e) { console.warn("[v441 조율 알림 양쪽 방]", e) }
   return rv } })(shOut);
 
+/* ==========================================================
+   v442 인재 수급 요청 스레드 정리 · 조건 변경 댓글 · 채용조건 조율 완료 반영 · 기업 채용 특이사항
+     A 채용 요청 조건(직무 · 인원 · 근무형태 · 급여 · 근무시간 · 입사일 · 계약기간 · 장애유형 · 마감 …)이 바뀌면
+       진행 중인 수급 요청 스레드에 댓글 '✏ 채용조건 변경' (태그 없음 · 한 번 저장한 것은 한 댓글)
+       · 안 보냄: 수급 요청 완료 · 취소 / 채용 요청 완료 · 취소 / 마지막 차수 이력서 전달 완료
+     B 채용조건 조율 [완료] → '채용 요청서에 반영할까요?' (처우 협의 · 근무 조건 변경과 같은 창)
+     C 수급 요청 원글 = 첫 줄(…명 채용건 공유드립니다) + 요청자 · 차수 / 첫 댓글 = ■ 매칭 기업 정보 / 다음 댓글 = [기업 채용 특이사항]
+     D 수급 요청 후속 댓글은 원글이 올라간 방으로 (알림 방을 바꾸기 전에 보낸 요청도 그 스레드에)
+     E 기업 DB › 계약 · 행정 › 채용 특이사항 (SQL: companies.hire_note) · 채용 요청 창 맨 위 고정 · 바뀌면 진행 중 스레드에 댓글
+   ========================================================== */
+/* ---------- E 칸 ---------- */
+(function () { try { /* 저장 칸은 0373 companies cols 에 hire_note */
+  var A = CFIELDS.admin, i = A.findIndex(function (f) { return f[0] === "_h" && /서류 양식/.test(f[1]) });
+  if (!A.some(function (f) { return f[0] === "hire_note" })) A.splice(i < 0 ? A.length : i, 0, ["_h", "채용 특이사항", "h"], ["hire_note", "채용 특이사항", "area"]) } catch (e) { console.warn("[v442 채용 특이사항 칸]", e) } })();
+function hn442(cid) { var c = comp(cid); return c ? String(c.hire_note || "").trim() : "" }
+function hn442Box(cid) { var v = hn442(cid); if (!v) return ""; return '<div class="ps wide hn442"><b>📌 기업 채용 특이사항</b><div class="hn442b">' + esc(v).replace(/\n/g, "<br>") + '</div></div>' }
+regAfter("v442 채용 특이사항 고정", function () { if (S.view !== "rreq" || !S.rrSel) return; var P = document.querySelector("aside.pnl"); if (!P || P.querySelector(".hn442")) return;
+  var cid = S.rrSel === "new" ? ((S.cid && S.cid.rr) || (S.rrF && S.rrF.company) || "") : ((rcOf(S.rrSel) || {}).company || ""); var h = cid && hn442Box(cid); if (!h) return;
+  var ph = P.querySelector(":scope > .ph"); if (ph) ph.insertAdjacentHTML("afterend", h); else P.insertAdjacentHTML("afterbegin", h) });
+/* ---------- 공통: 진행 중 수급 요청 ---------- */
+function sq442Live(r) { if (!r || r.status === "취소") return false; try { if (rrState(r) === "완료") return false } catch (e) {} var x = typeof rq425Last === "function" ? rq425Last(r) : null; return !(x && x.ho_on) }
+function sq442Qs(r) { if (!sq442Live(r)) return []; var seen = {}; return (DB.supq || []).filter(function (q) { if (!q || q.rr !== r.id || q.status === "완료" || q.status === "취소") return false; var k = sq276Key(q); if (seen[k]) return false; seen[k] = 1; return true }) }
+function sq442Say(q, title, text) { if (typeof shOn === "function" && !shOn("sq")) return; var r = rcOf(q.rr) || {};
+  shOut({ kind: "sq", cid: r.company || "", key: sq276Key(q), title: title, body: "", app: "", reply: text, to: [], wk: String(q.job || "").replace(/\s+\d+$/, ""), c442: 1 }) }
+/* ---------- D 원글이 있는 방으로 ---------- */
+var RM442 = null;
+rmOf = (function (p) { return function (kind) { if (RM442 && kind === "sq") return RM442.slice(); return p.apply(this, arguments) } })(rmOf);
+function sq442Rooms(key) { var L = (DB.logs || []).filter(function (l) { return l && l.table === "share" && l.row === key }); if (!L.length) return null;
+  var o = L[L.length - 1], m = /\|rm:([^|]*)/.exec(o.before || ""); return m ? m[1].split(",").filter(Boolean) : [ROOM_C] }
+/* ---------- C 원글 짧게 · 상세는 댓글 ---------- */
+function sq442Split(body) { var B = String(body || "").split("\n\n"), last = B[B.length - 1], req = B.length > 2 && /^요청 /.test(last);
+  return { root: B[0] + (req ? "\n" + last : ""), detail: B.slice(1, req ? -1 : B.length).join("\n\n") } }
+shOut = (function (p) { return function (o) {
+  if (!o || o.kind !== "sq") return p.apply(this, arguments);
+  if (o.reply) { var rm = sq442Rooms(o.key); if (!rm) return p.apply(this, arguments); RM442 = rm; try { return p.apply(this, arguments) } finally { RM442 = null } }
+  if (o.c442 || !/■ 매칭 기업 정보/.test(o.body || "")) return p.apply(this, arguments);
+  var full = typeof sq418Fix === "function" ? sq418Fix(o.body) : o.body, S2 = sq442Split(full); if (!S2.detail) return p.apply(this, arguments);
+  var rv = p.call(this, Object.assign({}, o, { body: S2.root })), key = o.key, cid = o.cid, wk = o.wk, title = o.title, note = hn442(cid);
+  var say = function (txt) { shOut({ kind: "sq", cid: cid, key: key, title: title, body: "", app: "", reply: txt, to: [], wk: wk, c442: 1 }) };
+  setTimeout(function () { try { say(S2.detail) } catch (e) { console.warn("[v442 수급 상세 댓글]", e) }
+    if (note) setTimeout(function () { try { say("[기업 채용 특이사항]\n" + note) } catch (e) {} }, SQ442_GAP) }, SQ442_WAIT);
+  return rv } })(shOut);
+var SQ442_WAIT = 9000, SQ442_GAP = 3000;/* 원글이 채널톡에 올라가 스레드를 찾을 때까지 기다림 (vw_ct_resolve 4초) */
+/* ---------- A 조건 변경 · E 특이사항 변경 → 댓글 ---------- */
+var A442_RE = /^(입사일|입사 시기|마감 요청일|주 근무일|하루 근무|휴게|시간대|급여형태|급여|근무형태|근무형태 메모|계약기간|수습|장애정도|제외 장애유형|필수 장애유형|직무 · 인원|직무 상세|\d+번 줄 직무|\d+번 줄 인원|인원)/;
+var A442Q = {}, E442Q = {};
+function a442V(v) { var s = String(v == null ? "" : v).trim(); if (!s) return "—";
+  if (/^\[/.test(s)) { try { var J = JSON.parse(s); if (Array.isArray(J)) return J.map(function (j) { return j && j.job ? j.job + " " + (j.n || 1) : "" }).filter(Boolean).join(" · ") || "—" } catch (e) {} }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return md(s); if (/^\d{4,}$/.test(s)) return (+s).toLocaleString("ko-KR"); return s.length > 80 ? s.slice(0, 80) + "…" : s }
+logChange = (function (p) { return function (table, row, label, field) { var rv = p.apply(this, arguments); try {
+  var L = DB.logs[0], f = String(field || "");
+  if (table === "recruit_requests" && A442_RE.test(f) && !/후보 직무/.test(f)) { (A442Q[row] = A442Q[row] || []).push(L); if (A442Q[row].length === 1) setTimeout(function () { a442Flush(row) }, 1500) }
+  if (table === "companies" && /채용 특이사항/.test(f)) { if (!E442Q[row]) { E442Q[row] = 1; setTimeout(function () { e442Flush(row) }, 1500) } } } catch (e) {} return rv } })(logChange);
+function a442Flush(rid) { var Q = A442Q[rid] || []; delete A442Q[rid]; var r = rcOf(rid); if (!r || !Q.length) return; var qs = sq442Qs(r); if (!qs.length) return;
+  var M = {}, O = []; Q.forEach(function (l) { var k = String(l.field || "").replace(/\s*\((채용조건 조율|처우 협의|근무 조건 변경)\)\s*$/, ""); if (!M[k]) { M[k] = { b: l.before, a: l.after }; O.push(k) } else M[k].a = l.after });
+  O = O.filter(function (k) { return String(M[k].b || "") !== String(M[k].a || "") }); if (!O.length) return;
+  var tk = Q.some(function (l) { return /\((채용조건 조율|처우 협의|근무 조건 변경)\)/.test(l.field || "") }), by = Q[Q.length - 1].by || (st(S.me) || {}).name || "";
+  var txt = "✏ 채용조건 변경" + (tk ? " (조율 결과 반영)" : "") + " · " + by + "\n" + O.map(function (k) { return "· " + k + ": " + a442V(M[k].b) + " → " + a442V(M[k].a) }).join("\n");
+  qs.forEach(function (q) { sq442Say(q, "■ 인재 수급 요청 조건 변경", txt) }); SH.last442 = txt }
+function e442Flush(cid) { delete E442Q[cid]; var v = hn442(cid), done = {}; (DB.rr || []).forEach(function (r) { if (!r || r.company !== cid) return; sq442Qs(r).forEach(function (q) { var k = sq276Key(q); if (done[k]) return; done[k] = 1;
+    sq442Say(q, "■ 기업 채용 특이사항", v ? "[기업 채용 특이사항] (변경)\n" + v : "[기업 채용 특이사항] (삭제)") }) }) }
+/* ---------- B 채용조건 조율 완료 → 반영 묻기 ---------- */
+v352Ref = (function (p) { return function (t) { if (!t || t.kind !== "채용 조건") return p.apply(this, arguments); var C = cc345Of(t), r = rcOf(t.rr); if (!C || !r) return [];
+  return C.items.map(function (it, i) { if (it.applied || it.res === "협의불가" || it.res === "보류") return null; var to = cc345Txt(it.k, cc345Val(it)), ok = it.res === "협의완료" || it.res === "일부 협의";
+    return { i: i, k: it.k, lab: cc345L(it.k) + (it.res ? " · " + it.res : " · 결과 안 고름 (요청한 값)"), from: cc345Cur(r, it.k, it.to), to: to, can: !!to, ok: ok } }).filter(Boolean) } })(v352Ref);
+v352Fin = (function (p) { return function (t, L, go) { if (!t || t.kind !== "채용 조건") return p.apply(this, arguments); var C = cc345Of(t), applied = [], now = stamp(), me = (st(S.me) || {}).name || "";
+  (L || []).forEach(function (o) { if (!o.ok || !o.can) return; var it = C && C.items[o.i]; if (!it || it.applied) return; if (!it.res) it.res = "협의완료"; cc345Put(t, it); it.applied = now; it.by = me; applied.push(cc345L(it.k)) });
+  if (applied.length) tkMsg(t, "자동", "채용 요청서에 반영 · " + applied.join(", "));
+  t._v352go = 1; t._v405go = 1;/* v405 같은 물음 다시 안 뜨게 */ try { go() } finally { delete t._v352go; delete t._v405go } } })(v352Fin);
+tk2Done = (function (p) { return function (t, res) { var self = this, a = arguments; if (!t || t._v352go || t.kind !== "채용 조건") return p.apply(self, a);
+  var L; try { L = v352Ref(t).filter(function (o) { return o.can }) } catch (e) { L = [] } if (!L.length) return p.apply(self, a);
+  S.v352Rf = { id: t.id, res: res, L: L, go: function () { p.apply(self, a) } }; v352RfShow() } })(tk2Done);
+v352RfShow = (function (p) { return function () { var rv = p.apply(this, arguments); try { var k = document.querySelector("#modal .v352rf .k"); if (k) k.textContent = k.textContent.replace("채용 조건", "채용조건 조율") } catch (e) {} return rv } })(v352RfShow);
+
 /* ============ 렌더 ============ */
 function renderMain(){
   var v=S.view,h;
@@ -34522,7 +34598,7 @@ var sb=null,READY=!LIVE,SNAP={},persisting=false,dirty=false,pT=null,pending=fal
 /* [화면 필드, DB 컬럼(생략 시 같은 이름), 형식] · 첫 줄이 기본키 · 순서 = 저장 순서(외래키 순서)
    ins: 추가만(메모 · 이력 · 작업 대기열) · del: 화면에서 지우면 DB에서도 삭제 · ro: 읽기 전용(Apps Script 가 씀) */
 var TB=[
- {k:"companies",t:"companies",cols:[["id"],["corp_code"],["name"],["display_name"],["group_name"],["biz_type"],["address"],["is_high"],["part"],["manager","manager_id"],["backup","backup_id"],["service_end","service_end_date","date"],["extra_hire"],["promotion"],["dept"],["contact_name"],["contact_phone"],["contact_email"],["work_rules"],["leave_rules"],["pay_day"],["attend_close"],["annual_schedule"],["welfare"],["special_note"],["missing_since",null,"date"],
+ {k:"companies",t:"companies",cols:[["id"],["corp_code"],["name"],["display_name"],["group_name"],["biz_type"],["address"],["is_high"],["part"],["manager","manager_id"],["backup","backup_id"],["service_end","service_end_date","date"],["extra_hire"],["promotion"],["dept"],["contact_name"],["contact_phone"],["contact_email"],["work_rules"],["leave_rules"],["pay_day"],["attend_close"],["annual_schedule"],["welfare"],["special_note"],["hire_note"]/* v442 채용 특이사항 (SQL: companies.hire_note) */,["missing_since",null,"date"],
    ["ceo"],["pay_bank"],["mail_manager"],["mail_tpl","mail_template_code"],["doc_group","doc_group_code"],["need_pdf",null,"yn"]]},
  {k:"cdocs",t:"company_documents",del:true,cols:[["id"],["company","company_id"],["doc_type"],["doc_name"],["method","submit_method"],["note"]]},
  {k:"workers",t:"workers",cols:[["id"],["name"],["birth","birth_date","date"],["phone"],["gphone","guardian_phone"],["email"],["org","org_name"],["main_contact"],["dis_type","disability_type"],["dis_level","disability_level"],["non_dis","non_disabled","bool"],["non_dis_on","non_disabled_on","date"],["flip","flip_id"]]},
