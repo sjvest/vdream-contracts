@@ -3221,6 +3221,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-21-5',date:'2026-12-21',tag:'수정',title:'기관 상세: 연락처 없는 중복 줄 감추기',body:['기관 상세 창의 인재풀 / 지원 현황에서, 연락처가 없는데 같은 이름의 연락처 있는 사람이 이미 있으면 한 사람으로 보고 감춰요. 화면에서만 정리하는 거고 기록은 지우지 않아요.']},
  {id:'2026-12-21-4',date:'2026-12-21',tag:'수정',title:'구글 챗 축하 알림에서 기관명 · 인재 이름 · 기업명을 굵게 표시',body:['신규 등록 · 합격 · 입사 알림에서 기관명과 인재 이름, 합격·입사 기업명이 굵게 보여요.']},
  {id:'2026-12-21-3',date:'2026-12-21',tag:'수정',title:'구글 챗 축하 알림의 이모티콘을 줄였어요',body:['신규 등록 · 합격 · 입사 알림마다 이모티콘을 제목 옆 1개로 줄이고 나머지는 글로만 보내요.']},
  {id:'2026-12-21-2',date:'2026-12-21',tag:'수정',title:'같은 사람이 인재영입·포트폴리오에 둘 다 있어도 합격·입사 축하 알림은 한 번만',body:['같은 사람(같은 근로자 또는 이름+연락처)이 두 곳에 등록돼 있으면 합격·입사 축하 알림이 두 번 가던 문제를 고쳤어요.']},
@@ -10790,7 +10791,10 @@ function dedupTalList(list){
     const cur=seen.get(key);
     if(sc(t)>sc(cur)){out[out.indexOf(cur)]=t;seen.set(key,t);}
   });
-  return out;
+  /* 2026-12-21: 연락처가 없는 기록은, 같은 이름의 연락처 있는 기록이 이 목록에 있으면 같은 사람의 포트폴리오 등으로 보고 감춘다 (화면에서만 · 기록은 그대로) */
+  const _dg=x=>String(x.phone||'').replace(/\D/g,'').length>=9,_nm=x=>String(x.name||'').trim();
+  const withPh=new Set(out.filter(x=>_dg(x)&&_nm(x)).map(_nm));
+  return out.filter(x=>_dg(x)||!_nm(x)||!withPh.has(_nm(x)));
 }
 function switchOrgTalentTab(tabKey,orgId){
   const orgTals=dedupTalList(cache.talents.filter(t=>(t.source_org_id||t.org_id)===orgId));
