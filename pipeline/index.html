@@ -68,7 +68,7 @@ var CONF_T={organizations:"기관",org_contact_logs:"소통 기록"};
 var _cq=[],_ct=null;
 function cheerSend(text){if(!R||!text)return;R.from("gas_jobs").insert({id:uid(),kind:"chat_msg",ref_id:"pl",payload:{text:text,by:myName()},status:"queued",attempts:0,requested_by:ME&&ME.id||null,requested_by_name:myName()}).then(function(){},function(){})}
 function cheerQ(kind,line,full){_cq.push({k:kind,l:line,f:full});clearTimeout(_ct);_ct=setTimeout(function(){var q=_cq;_cq=[];var rg=q.filter(function(x){return x.k==="reg"});q.filter(function(x){return x.k!=="reg"}).forEach(function(x){cheerSend(x.f)});
-  if(rg.length>3)cheerSend("🎊🎊 신규 인재 "+rg.length+"명이 한꺼번에 등록됐어요! 🎊🎊\n"+rg.map(function(x){return"· "+x.l}).join("\n"));else rg.forEach(function(x){cheerSend(x.f)})},1200)}
+  if(rg.length>1)cheerSend("🎊🎊 신규 인재 "+rg.length+"명이 한꺼번에 등록됐어요! 🎊🎊\n"+rg.map(function(x){return"· "+x.l}).join("\n")+"\n(등록: "+myName()+")");else rg.forEach(function(x){cheerSend(x.f)})},1200)}
 function cheerOrg(x){var o=rFind("organizations",x.src_org_id);return o?(o.short_name||o.full_name||""):""}
 function cheerMon(x){var k=kst(x.created_at||"");var m=parseInt(String(k).slice(5,7),10);return m?m+"월":""}
 function cheerBefore(x){var pl=plOf(x)||{};return{st:pl.status||"",jd:pl.join_date||"",ch:Object.assign({},pl.cheer||{})}}
@@ -2257,13 +2257,7 @@ input[type=datetime-local]{-webkit-font-smoothing:antialiased;font-family:'Prete
     <div id="talent-modal-job-banner" style="display:none;margin-bottom:12px;padding:8px 12px;background:var(--accent-bg);color:var(--accent);border-radius:6px;font-size:12px;font-weight:700;"></div>
     <div class="fg" style="margin-bottom:16px;">
       <label>등록 인원 수</label>
-      <select id="talent-count" onchange="renderTalentForms()" style="font-size:13px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;width:100px;">
-        <option value="1">1명</option>
-        <option value="2">2명</option>
-        <option value="3">3명</option>
-        <option value="4">4명</option>
-        <option value="5">5명</option>
-      </select>
+      <select id="talent-count" onchange="renderTalentForms()" style="display:none"><option value="1">1명</option><option value="2">2명</option><option value="3">3명</option><option value="4">4명</option><option value="5">5명</option><option value="6">6명</option><option value="7">7명</option><option value="8">8명</option><option value="9">9명</option><option value="10">10명</option></select><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b id="talent-count-label" style="font-size:13px">1명</b><button type="button" class="btn btn-sm btn-primary" onclick="addTalentRow()">+ 지원자 추가</button><button type="button" class="btn btn-sm btn-ghost" onclick="removeTalentRow()">− 마지막 줄 빼기</button><span style="font-size:11px;color:var(--text3)">같은 기관 여러 명을 한 번에 등록하면 구글 챗 알림도 한 번에 가요 (최대 10명)</span></div>
     </div>
     <div class="fg-row fg-2" style="margin-bottom:10px;">
       <div class="fg"><label>영입 채널 *</label>
@@ -3223,6 +3217,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-21-1',date:'2026-12-21',tag:'새 기능',title:'영입 인재 등록: [+ 지원자 추가] 버튼으로 한 번에 여러 명 등록 · 묶음 알림에 등록자 표시',body:['영입 인재 등록 창에서 [+ 지원자 추가]를 눌러 같은 기관 지원자를 최대 10명까지 한 번에 등록할 수 있어요. 입력한 내용은 줄을 추가해도 그대로 남아요.','2명 이상을 한꺼번에 등록하면 구글 챗 신규 등록 알림이 한 번에 묶여 나가고, 맨 아래에 (등록: 이름)이 같이 표시돼요.']},
  {id:'2026-12-16-6',date:'2026-12-16',tag:'새 기능',title:'인재 목록 위에 "채용지원 새 소식"',body:['운영페이지 채용부서가 최근 14일 안에 등록 · 변경한 지원 건(송부 · 서류 · 면접 · 최종)이 인재 목록 위에 떠요','[인재 보기]로 상세를 열어 이력을 보고, [확인]을 누르면 내 화면에서 사라져요. 그 건이 또 바뀌면 다시 떠요 (확인 기록은 이 브라우저 · 내 이름 기준)']},
  {id:'2026-12-16-5',date:'2026-12-16',tag:'새 기능',title:'인재 상세에 "채용지원 이력" 추가',body:['운영페이지에서 채용부서가 등록한 지원 건(기업 · 직무 · 서류 · 면접 · 최종 결과)이 인재 상세에 날짜순으로 보여요. 운영에서 고치면 그대로 반영돼요','같은 사람은 운영의 인재 연결이나 연락처가 같을 때만 이어요 (이름만으로는 잇지 않아요)']},
  {id:'2026-12-16-4',date:'2026-12-16',tag:'수정',title:'채용 건 목록: 운영에서 값을 고쳐도 표 모양이 깨지지 않게',body:['기업명 · 직무 · 담당자에 특수문자나 아주 긴 글이 들어가도 표가 깨지지 않고, 직무는 3줄까지만 보이고 나머지는 마우스를 올리면 보여요']},
@@ -5993,7 +5988,7 @@ function renderTalentForms(){
   const count=parseInt(document.getElementById('talent-count').value);
   talentLinkMap={}; // 행 개수가 바뀌면 인덱스가 재배치되므로 기존 연결 상태는 초기화
   const container=document.getElementById('talent-forms-container');
-  container.innerHTML=Array.from({length:count},(_,i)=>`
+  const rowHtml=window._talentRowHtml=(i)=>`
     <div style="border:1.5px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px;background:${i%2===0?'#fafbfc':'#fff'};">
       <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;"> 지원자 ${i+1}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -6016,9 +6011,25 @@ function renderTalentForms(){
         <div class="fg" style="grid-column:1/-1;"><label>메모</label><input type="text" id="t-memo-${i}" placeholder="메모" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"></div>
       </div>
     </div>
-  `).join('');
+  `;
+  container.innerHTML=Array.from({length:count},(_,i)=>rowHtml(i)).join('');
   for(let i=0;i<count;i++)syncTalentFormDates(i);
+  const lb=document.getElementById('talent-count-label');if(lb)lb.textContent=count+'명';
 }
+function addTalentRow(){const sel=document.getElementById('talent-count'),n=parseInt(sel.value)||1;
+  if(n>=10){toast('한 번에 10명까지 등록할 수 있어요');return;}
+  if(!window._talentRowHtml){renderTalentForms();}
+  const c=document.getElementById('talent-forms-container');c.insertAdjacentHTML('beforeend',window._talentRowHtml(n));
+  sel.value=String(n+1);syncTalentFormDates(n);
+  const lb=document.getElementById('talent-count-label');if(lb)lb.textContent=(n+1)+'명';
+  const el=document.getElementById('t-name-'+n);if(el){try{el.scrollIntoView({block:'center'})}catch(e){}el.focus()}}
+function removeTalentRow(){const sel=document.getElementById('talent-count'),n=parseInt(sel.value)||1;
+  if(n<=1){toast('최소 1명은 있어야 해요');return;}
+  const v=function(id){const e=document.getElementById(id+(n-1));return e?String(e.value||'').trim():''};
+  if((v('t-name-')||v('t-phone-')||v('t-memo-'))&&!confirm((n)+'번째 줄에 입력한 내용이 있어요. 이 줄을 빼도 될까요?'))return;
+  const c=document.getElementById('talent-forms-container');if(c.lastElementChild)c.lastElementChild.remove();
+  delete talentLinkMap[n-1];sel.value=String(n-1);
+  const lb=document.getElementById('talent-count-label');if(lb)lb.textContent=(n-1)+'명';}
 // 상태에 맞지 않는 날짜 칸은 잠가서 같이 선택/저장되지 않게 한다 (인재등록·채용지원 등록 시 입사일이 같이 들어가던 문제)
 function syncTalentFormDates(i){
   const st=document.getElementById(`t-status-${i}`)?.value||'인재등록';
