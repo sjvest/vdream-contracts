@@ -19975,7 +19975,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v440";APP_VER_ON="12/21";APP_NOTE="면접 일정 만들기 ① 후보 탭 화면 깨짐 고침 (요청한 쪽 · 무엇을 · 후보 목록이 눌려 보이던 것)";
+APP_VER="v441";APP_VER_ON="12/21";APP_NOTE="조율 요청 채널톡 알림 · 시작은 받는 쪽 방 · 넘김 · 완료 기록은 운영 · 채용 방 양쪽에 (다른 쪽은 태그 없이)";
 
 /* ================================================================
    v208
@@ -34077,6 +34077,45 @@ rm276Card = (function (p) { return function (k) { var h = p.apply(this, argument
 shSetHtml = (function (p) { return function () { var h = p.apply(this, arguments);
   return h.replace(/<div class="sh277miss">([^<]*)<\/div>/, function (all, tx) { var L = tx.split(" 방에 채널이 없어요"), n = L[0].split(" · ").filter(function (x) { return x !== ROOM_SQ });
     return n.length ? '<div class="sh277miss">' + n.join(" · ") + " 방에 채널이 없어요" + L.slice(1).join(" 방에 채널이 없어요") + '</div>' : "" }) } })(shSetHtml);
+
+/* ==========================================================
+   v441 조율 요청 채널톡 알림 · 히스토리는 양쪽 방에
+     · 시작(조율을 만들 때 첫 알림) = 지금처럼 받는 쪽 방에만
+     · 그 뒤(차례 넘김 · 완료) = '조율 요청 · 채용파트로' 방 + '조율 요청 · 운영파트로' 방 모두 · 같은 방이면 한 번만
+       - 받는 쪽 방 = 지금 알림 그대로 (처리자 태그를 답글 첫 줄로)
+       - 다른 쪽 방 = 태그(멘션) 없이 기록만 · 앱 알림함에는 안 넣음
+       - 그 방에 원글이 없으면 첫 기록이 새 글 · 다음부터 답글 (방마다 한 스레드)
+     · 넘길 때 남긴 자동 요약(예: 근무 조건 변경 회신 · 동의 2 → 운영 차례)을 답글에 한 줄로
+     · 보낼 방에 채널이 없으면 보낸 기록에 '채널 없음 · 안 보냄'으로 남김 (예전엔 아무 표시 없이 안 보냄)
+   ========================================================== */
+var TK441_K = { tkq: "tka", tka: "tkq" };
+function tk441Talk(key) { var m = /^tk\|(.+)$/.exec(String(key || "")); return m ? (DB.talks || []).find(function (t) { return t && t.id === m[1] }) : null }
+function tk441Key(t) { var g = t && t.conf && t.conf.grp; return "tk|" + (g || t.id) }
+function tk441Started(t) { var k1 = "tk|" + t.id, k2 = tk441Key(t);
+  var had = (DB.logs || []).some(function (l) { return l && l.table === "share" && (l.row === k1 || l.row === k2 || String(l.row || "").indexOf(k2 + "|r:") === 0) });
+  if (had) return true; var at = Date.parse(String(t.at || "").replace(" ", "T")); return !(at && Date.now() - at < 15 * 60 * 1000) }
+function tk441Plain(s) { return String(s || "").replace(/<link type="(?:manager|team)"[^>]*>@?([^<]*)<\/link>/g, "$1").replace(/(^|[\s(])@(?=\S)/g, "$1") }
+function tk441Top(s) { if (typeof s !== "string") return s; var L = s.split("\n"), i = L.findIndex(function (x) { return /^▶ 처리자:/.test(x) }); if (i <= 0) return s; var x = L.splice(i, 1)[0]; return [x].concat(L).join("\n") }
+function tk441Sum(t) { var m = (t.msgs || []).slice(-1)[0]; if (!m || m.who !== "자동" || !/차례/.test(m.text || "")) return ""; var at = Date.parse(String(m.at || "").replace(" ", "T")); if (at && Date.now() - at > 3 * 60 * 1000) return "";
+  return "· " + String(m.text).replace(/\s+/g, " ").slice(0, 160) }
+function tk441Rooms(kind) { try { return rmOf(kind) } catch (e) { return [] } }
+var TK441_Q = {};
+shOut = (function (p) { return function (o) {
+  var t = o && TK441_K[o.kind] && tk441Talk(o.key); if (!t || o.c441) return p.apply(this, arguments);
+  var started = tk441Started(t), sum = tk441Sum(t);
+  o = Object.assign({}, o); if (started) { o.reply = tk441Top(o.reply); if (sum && o.reply && o.reply.indexOf(sum) < 0) o.reply += "\n" + sum }
+  /* 채널 없는 방 기록 */
+  try { var miss = tk441Rooms(o.kind).filter(function (r) { return typeof rmGrp === "function" && !rmGrp(r) });
+    if (miss.length) { SH.mute++; try { logChange("share", "nogrp|" + o.key, o.title, "채널 없음 · 안 보냄", "k:" + o.kind + "|rm:" + miss.join(","), "", "내부") } finally { SH.mute-- } } } catch (e) {}
+  var rv = p.call(this, o);
+  if (!started) return rv;
+  try { var mine = tk441Rooms(o.kind), other = tk441Rooms(TK441_K[o.kind]).filter(function (r) { return mine.indexOf(r) < 0 });
+    if (!other.length || typeof LIVE === "undefined" || !LIVE || typeof sb === "undefined" || !sb) return rv;
+    var key = tk441Key(t), q = key + "|" + o.kind; if (TK441_Q[q]) return rv;/* 묶음(v425)은 한 번만 */ TK441_Q[q] = 1; setTimeout(function () { delete TK441_Q[q] }, 0);
+    var me = (st(S.me) || {}).name || "";
+    other.forEach(function (rk) { if (!rmGrp(rk)) return; shRpc(rmChan(rk), rk === ROOM_C ? key : key + "|r:" + rk, tk441Plain(o.title), tk441Plain(o.body), tk441Plain(o.reply), null, false, { kind: o.kind, by: me, cid: o.cid, room: rk, copy: 1 }) });
+    SH.last441 = { key: key, rooms: other, reply: tk441Plain(o.reply) } } catch (e) { console.warn("[v441 조율 알림 양쪽 방]", e) }
+  return rv } })(shOut);
 
 /* ============ 렌더 ============ */
 function renderMain(){
