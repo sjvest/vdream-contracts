@@ -68,7 +68,7 @@ var CONF_T={organizations:"기관",org_contact_logs:"소통 기록"};
 var _cq=[],_ct=null;
 function cheerSend(text){if(!R||!text)return;R.from("gas_jobs").insert({id:uid(),kind:"chat_msg",ref_id:"pl",payload:{text:text,by:myName()},status:"queued",attempts:0,requested_by:ME&&ME.id||null,requested_by_name:myName()}).then(function(){},function(){})}
 function cheerQ(kind,line,full){_cq.push({k:kind,l:line,f:full});clearTimeout(_ct);_ct=setTimeout(function(){var q=_cq;_cq=[];var rg=q.filter(function(x){return x.k==="reg"});var _sn={};q.filter(function(x){return x.k!=="reg"}).forEach(function(x){if(_sn[x.f])return;_sn[x.f]=1;cheerSend(x.f)});
-  if(rg.length>1)cheerSend("🎊🎊 신규 인재 "+rg.length+"명이 한꺼번에 등록됐어요! 🎊🎊\n"+rg.map(function(x){return"· "+x.l}).join("\n")+"\n(등록: "+myName()+")");else rg.forEach(function(x){cheerSend(x.f)})},1200)}
+  if(rg.length>1)cheerSend("🎊 신규 인재 "+rg.length+"명이 한꺼번에 등록됐어요!\n"+rg.map(function(x){return"· "+x.l}).join("\n")+"\n(등록: "+myName()+")");else rg.forEach(function(x){cheerSend(x.f)})},1200)}
 function cheerOrg(x){var o=rFind("organizations",x.src_org_id);return o?(o.short_name||o.full_name||""):""}
 function cheerMon(x){var k=kst(x.created_at||"");var m=parseInt(String(k).slice(5,7),10);return m?m+"월":""}
 function cheerBefore(x){var pl=plOf(x)||{};return{st:pl.status||"",jd:pl.join_date||"",ch:Object.assign({},pl.cheer||{})}}
@@ -77,8 +77,8 @@ function cheerAfter(t,x,b){if(!x||!x.src_org_id)return;var pl=plOf(x)||{};if(pl.
   var kind=hireNow&&!sent.hire?"hire":passNow&&!sent.pass&&!sent.hire?"pass":"";if(!kind)return;
   var org=cheerOrg(x),mon=cheerMon(x),comp=pl.hire_company||"";if(!org||!comp)return;
   var who=(mon?mon+"에 신규 등록된 ":"")+org+" "+(x.name||"")+" 님이 "+comp+"에 ";
-  var full=kind==="hire"?"🥳🥳🥳 입사를 축하합니다! 🥳🥳🥳\n"+who+"입사했어요! 🚀"+(pl.join_date?" (입사일 "+pl.join_date+")":"")+"\n기관을 통해 지원한 분의 입사 소식이에요 👏👏👏"
-    :"🎉🎉🎉 합격을 축하합니다! 🎉🎉🎉\n"+who+"최종 합격했어요! 🎊\n기관을 통해 지원한 분의 합격 소식이에요 👏👏👏";
+  var full=kind==="hire"?"🥳 입사를 축하합니다!\n"+who+"입사했어요!"+(pl.join_date?" (입사일 "+pl.join_date+")":"")+"\n기관을 통해 지원한 분의 입사 소식이에요."
+    :"🎉 합격을 축하합니다!\n"+who+"최종 합격했어요!\n기관을 통해 지원한 분의 합격 소식이에요.";
   var ch=Object.assign({},sent);ch.pass=1;if(kind==="hire")ch.hire=1;var np=plPatch(x,{cheer:ch});
   var ph0=String(x.phone||"").replace(/\D/g,""),dup=raw("talent_picks").concat(raw("portfolios")).some(function(y){if(y===x||!y)return false;
     if(!((x.worker_id&&y.worker_id===x.worker_id)||(ph0.length>=9&&y.name===x.name&&String(y.phone||"").replace(/\D/g,"")===ph0)))return false;
@@ -293,7 +293,7 @@ VT.talents={deps:["staff","organizations","talent_picks","portfolios","workers",
     var row=Object.assign({id:id,source:o?"기관 추천":"담당자 추천",origin:o?"기관 추천":"담당자 추천",status:"대기",reason:p.memo||"",links:[],wish_hours_list:[],created_by_name:p.created_by_name||myName(),created_at:new Date().toISOString(),pl:Object.assign({src:"pl"},m.pl)},m.x);
     if(!("birth_date" in((raw.talent_picks||[])[0]||{birth_date:1})))delete row.birth_date;
     var cheerReg=!!(o&&row.src_org_id&&!(row.pl&&row.pl.is_test));if(cheerReg)row.pl=Object.assign({},row.pl,{cheer:{reg:1}});
-    return rIns("talent_picks",row).then(function(x){if(cheerReg){try{var og=cheerOrg(x);if(og)cheerQ("reg",og+" "+(x.name||""),"🎊🎊 신규 인재 등록! 🎊🎊\n"+og+" 지원자 "+(x.name||"")+" 님이 신규 인재로 등록됐어요! 👏\n기관을 통해 지원자가 또 한 명 들어왔어요 🔥"+(myName()?" (등록: "+myName()+")":""))}catch(e){console.warn(e)}}return talOld("tl",x)})},
+    return rIns("talent_picks",row).then(function(x){if(cheerReg){try{var og=cheerOrg(x);if(og)cheerQ("reg",og+" "+(x.name||""),"🎊 신규 인재 등록!\n"+og+" 지원자 "+(x.name||"")+" 님이 신규 인재로 등록됐어요.\n기관을 통해 지원자가 또 한 명 들어왔어요."+(myName()?" (등록: "+myName()+")":""))}catch(e){console.warn(e)}}return talOld("tl",x)})},
   upd:function(old,p){if(old._k==="wk"){var w=rFind("workers",old._vw);/* 2026-11-30: 같은 근로자의 추천인재가 이미 있으면 새로 만들지 않고 그 줄을 쓴다. 새로 만들 때도 연계완료로 넣지 않는다(입사 연결·확인은 따로) */var exT=(raw.talent_picks||[]).find(function(r){return r.worker_id===w.id});if(exT)return VT.talents.upd(talOld("tl",exT),p);return rIns("talent_picks",{id:uid(),worker_id:w.id,source:"기관 추천",origin:"기관 추천",status:"대기",reason:"발굴 앱 · 기관 소속 근로자",links:[],wish_hours_list:[],src_org_id:w.org_id,created_by_name:myName(),created_at:new Date().toISOString(),pl:{src:"pl"}}).then(function(t){return VT.talents.upd(talOld("tl",t),p)})}
     var tb=old._k==="pf"?"portfolios":"talent_picks",t=rFind(tb,old._vw);if(!t)return Promise.reject(new Error("인재를 찾지 못했어요"));var P=[];
     if("files" in p)P.push(blobPut("tfiles:"+talKey(old._k,t.id),p.files&&p.files.length?p.files.filter(function(f){return f&&f.data&&!/^https?:/.test(f.data)||!f.url}):null));
@@ -3220,6 +3220,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+ {id:'2026-12-21-3',date:'2026-12-21',tag:'수정',title:'구글 챗 축하 알림의 이모티콘을 줄였어요',body:['신규 등록 · 합격 · 입사 알림마다 이모티콘을 제목 옆 1개로 줄이고 나머지는 글로만 보내요.']},
  {id:'2026-12-21-2',date:'2026-12-21',tag:'수정',title:'같은 사람이 인재영입·포트폴리오에 둘 다 있어도 합격·입사 축하 알림은 한 번만',body:['같은 사람(같은 근로자 또는 이름+연락처)이 두 곳에 등록돼 있으면 합격·입사 축하 알림이 두 번 가던 문제를 고쳤어요.']},
  {id:'2026-12-21-1',date:'2026-12-21',tag:'새 기능',title:'영입 인재 등록: [+ 지원자 추가] 버튼으로 한 번에 여러 명 등록 · 묶음 알림에 등록자 표시',body:['영입 인재 등록 창에서 [+ 지원자 추가]를 눌러 같은 기관 지원자를 최대 10명까지 한 번에 등록할 수 있어요. 입력한 내용은 줄을 추가해도 그대로 남아요.','2명 이상을 한꺼번에 등록하면 구글 챗 신규 등록 알림이 한 번에 묶여 나가고, 맨 아래에 (등록: 이름)이 같이 표시돼요.']},
  {id:'2026-12-16-6',date:'2026-12-16',tag:'새 기능',title:'인재 목록 위에 "채용지원 새 소식"',body:['운영페이지 채용부서가 최근 14일 안에 등록 · 변경한 지원 건(송부 · 서류 · 면접 · 최종)이 인재 목록 위에 떠요','[인재 보기]로 상세를 열어 이력을 보고, [확인]을 누르면 내 화면에서 사라져요. 그 건이 또 바뀌면 다시 떠요 (확인 기록은 이 브라우저 · 내 이름 기준)']},
