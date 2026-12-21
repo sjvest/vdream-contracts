@@ -2684,6 +2684,12 @@ button.b417bd:hover{filter:brightness(.95);text-decoration:underline}
 .rr433shut{opacity:.85;background:#F7F7FA}.rr433h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 4px}.rr433shut .rrcomm{opacity:.85;padding:0 8px 8px}
 /* v437 ① 아직 채용파트에 안 감 */
 .tk437warn{background:#FFF7EC;border-left:3px solid #F7941C;border-radius:0 8px 8px 0;padding:6px 10px;margin:2px 0 8px;font-size:13px;line-height:1.6}
+/* v438 면접 일시 */
+.tk438{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}.tk438 input[type=date]{width:140px}.tk438 input[type=time]{width:112px}.tk438 select{width:auto}
+.tk438pv{font-size:12.5px;color:#0F6B63;font-weight:600}.tk438h{flex-basis:100%;margin-top:2px}
+.tk438new{border:1px solid #D9D4EE;border-radius:10px;padding:8px 10px;margin:8px 0;background:#FBFAFF}.tk438new.need{border:2px solid #4FB3A5;background:#F4FAF8}
+.tk438nh{margin-bottom:6px}.tk438sl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.tk438no{color:#B45309}.tk438rd{margin-top:6px;background:#FFF7EC;border-radius:8px;padding:4px 8px}
+.tk438new.shake{animation:tk438sh .3s 2}@keyframes tk438sh{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
 </style>
 </head>
 <body>
@@ -19947,7 +19953,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v437";APP_VER_ON="12/21";APP_NOTE="면접 조율 ① 단계: 알림은 [채용에 요청] 때 · 아직 안 갔어요 안내 · 30분 멈춤 할 일 · 요청 내용 일시 자동 채우기";
+APP_VER="v438";APP_VER_ON="12/21";APP_NOTE="면접 일정: 만들기 화면에서 일시까지 한 번에 (바로 채용 차례) · 일시 방식 3가지(시작 시각부터 · 기간 안에서 · 시각 지정) · 알림에 일시 요약";
 
 /* ================================================================
    v208
@@ -33626,7 +33632,7 @@ tk427Sync = function () { (DB.jobs || []).forEach(function (j) { if (j.kind !== 
   }) };
 simJob = (function (p) { return function (j) { if (j.kind === "iv_send" && (j.payload || {}).op === "tbl") { j.result = { ok: true, sent: {}, tbl: { ok: true, to: (j.payload || {}).rec_to || [], at: stamp() } }; return } return p.apply(this, arguments) } })(simJob);
 /* 운영파트가 면접 일정을 만들면 ① 단계에서 일시를 맞추고 [채용에 요청] */
-document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="tk2-create"]'); if (!b) return; var F = S.tkNew; if (!F || F.kind !== "면접 일정" || F.mode === "배정") return;
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="tk2-create"]'); if (!b) return; var F = S.tkNew; if (!F || F.kind !== "면접 일정" || F.mode === "배정" || (F.sl438 || []).length) return;/* v438 만들기 화면에서 일시를 넣었으면 ① 없이 바로 ② */
   if (!(tk2MyPart() === "운영파트" || S.role === "admin")) return; var n0 = (DB.talks || []).length;
   setTimeout(function () { var x = (DB.talks || []).length > n0 ? DB.talks[DB.talks.length - 1] : null; if (!x || x.kind !== "면접 일정") return; iv5Set(x, { step: 1 }); x.turn = "ops"; S.tk2O = S.tk2O || {}; S.tk2O[x.id] = true; if (typeof tk437Made === "function") tk437Made(x); tkSave(); render() }, 0) }, true);/* v437 0: 첫 알림(v365)보다 먼저 ① 로 */
 /* 예전 ⑤(운영 확인) 단계 조율 → 완료 (면접 테이블은 이미 손으로 보냄) */
@@ -33893,6 +33899,84 @@ regTodo("v437 면접 조율 채용에 요청 안 함", function (L) { L.forEach(
   o.task = "[조율 요청] " + String(o.task || "").replace(/^\[조율 요청\]\s*/, "").replace(/ · [^·]*$/, "") + " · 일시 넣고 [채용에 요청] (아직 채용파트에 안 감)" + (late ? " · 30분 넘음" : "");
   var m = (t.msgs || []).find(function (x) { return x && x.who !== "자동" }), s = m && (DB.staff || []).find(function (y) { return y.name === m.by }); if (s) o.assignee = s.id;
   if (late) o.fixedDue = TODAY }) });
+
+/* ==========================================================
+   v438 면접 일시 정하기
+     ① 면접 일정 [조율 요청 만들기] 화면에서 면접 방식 · 일시 · 후보 · 요청 내용을 한 번에 → [만들기] = 바로 ② 채용 차례 (① 단계 없음)
+        일시가 없으면 만들기 막음 · 요청 내용에 날짜 · 시각이 있으면 [요청 내용에서 일시 넣기]
+     ② 일시 정하는 방식 3가지 (만들기 화면 · 카드의 가능 일시 고치기 · 예전 ① 화면 같은 모양)
+        시작 시각부터(기본): 날짜 · 시작 시각 · 간격 → 후보 수(+여유)만큼 칸 · 기간 안에서: 날짜~날짜 · 오전/오후/종일 → 채용이 후보와 정함
+        시각 지정: 고객사가 준 시각 하나씩
+     ③ 채널톡 알림: '면접: 화상 · 일시 요약' · 요청자가 비면 만든 사람
+   ========================================================== */
+var TK438_M = [["seq", "시작 시각부터"], ["per", "기간 안에서"], ["at", "시각 지정"]], TK438_PER = [10, 15, 20, 30];
+var TK438_HINT = { seq: "후보 수만큼 시작 시각부터 간격마다 한 명씩 칸이 생겨요 · 채용파트는 후보에게 순서만 정해 줘요", per: "그 기간 안에서 채용파트가 후보와 시각을 정해요 · 고객사 확인 필요", at: "고객사가 준 시각을 하나씩 더해요" };
+function tk438G(sc) { if (sc === "new") { var F = S.tkNew || {}; F.g438 = F.g438 || { m: "seq", per: 10, x: 0, rg: "all" }; return F.g438 } var t = tkOf(sc), g = Object.assign({ m: "seq", per: 10, x: 0, rg: "all" }, iv7Gen(t).g438 || {}); return g }
+function tk438Put(sc, o) { if (sc === "new") { Object.assign(tk438G("new"), o); return } var t = tkOf(sc); if (!t) return; var g = iv7Gen(t); tk3SetA(t, { gen: Object.assign({}, g, { g438: Object.assign({}, tk438G(sc), o), mc: 1 }) }) }
+function tk438N(sc) { return sc === "new" ? ((S.tkNew || {}).ck || []).length : tk428Rows(tkOf(sc)).length }
+function tk438Min(s) { var m = /^(\d{1,2}):(\d{2})/.exec(s || ""); return m ? +m[1] * 60 + +m[2] : null }
+function tk438Hm(n) { return pad(Math.floor(n / 60)) + ":" + pad(n % 60) }
+function tk438Make(sc) { var g = tk438G(sc), L = [];
+  if (g.m === "seq") { var a = tk438Min(g.t), n = Math.max(1, tk438N(sc)) + (+g.x || 0); if (!g.d || a == null) return { err: "날짜와 시작 시각을 넣어 주세요" }; for (var i = 0; i < n; i++) L.push({ d: g.d, wd: "", k: "at", t: tk438Hm(a + i * (+g.per || 10)), t2: "", cap: 1 }); return { L: L, lab: tk3Wd(g.d) + " " + g.t + "부터 " + (+g.per || 10) + "분 간격 " + n + "칸" } }
+  if (g.m === "per") { if (!g.d) return { err: "날짜를 넣어 주세요" }; var e = g.d2 && g.d2 >= g.d ? g.d2 : g.d, rg = IV7_RG[g.rg] || IV7_RG.all; for (var d = g.d, k = 0; d <= e && k < 14; d = addD(d, 1), k++) L.push({ d: d, wd: "", k: "range", t: rg[0], t2: rg[1], cap: 99 }); return { L: L, lab: tk3Wd(g.d) + (e !== g.d ? "~" + tk3Wd(e) : "") + " " + rg[2] + " 중 (채용파트가 후보와 정함)" } }
+  if (!g.d || tk438Min(g.t) == null) return { err: "날짜와 시각을 넣어 주세요" }; return { L: [{ d: g.d, wd: "", k: "at", t: g.t, t2: "", cap: 1 }], lab: tk3Wd(g.d) + " " + g.t } }
+function tk438Pv(sc) { var g = tk438G(sc); if (g.m !== "seq") return ""; var r = tk438Make(sc); return r.L ? '<span class="tk438pv">→ ' + esc(r.L.map(function (s) { return s.t }).join(" / ")) + '</span>' : "" }
+function tk438Html(sc) { var g = tk438G(sc), m = g.m, n = tk438N(sc), inp = function (k, type, lab, extra) { return '<input type="' + type + '" data-tk438="' + esc(sc) + '|' + k + '" value="' + esc(g[k] || "") + '" aria-label="' + lab + '"' + (extra || "") + '>' };
+  var sel = function (k, opts) { return '<select data-tk438="' + esc(sc) + '|' + k + '" data-nosbx>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(g[k]) === String(o[0]) ? " selected" : "") + '>' + o[1] + '</option>' }).join("") + '</select>' };
+  var h = '<div class="tk438"><span class="seg sm">' + TK438_M.map(function (x) { return '<button type="button" class="' + (m === x[0] ? "on" : "") + '" data-act="tk438-mode" data-sc="' + esc(sc) + '" data-v="' + x[0] + '">' + x[1] + '</button>' }).join("") + '</span> ';
+  if (m === "seq") h += inp("d", "date", "날짜") + inp("t", "time", "시작 시각", ' step="300"') + sel("per", TK438_PER.map(function (p) { return [p, p + "분 간격"] })) + '<span class="small muted">후보 ' + n + '명</span>' + sel("x", [[0, "여유 없음"], [1, "여유 +1"], [2, "여유 +2"]]) + '<button type="button" class="btn xs act" data-act="tk438-make" data-sc="' + esc(sc) + '">' + (Math.max(1, n) + (+g.x || 0)) + '칸 만들기</button>' + tk438Pv(sc);
+  else if (m === "per") h += inp("d", "date", "시작 날짜") + '<span class="small">~</span>' + inp("d2", "date", "끝 날짜 (하루면 비움)") + sel("rg", [["all", "종일 (09~18시)"], ["am", "오전 (09~12시)"], ["pm", "오후 (13~18시)"]]) + '<button type="button" class="btn xs act" data-act="tk438-make" data-sc="' + esc(sc) + '">기간 넣기</button>';
+  else h += inp("d", "date", "날짜") + inp("t", "time", "시각", ' step="300"') + '<button type="button" class="btn xs act" data-act="tk438-make" data-sc="' + esc(sc) + '">시각 추가</button>';
+  return h + '<br><span class="small muted tk438h">' + TK438_HINT[m] + '</span></div>' }
+/* 카드 안 (가능 일시 고치기 · 예전 ①) */
+tk427GenHtml = function (t) { return '<div class="tk3line tk427gen"><span class="tk3lab">고객사 조건</span>' + tk438Html(t.id) + '</div>' };
+/* ---------- 만들기 화면 ---------- */
+function tk438Ours(F) { return !!(F && F.kind === "면접 일정" && F.mode !== "배정" && !F.pre) }
+function tk438Read(txt) { var P = tkParse(txt || ""), A = (P.slots || []).filter(function (s) { return s.t && s.d }); if (A.length) return A.map(function (s) { return Object.assign({ cap: s.k === "at" ? 1 : 99 }, s) });
+  return tk437Dates(txt || "").map(function (d) { return { d: d, wd: "", k: "range", t: IV7_RG.all[0], t2: IV7_RG.all[1], cap: 99 } }) }
+tkNewForm = (function (p) { return function () { var h = p.apply(this, arguments); var F = S.tkNew; if (typeof h !== "string" || !tk438Ours(F)) return h; try { if (F.how === undefined) F.how = "온라인";
+  h = h.replace(/<label class="ckl iv5q">[\s\S]*?<\/label>/, "").replace(/<input data-v359pl[^>]*placeholder="접속 링크[^"]*"[^>]*>/, '<span class="small muted">구글 미트 링크는 ④ 발송 때 자동으로 만들어져요</span>');/* 예전 '바로 면접 테이블' · 접속 링크 칸 정리 */
+  var SL = F.sl438 || [], rd = !SL.length && F.text ? tk438Read(F.text) : [];
+  var box = '<div class="tk438new' + (SL.length ? "" : " need") + '"><div class="tk438nh"><b>면접 일시</b> <span class="small muted">채용파트가 이 일시로 후보와 조율해요 · 넣어야 만들 수 있어요</span></div>' + tk438Html("new") +
+    (rd.length ? '<div class="tk438rd"><span class="small">요청 내용에서 찾았어요: ' + esc(rd.map(tkSlotTxt).join(" · ")) + '</span> <button type="button" class="btn xs" data-act="tk438-read">이대로 넣기</button></div>' : "") +
+    '<div class="tk438sl">' + (SL.length ? SL.map(function (s, i) { return '<span class="chip xs">' + esc(tkSlotTxt(s)) + ' <button type="button" class="x" data-act="tk438-del" data-i="' + i + '" aria-label="빼기">×</button></span>' }).join("") + '<button type="button" class="linkbtn small" data-act="tk438-clr">모두 빼기</button>' : '<span class="small tk438no">아직 일시가 없어요</span>') + '</div></div>';
+  var i = h.lastIndexOf('<div class="tkfoot">'); return i > 0 ? h.slice(0, i) + box + h.slice(i) : h + box } catch (e) { console.warn("[v438 만들기]", e); return h } } })(tkNewForm);
+regActs({
+  "tk438-mode": function (D0) { tk438Put(D0.sc, { m: D0.v }); if (D0.sc !== "new") tkSave(); render(); return true },
+  "tk438-make": function (D0) { var r = tk438Make(D0.sc); if (r.err) { toast(r.err); return true }
+    if (D0.sc === "new") { var F = S.tkNew, have = {}; F.sl438 = F.sl438 || []; F.sl438.forEach(function (s) { have[s.d + s.k + s.t + (s.t2 || "")] = 1 }); var add = r.L.filter(function (s) { return !have[s.d + s.k + s.t + (s.t2 || "")] }); if (!add.length) { toast("이미 넣은 일시예요"); return true } F.sl438 = F.sl438.concat(add); F.lab438 = (F.lab438 ? F.lab438 + " · " : "") + r.lab; render(); return true }
+    var t = tkOf(D0.sc); if (t) tk427Push(t, r.L, r.lab); return true },
+  "tk438-read": function () { var F = S.tkNew; if (!F) return true; var L = tk438Read(F.text); if (!L.length) { toast("요청 내용에서 일시를 못 찾았어요"); return true } F.sl438 = L; F.lab438 = "요청 내용에서 읽음"; render(); return true },
+  "tk438-del": function (D0) { var F = S.tkNew; if (!F || !F.sl438) return true; F.sl438 = F.sl438.filter(function (s, i) { return i !== +D0.i }); render(); return true },
+  "tk438-clr": function () { if (S.tkNew) { S.tkNew.sl438 = []; S.tkNew.lab438 = "" } render(); return true }
+});
+document.addEventListener("change", function (ev) { var el = ev.target; if (!el || !el.dataset || !el.dataset.tk438) return; var q = el.dataset.tk438.split("|"), k = q.pop(), sc = q.join("|"), o = {}; o[k] = el.value; tk438Put(sc, o); if (sc !== "new") tkSave(); render() }, true);
+/* 요청 내용 입력 → 일시 찾기 칸 다시 그림 (가볍게) */
+document.addEventListener("input", function (ev) { var el = ev.target; if (!el || !el.dataset || el.dataset.tkn !== "text" || !tk438Ours(S.tkNew)) return; clearTimeout(window.__tk438rd); window.__tk438rd = setTimeout(function () { var b = document.querySelector(".tk438new"); if (!b || (S.tkNew.sl438 || []).length) return; var L = tk438Read(S.tkNew.text), old = b.querySelector(".tk438rd");
+  var html = L.length ? '<div class="tk438rd"><span class="small">요청 내용에서 찾았어요: ' + esc(L.map(tkSlotTxt).join(" · ")) + '</span> <button type="button" class="btn xs" data-act="tk438-read">이대로 넣기</button></div>' : ""; if (old) old.outerHTML = html || '<span></span>'; else if (html) b.querySelector(".tk438sl").insertAdjacentHTML("beforebegin", html) }, 400) });
+/* 만들기: 일시 없으면 막음 · 있으면 새 조율에 넣고 ② (v428 ① 돌리기는 건너뜀) */
+var TK438P = null;
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="tk2-create"]'); if (!b) return; var F = S.tkNew; if (!tk438Ours(F)) return;
+  if (!(F.sl438 || []).length) { ev.preventDefault(); ev.stopImmediatePropagation(); toast("면접 일시를 넣어 주세요"); var x = document.querySelector(".tk438new"); if (x) { x.classList.add("shake"); x.scrollIntoView({ block: "center", behavior: "smooth" }) } return }
+  var g = Object.assign({}, F.g438 || {}), n0 = (DB.talks || []).length; TK438P = { sl: F.sl438.slice(), lab: F.lab438 || "", g: g };
+  setTimeout(function () { var P = TK438P; TK438P = null; var x = (DB.talks || []).length > n0 ? DB.talks[DB.talks.length - 1] : null; if (!P || !x || x.kind !== "면접 일정") return;
+    x.slots = P.sl; tk3SetA(x, { gen: Object.assign({}, iv7Gen(x), { g438: P.g, mc: 1, mode: P.g.m === "per" ? "day" : "at" }) }); if (!(x.asg || {}).how) tk3SetA(x, { how: "온라인" });
+    iv5Set(x, { step: 2 }); if (x.turn !== "rec" && (tk2MyPart() === "운영파트" || S.role === "admin")) x.turn = "rec"; tkMsg(x, "자동", "가능 일시 " + P.sl.length + "개 · " + (P.lab || tk428SlotLine(x))); tkSave(); render() }, 0) }, true);
+/* 예전 ① 화면도 같은 모양 (만들기 화면에서 안 넣은 예전 조율) */
+tk428S1 = function (t, can) { var id = t.id, G = tk3G(t), ns = (t.slots || []).length, nc = tk428Rows(t).length;
+  var h = can ? tk428Now([["① 면접 방식 고르기 (" + ({ "방문": "방문", "전화": "전화" }[G.how] || "화상") + ")", true], ["② 면접 일시 넣기" + (ns ? " (" + ns + "개)" : ""), ns > 0], ["③ 대상 후보 확인" + (nc ? " (" + nc + "명)" : ""), nc > 0]], tk428Btn("tk428-req", id, "채용에 요청 →", ns > 0 && nc > 0)).replace('<div class="tk428nh">지금 할 일</div>', '<div class="tk428nh">지금 할 일</div><div class="tk437warn"><b>아직 채용파트에 안 갔어요</b> · 일시를 넣고 <b>[채용에 요청 →]</b>을 눌러야 채용파트로 넘어가요</div>').replace(/<ol>/, '<ol class="tk429ol">') : "";
+  h += tk428How(t) + (can ? '<div class="tk428ln"><span class="tk428lab">면접 일시</span>' + tk438Html(id) + '</div><div class="tk428ln"><span class="tk428lab"></span>' + ((t.slots || []).map(function (s, i) { return '<span class="chip xs">' + esc(tkSlotTxt(s)) + ' <button type="button" class="x" data-act="tk3-sldel" data-id="' + id + '" data-i="' + i + '" aria-label="빼기">×</button></span>' }).join("") || '<span class="small muted">아직 없어요</span>') + '</div>' : '<div class="tk428ln"><span class="tk428lab">가능 일시</span><span class="small">' + esc(tk428SlotLine(t)) + '</span></div>');
+  h += '<div class="tk428ln"><span class="tk428lab">대상 후보</span>' + tk428Rows(t).map(function (r) { return '<span class="chip xs">' + esc(r.o.name) + '</span>' }).join("") + (can ? '<button type="button" class="btn xs" data-act="tk3-reck" data-id="' + id + '">후보 더하기 · 빼기</button>' : "") + '</div>';
+  return h };
+/* ---------- 채널톡 알림 ---------- */
+function tk438Sum(t) { var L = t.slots || []; if (!L.length) return ""; var at = L.filter(function (s) { return (s.k || "at") === "at" && s.t }), d0 = L[0].d;
+  if (at.length === L.length && at.every(function (s) { return s.d === d0 }) && at.length > 2) return tk3Wd(d0) + " " + at[0].t + "~" + at[at.length - 1].t + " (" + at.length + "칸)";
+  var s = L.slice(0, 4).map(tkSlotTxt).join(" · "); return s + (L.length > 4 ? " 외 " + (L.length - 4) + "개" : "") }
+function tk438Maker(t) { var m = (t.msgs || []).find(function (x) { return x && x.who !== "자동" && x.by }), s = m && (DB.staff || []).find(function (y) { return y.name === m.by }); return s ? s.id : S.me }
+tk349Fmt = (function (p) { return function (t) { var F = p.apply(this, arguments); try { if (!tk428Ours(t)) return F; var sm = tk438Sum(t), rq = tk349Tag(tk438Maker(t), "ops");
+  ["body", "app", "reply"].forEach(function (k) { if (typeof F[k] !== "string") return; var v = F[k];
+    if (sm) v = v.replace(/^(면접: [^\n]*)$/m, function (a) { return a.indexOf(sm) >= 0 ? a : a + " · " + sm }); if (sm && !/^면접: /m.test(v)) v = v.replace(/(\n?▶ (요청자|보낸 사람): )/, "\n면접 일시: " + sm + "$1");
+    v = v.replace(/^—\n/m, "").replace(/▶ 요청자: —/, "▶ 요청자: " + (k === "app" ? rq.app : rq.ch)); F[k] = v }) } catch (e) { console.warn("[v438 알림]", e) } return F } })(tk349Fmt);
 
 /* ============ 렌더 ============ */
 function renderMain(){
