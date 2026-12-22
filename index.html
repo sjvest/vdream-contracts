@@ -2726,6 +2726,14 @@ table.rrc .pfln,table.rrc [data-act="onb-go"]{white-space:nowrap}
 #pf407-tb table.pf443t{width:100%;table-layout:fixed}
 #pf407-tb table.pf443t td{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 #pf407-tb table.pf443t th{white-space:normal;word-break:keep-all}
+/* v444 */
+.d444{margin-left:4px}.d444p{background:#F1EFFD;color:#4B3F99}
+.c444n{background:#FFF4E5;color:#8A4B00}.pf408ld label.c444d{opacity:.55}
+.rm444b.on{border-color:#E8A317;color:#7A4E00;background:#FFF8E1}
+.rm444l{display:flex;flex-direction:column;gap:4px;max-height:420px;overflow:auto}
+.rm444g{margin-top:8px;font-size:14px}.rm444r{display:grid;grid-template-columns:24px max-content max-content minmax(90px,1fr) 170px;gap:8px;align-items:center;padding:4px 6px;border-bottom:1px solid #F0EEF6}
+.rm444d{color:#B45309}.rm444m{width:100%}.rm444w{margin-top:10px}
+.rm444r>button,.rm444r>.rm444d{white-space:nowrap}.rm444r>.small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -19989,7 +19997,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v443";APP_VER_ON="12/21";APP_NOTE="자동 새로고침과 저장이 겹치면 고친 값이 사라지던 것 · 후보 표 찌그러짐 · 합격자 외 일괄 불합격 · 이력서 표 미리보기 창 폭 · 복사본 폭 고정";
+APP_VER="v444";APP_VER_ON="12/22";APP_NOTE="입사 때 프로필 장애 정보 · 불합격 연계 프로필 복사 · 이력서 표 후보 불러오기 · 이름만 저장 확인 · 고객사 회신 대기 리마인드 · 장애정도 칸 · 2차 전달 댓글";
 
 /* ================================================================
    v208
@@ -31913,7 +31921,7 @@ function sq403Reply(q, title, txt, app) { if (typeof shOn === "function" && !shO
 hoOk = layer("hoOk", hoOk, 13041, "v403 수급 요청 이력서 전달 답글", function (p) { return function () { var F = S.hoF, x = F && (DB.rrr || []).find(function (y) { return y.id === F.id }), b = x ? (x.ho_on || "") + "|" + (x.ho_n || "") : null;
   var out = p.apply(this, arguments);
   try { if (x && x.ho_on && (x.ho_on + "|" + (x.ho_n || "")) !== b) { var seq = x.seq || 1, D = sq403D(), sent = 0;
-      sq403Of(x.req).filter(function (q) { return +q.round ? +q.round === +seq : q === sq403Of(x.req).slice(-1)[0] }).forEach(function (q) { var d = D[q.id] || {}; if ((d.ho || {})[seq]) return;
+      sq403Of(x.req).filter(function (q) { var rs = +q.round || (typeof sq444Seq === "function" ? sq444Seq(q) : 0); if (rs) return rs === +seq; var d0 = (D[q.id] || {}).ho || {}; return !Object.keys(d0).length && q === sq403Of(x.req).slice(-1)[0] })/* v444 차수 모르는 수급 요청: 기록에서 차수 · 그래도 모르면 전달 완료는 한 번만 */.forEach(function (q) { var d = D[q.id] || {}; if ((d.ho || {})[seq]) return;
         if (sq403Reply(q, "■ 인재 수급 요청 이력서 전달", "✅ 이력서 전달 완료", "수급 요청 · " + (q.job || "") + " · " + seq + "차 이력서 전달 완료")) { sent++; sq403Put(function (D2) { var o = D2[q.id] = D2[q.id] || {}; o.ho = o.ho || {}; o.ho[seq] = x.ho_on }) } });
       if (sent) toast("수급 요청 스레드에 '✅ 이력서 전달 완료'를 달았어요") } } catch (e) { console.warn("[v403 이력서 전달 답글]", e) }
   return out } });
@@ -34256,6 +34264,99 @@ function pf443Fix(tb) { var K = pf443Keys(), tw = pf443Tw(); if (!/^<table width
   return '<table width="' + tw + '" cellspacing="0" cellpadding="0" border="0" style="width:' + tw + 'px;min-width:' + tw + 'px;border-collapse:collapse"><tr><td width="' + tw + '" style="width:' + tw + 'px;padding:0;border:0">' + tb + '</td></tr></table>' }
 pf407Out = (function (p) { return function () { var o = p.apply(this, arguments); try { var re = /<table width="\d+"[\s\S]*?<\/table>/g;
   ["html", "tbl"].forEach(function (k) { if (typeof o[k] === "string") o[k] = o[k].replace(re, function (m) { return pf443Fix(m) }) }) } catch (e) { console.warn("[v443 이력서 표 폭]", e) } return o } })(pf407Out);
+
+/* ==========================================================
+   v444
+     A 입구서 → 근로자 DB 연결 때 후보 프로필 요약의 장애유형 · 장애정도를 넣음 (있는 근로자는 빈칸만)
+       · 넣은 값은 '확인 전' (중증확인서 수취 체크하면 사라짐 · 장애 칸을 직접 고쳐도 사라짐) · 입구서 목록에 프로필 장애 미리 보임
+     B 불합격 연계로 가져올 때 이메일 · 프로필 요약 · 희망 근무시간 · 종목도 같이
+     C 이력서 표 '이 차수 후보 불러오기' = 프로필 없는 후보도 (근로자 DB 값 · 빈칸은 ✔ 표시) · 결과 난 후보는 아래 흐리게
+     D [후보자 저장] 때 이름만 있는 새 후보(연락처 · 연결 없음) → 확인 창 (그래도 저장 가능)
+     E 고객사 회신 장기 대기 (관리자 · 지정한 사람) · 채용 요청 화면 버튼 · 담당자별 목록 · 리마인드 문구 복사 · 내 할 일
+     ⑥ 이력서 표 장애정도 칸 78px (경력 454) · 머리 칸 줄바꿈 금지
+     ⑦ (v403) 2차 전달 때 1차 수급 요청 스레드에 '이력서 전달 완료'가 또 달리던 것
+   ========================================================== */
+/* ---------- ⑥ ---------- */
+try { PF429_W.ddeg = 78; PF429_W.career = 454 } catch (e) {}
+pf407Out = (function (p) { return function () { var o = p.apply(this, arguments); try { ["html", "tbl"].forEach(function (k) { if (typeof o[k] === "string") o[k] = o[k].replace(/<th width="(\d+)" style="/g, '<th width="$1" style="white-space:nowrap;') }) } catch (e) {} return o } })(pf407Out);
+/* ---------- ⑦ ---------- */
+function sq444Seq(q) { var L = (DB.logs || []).filter(function (l) { return l && l.table === "supply_requests" && l.row === q.id && l.field === "수급 요청" }); var o = L[L.length - 1], m = o && /^(\d+)차/.exec(String(o.after || "")); return m ? +m[1] : 0 }
+/* ---------- A 장애 정보 ---------- */
+function c444Of(a) { if (!a || !a.rrr) return null; var x = (DB.rrr || []).find(function (y) { return y.id === a.rrr }), c = x && (x.cands || [])[+a.rri]; if (!c) return null;
+  return String(c.name || "").replace(/\s/g, "") === String(a.name || "").replace(/\s/g, "") ? c : null }
+function d444Pf(c) { var f = c && c.pfs; if (!f) return null; var t = String(f.dtype || "").trim(), l = String(f.ddeg || "").trim(); if (/^[-✔✓]?$/.test(t)) t = ""; if (/^[-✔✓]?$/.test(l)) l = "";
+  t = t && typeof ds311Type === "function" ? ds311Type(t) : t; l = l && typeof ds311Lv === "function" ? ds311Lv(l) : l; return t || l ? { t: t, l: l } : null }
+function d444Mark(wid) { return appSet("dis444:" + wid, null) }
+function d444Open(w) { if (!w || !d444Mark(w.id)) return false; try { return !sv3Get(["w:" + w.id]) } catch (e) { return true } }
+linkIntake = (function (p) { return function (a) { var had = !!(a && a.emp && emp(a.emp)), ok = p.apply(this, arguments); try {
+  if (ok && !had) { var e = a.emp && emp(a.emp), w = e && wk(e.worker), d = d444Pf(c444Of(a)); if (w && d && !w.non_dis) { var ch = [];
+      if (d.t && !w.dis_type) { w.dis_type = d.t; ch.push("유형 " + d.t) } if (d.l && !w.dis_level) { w.dis_level = d.l; ch.push("정도 " + d.l) }
+      if (ch.length) { appSetPut("dis444:" + w.id, { at: TODAY, by: (st(S.me) || {}).name || "" }); logChange("workers", w.id, w.name, "장애 (프로필에서 가져옴 · 확인 전)", "", ch.join(" · "), "내부") } } } } catch (er) { console.warn("[v444 장애 정보]", er) } return ok } })(linkIntake);
+logChange = (function (p) { return function (table, row, label, field) { var rv = p.apply(this, arguments); try { if (table === "workers" && /장애/.test(String(field || "")) && !/프로필에서 가져옴/.test(String(field || "")) && d444Mark(row)) appSetPut("dis444:" + row, null) } catch (e) {} return rv } })(logChange);
+disTH = (function (p) { return function (w) { var h = p.apply(this, arguments); return d444Open(w) ? h + ' <span class="b sm warn d444" title="브이매치 프로필에서 가져온 값 · 중증확인서 · 복지카드로 확인해 주세요">확인 전</span>' : h } })(disTH);
+regSection("worker", { id: "d444", order: 6, transform: function (h, w) { if (!d444Open(w)) return h; return h.replace('<div class="tags">', '<div class="tags"><span class="b sm warn d444" title="브이매치 프로필에서 가져온 장애 정보 · 중증확인서 수취 체크하면 사라져요">장애 정보 확인 전</span>') } });
+regAfter("v444 입구서 프로필 장애", function () { [].forEach.call(document.querySelectorAll('input[data-ch="in-pick"][data-id]'), function (i) { var tr = i.closest("tr"); if (!tr || tr.querySelector(".d444p")) return; var a = inA(i.dataset.id), d = a && !(a.emp && emp(a.emp)) && d444Pf(c444Of(a)); if (!d) return;
+  var td = tr.children[1]; if (td) td.insertAdjacentHTML("beforeend", ' <span class="b sm d444p" title="후보 프로필 요약 · 신규입사자 관리로 연결될 때 근로자 DB에 들어가요 (확인 전)">' + esc([String(d.t || "").replace(/장애$/, ""), d.l].filter(Boolean).join(" · ")) + '</span>') }) });
+/* ---------- B 불합격 연계 ---------- */
+lkTo = (function (p) { return function (xid, i, rid) { var x = (DB.rrr || []).find(function (y) { return y.id === xid }), c = x && (x.cands || [])[+i], rv = p.apply(this, arguments);
+  try { if (!c) return rv; var R = rrRounds(rid), y = R[R.length - 1]; if (!y) return rv; var k = (y.cands || []).length - 1, n = (y.cands || [])[k]; if (!n || n.name !== c.name || !/불합격/.test(n.from || "")) return rv;
+    var C = y.cands.slice(), m = Object.assign({}, n); ["email", "wish_wh", "sport"].forEach(function (f) { if (c[f] && !m[f]) m[f] = c[f] }); if (c.pfs && !m.pfs) m.pfs = JSON.parse(JSON.stringify(c.pfs)); C[k] = m; y.cands = C; if (LIVE && READY) schedulePersist() } catch (e) { console.warn("[v444 연계 복사]", e) } return rv } })(lkTo);
+/* ---------- C 이력서 표 후보 불러오기 ---------- */
+var C444_DONE = ["합격", "불합격", "타사 입사", "지원 취소", "지원취소"];
+pf408Loadable = (function (p) { return function () { var x = pf408X(); if (!x) return p.apply(this, arguments);
+  var A = (x.cands || []).map(function (c, i) { return { c: c, i: i } }).filter(function (o) { return o.c && String(o.c.name || "").trim() && !PF407.P.some(function (P) { return P.key && P.key.n === o.c.name && P.key.p === String(o.c.phone || "").replace(/\D/g, "") }) });
+  var done = function (c) { return C444_DONE.indexOf(c.final || "") >= 0 || c.doc === "불합격" || c.doc === "지원취소" }; return A.filter(function (o) { return !done(o.c) }).concat(A.filter(function (o) { return done(o.c) })) } })(pf408Loadable);
+pf408FromCand = (function (p) { return function (c) { if (!c || c.pfs) return p.apply(this, arguments); var w = c.worker && wk(c.worker), b = (c.ci && c.ci.birth) || (w && w.birth) || c.birth || "", by = /^\d{4}/.test(b) ? +b.slice(0, 4) : 0;
+  return p.call(this, Object.assign({}, c, { pfs: { sex: "", by: by, dtype: (w && w.dis_type) || PF407_CHK, ddeg: (w && w.dis_level) || PF407_CHK, edu: PF407_CHK, major: "-", career: PF407_CHK, certs: [], awards: [] } })) } })(pf408FromCand);
+pf407Paint = (function (p) { return function () { var rv = p.apply(this, arguments); try { var box = document.querySelector(".pf408ld"), x = pf408X(); if (!box || !x || box.dataset.c444) return rv; box.dataset.c444 = 1;
+    var hd = box.querySelector(".small b"); if (hd && hd.parentElement) hd.parentElement.innerHTML = '<b>이 차수 후보 불러오기</b> · 체크하고 [불러오기] · 프로필 없는 후보는 근로자 DB 값으로 · 빈칸은 ✔ 표시를 눌러 고쳐요';
+    [].forEach.call(box.querySelectorAll("label input[data-pfld]"), function (inp) { var c = (x.cands || [])[+inp.dataset.pfld], lb = inp.parentElement; if (!c || !lb) return;
+      if (!c.pfs) lb.insertAdjacentHTML("beforeend", ' <span class="b sm c444n">프로필 없음</span>'); if (C444_DONE.indexOf(c.final || "") >= 0 || c.doc === "불합격" || c.doc === "지원취소") { lb.classList.add("c444d"); lb.title = "결과: " + (c.final || c.doc) } }) } catch (e) { console.warn("[v444 후보 불러오기]", e) } return rv } })(pf407Paint);
+/* ---------- D 이름만 저장 ---------- */
+var D444_OK = 0;
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="cd-save"]'); if (!b || D444_OK) return; var id = b.dataset.id, x = (DB.rrr || []).find(function (y) { return y.id === id }); if (!x) return;
+  var R; try { R = rdRead(id) } catch (e) { return } if (!R || !R.C) return;
+  var N = R.C.filter(function (c, i) { if (!c || !String(c.name || "").trim()) return false; if (normPhone(c.phone || "").length >= 9 || c.worker || c.tal || c.pf || c.pfs) return false; var o = (x.cands || [])[i]; return !o || String(o.name || "") !== String(c.name || "") || !!o.phone });
+  if (!N.length) return; ev.preventDefault(); ev.stopImmediatePropagation();
+  ovAsk("연락처가 없는 후보가 있어요", '<p style="margin:0 0 8px">' + N.map(function (c) { return "<b>" + esc(c.name) + "</b>" }).join(", ") + ' — 이름만 있고 연락처 · 연결이 없어요.</p><p class="small muted" style="margin:0">이름만 넣으면 이력서 표 · 입사 등록 때 다시 입력해야 해요. <b>프로필로 후보 추가</b>나 <b>불합격 연계</b>로 가져오면 연락처 · 프로필이 같이 들어와요.</p>',
+    [{ k: "x", l: "돌아가서 고치기" }, { k: "go", l: "그래도 저장" }], function (k) { if (k !== "go") return; D444_OK = 1; try { b.click() } finally { D444_OK = 0 } }) }, true);
+/* ---------- E 고객사 회신 장기 대기 ---------- */
+function rm444N() { var n = +appSet("rm444:n", 5); return n > 0 ? n : 5 }
+function rm444Who() { var L = appSet("rm444:who", []); return Array.isArray(L) ? L : [] }
+function rm444Can(sid) { var s = st(sid || S.me); return !!s && (isAdminSt(s) || rm444Who().indexOf(s.id) >= 0) }
+function rm444Bd(a, b) { var H = typeof holMap === "function" ? holMap() : {}, n = 0, d = a; while (d < b && n < 400) { d = addD(d, 1); var w = new Date(d + "T00:00:00").getDay(); if (w !== 0 && w !== 6 && !H[d]) n++ } return n }
+function rm444List() { var N = rm444N(), out = []; (DB.rr || []).forEach(function (r) { try { if (!r || /완료|취소|보류/.test(r.status || "")) return; var s = rrState(r); if (s === "완료" || s === "취소" || s === "보류") return; if (typeof rq425Long === "function" && rq425Long(r)) return;
+    var R = rrRounds(r.id), x = R[R.length - 1]; if (!x || !x.ho_on || (typeof rr433Shut === "function" && rr433Shut(x))) return; var C = (x.cands || []).filter(function (c) { return c && String(c.name || "").trim() }); if (!C.length) return;
+    if (C.some(function (c) { return c.doc || c.final })) return; var base = x.ho_on, cm = "";
+    (x.comm || []).forEach(function (m) { if (m && m.d && m.d >= base) { base = m.d; cm = m.t || "" } }); var bd = rm444Bd(base, TODAY); if (bd < N) return;
+    var co = comp(r.company) || {}, mg = co.manager ? st(co.manager) : null; out.push({ r: r, x: x, bd: bd, base: base, ho: x.ho_on, cm: cm, co: co.name || cdCoName(r), mid: mg ? mg.id : "", mn: mg ? mg.name : "담당 미정" }) } catch (e) {} });
+  out.sort(function (a, b) { return a.mn.localeCompare(b.mn, "ko") || b.bd - a.bd }); return out }
+function rm444Text(L) { var G = {}, O = []; L.forEach(function (o) { if (!G[o.mn]) { G[o.mn] = []; O.push(o.mn) } G[o.mn].push(o) });
+  return "채용건 관련 고객사 회신 장기 대기건 리마인드드립니다!\n혹시 기업 회신 왔을지 체크 부탁드립니다.\n\n" + O.map(function (m) { return "@" + m + " 님 담당 기업\n" + G[m].map(function (o) { return "[" + o.co + "] " + o.bd + "일 경과" + (o.memo ? " ( " + o.memo + " )" : "") }).join("\n") }).join("\n\n") }
+S.rm444 = S.rm444 || { off: {}, memo: {} };
+function rm444Body() { var L = rm444List(), M = S.rm444, G = {}, O = []; L.forEach(function (o) { if (!G[o.mn]) { G[o.mn] = []; O.push(o.mn) } G[o.mn].push(o) });
+  var h = '<p class="small muted" style="margin:0 0 8px">이력서 전달 후 서류 결과가 하나도 없고 영업일 <b>' + rm444N() + '일</b> 이상 · 전달 뒤 기업 소통 기록이 있으면 그날부터 다시 셈 · 보류 · 장기대기 · 완료 제외</p>';
+  if (!L.length) return h + '<p>지금 회신 대기 장기 건이 없어요 👍</p>';
+  h += '<div class="rm444l">' + O.map(function (m) { return '<div class="rm444g"><b>' + esc(m) + '</b> 님 담당 기업</div>' + G[m].map(function (o) { var k = o.r.id;
+    return '<div class="rm444r"><label class="ckl"><input type="checkbox" data-rm444="' + k + '"' + (M.off[k] ? "" : " checked") + '></label><button class="linkbtn" data-act="rr-go" data-id="' + esc(k) + '"><b>[' + esc(o.co) + ']</b></button> <b class="rm444d">' + o.bd + '일 경과</b>' +
+      '<span class="small muted">전달 ' + esc(md(o.ho)) + (o.cm ? ' · 마지막 소통 ' + esc(md(o.base)) + ' ' + esc(String(o.cm).slice(0, 40)) : "") + '</span><input class="rm444m" data-rm444m="' + k + '" placeholder="문구에 붙일 메모 (선택)" value="' + esc(M.memo[k] || "") + '"></div>' }).join("") }).join("") + '</div>';
+  if (isAdminSt(st(S.me))) { var cand = (DB.staff || []).filter(function (s) { return s && s.active !== false && !isAdminSt(s) }); h += '<details class="rm444w"><summary class="small">이 목록을 볼 사람 (관리자 외) · 기준 일수</summary><div class="small">' +
+    cand.map(function (s) { return '<label class="ckl"><input type="checkbox" data-rm444who="' + s.id + '"' + (rm444Who().indexOf(s.id) >= 0 ? " checked" : "") + '> ' + esc(s.name) + ' <span class="muted">' + esc(s.part || "") + '</span></label>' }).join("") +
+    '<label class="f" style="margin-top:6px"><span>기준 (영업일)</span><input type="number" min="1" max="30" data-rm444n value="' + rm444N() + '" style="width:70px"></label></div></details>' }
+  return h }
+function rm444Open() { var ov = ovAsk("고객사 회신 장기 대기", rm444Body(), [{ k: "x", l: "닫기" }, { k: "cp", l: "리마인드 문구 복사", pri: 1 }], function (k) { if (k !== "cp") return;
+    var L = rm444List().filter(function (o) { return !S.rm444.off[o.r.id] }).map(function (o) { return Object.assign(o, { memo: (S.rm444.memo[o.r.id] || "").trim() }) }); if (!L.length) { toast("문구에 넣을 기업을 골라 주세요"); return false }
+    var t = rm444Text(L); try { if (typeof mlCopy === "function") mlCopy({ html: esc(t).replace(/\n/g, "<br>"), text: t }); else navigator.clipboard.writeText(t) } catch (e) {}
+    appSetPut("rm444:done:" + S.me, TODAY); toast("리마인드 문구를 복사했어요 · 구글챗에서 @ 이름은 다시 골라 주세요"); render() });
+  if (ov) { ov.addEventListener("change", function (ev) { var t = ev.target; if (t.dataset.rm444) S.rm444.off[t.dataset.rm444] = !t.checked; if (t.dataset.rm444who) { var W = rm444Who().slice(), i = W.indexOf(t.dataset.rm444who); if (t.checked && i < 0) W.push(t.dataset.rm444who); if (!t.checked && i >= 0) W.splice(i, 1); appSetPut("rm444:who", W); if (LIVE && READY) schedulePersist() }
+      if (t.dataset.rm444n != null) { var n = Math.max(1, Math.min(30, +t.value || 5)); appSetPut("rm444:n", n); if (LIVE && READY) schedulePersist() } });
+    ov.addEventListener("input", function (ev) { var t = ev.target; if (t.dataset.rm444m) S.rm444.memo[t.dataset.rm444m] = t.value }) } }
+regActs({ "rm444-open": function () { rm444Open(); return true } });
+regAfter("v444 회신 대기 버튼", function () { if (S.view !== "rreq" || !rm444Can()) return; var a = document.querySelector('#main [data-act="rr-new"]'); if (!a || a.parentElement.querySelector(".rm444b")) return; var n = rm444List().length;
+  a.insertAdjacentHTML("afterend", ' <button type="button" class="btn rm444b' + (n ? " on" : "") + '" data-act="rm444-open" title="이력서 전달 후 고객사 회신이 오래 없는 채용 요청">📮 고객사 회신 대기 ' + n + '건</button>') });
+regTodo("v444 고객사 회신 대기", function (L) { try { var n = rm444List().length; if (!n) return; (DB.staff || []).forEach(function (s) { if (!s || s.active === false || !rm444Can(s.id) || appSet("rm444:done:" + s.id, "") === TODAY) return;
+    tdPush(L, { key: "rm444:" + TODAY + ":" + s.id, type: "rm444", cat: "채용 리마인드", task: "[고객사 회신 대기] " + n + "건 · 리마인드 문구 복사해서 보내기", worker: "", emp: "", company: "", base: TODAY, auto: false, fixedDue: TODAY }); var t = L[L.length - 1]; if (t && t.type === "rm444") { t.assignee = s.id; t.proxy = false } }) } catch (e) { console.warn("[v444 할 일]", e) } });
+regSection("todo", { id: "rm444", order: 10, at: "top", when: function (t) { return t && t.type === "rm444" }, html: function () { return '<div class="ps wide"><h3>고객사 회신 장기 대기</h3><p class="small" style="margin:0 0 8px">회신 대기 ' + rm444List().length + '건 · 목록을 확인하고 리마인드 문구를 복사해 보내 주세요 (복사하면 오늘 할 일은 끝나요)</p><div class="obt"><button class="btn pri" data-act="rm444-open">목록 열기</button></div></div>' } });
 
 /* ============ 렌더 ============ */
 function renderMain(){
