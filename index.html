@@ -20006,7 +20006,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v447";APP_VER_ON="12/22";APP_NOTE="수습 3개월 규칙 · 소속 해제 때 연결도 풀기 · 추천 정보 고치기";
+APP_VER="v448";APP_VER_ON="12/22";APP_NOTE="긴급: 수습 보정은 공고 복사 · 알림 문구에만 (화면 · 저장값은 원래대로)";
 
 /* ================================================================
    v208
@@ -34473,21 +34473,19 @@ regSection("worker", { id: "pWk446", order: 12, transform: function (h, w) { try
    v447 ① 수습 규칙: 계약기간이 입사일부터 3개월 이상이면 '수습기간 3개월 포함' 무조건 · 3개월 미만이면 수습 없음
           · 공고 내용 복사(rrPostText) · 수급 요청 알림(rrTerm) · 요청 목록 문구(rr2TermTxt) · ✏ 채용조건 변경 댓글(v442) 모두 같은 문구
           · '날짜까지' 계약은 입사일(없으면 요청일 · 오늘)부터 종료일까지로 판단
-          · 요청서 수습 칸 [없음 · 3개월 · 직접] 버튼 → 자동 표시 · 저장할 때 probation_months 도 규칙 값(3 / 0)
+          · (v448 긴급) 요청서 화면 · 저장값은 바꾸지 않음 — 보정은 내보내는 문구에만
         ② v446 [소속 해제]: 그 기관 인재 중 이 근로자와 연결됐는데 연락처가 다른 추천인재 · 포트폴리오 연결도 같이 풀기 (기본 체크)
         ③ 인재 풀 창: 추천 정보 이름 · 연락처 · 생년월일 고치기 (예전엔 고칠 곳이 없었음) · 근로자 DB와 연결된 추천 정보는 근로자 창에서
    ========================================================== */
 function pb447(r) { if (!r) return 0; if (r.term_end) { var s = r.start_date || r.requested || TODAY, lim = addM(s, 3); return lim && addD(lim, -1) <= r.term_end ? 3 : 0 } return +r.term_months >= 3 ? 3 : 0 }
 function tm447(r) { if (!r) return ""; var b = r.term_end ? r.term_end.replace(/-/g, ".") + "까지" : +r.term_months ? r.term_months + "개월" : ""; return b ? b + (pb447(r) ? " (수습기간 3개월 포함)" : "") : "" }
-rrTerm = function (r) { return tm447(r) };
-rr2TermTxt = function (r) { return tm447(r) || "계약기간 미정" };
+/* v448 긴급: 화면 · 저장값은 원래 정보 그대로 · 보정은 내보내는 문구(공고 요약 복사 · 수급 요청 알림 · 조건 변경 댓글)에만 */
 rrPostText = (function (o) { return function (r) { if (!r) return o.apply(this, arguments); var a = [].slice.call(arguments); a[0] = Object.assign({}, r, { probation_months: pb447(r) });
   var h = o.apply(this, a); return typeof h === "string" ? h.replace(/까지 \(수습 3개월\)/g, "까지 (수습기간 3개월 포함)") : h } })(rrPostText);
-/* 요청서: 수습 칸 자동 */
-rr2Form = (function (o) { return function (F) { if (F && (F.term_end || +F.term_months)) F.probation_months = pb447(F); var h = o.apply(this, arguments); if (typeof h !== "string") return h;
-  return h.replace(/수습 <span class="seg sm" role="group">[\s\S]*?<\/span>(<input type="number" min="0" data-rrf="probation_months"[^>]*>개월)?/, function () { var on = F && (F.term_end || +F.term_months), pb = pb447(F);
-    return '수습 <span class="b sm pb447' + (pb ? " ok" : "") + '">' + (pb ? "3개월" : "없음") + '</span> <span class="small muted">' + (on ? (pb ? "계약 3개월 이상 · 자동" : "계약 3개월 미만 · 수습 없음") : "계약기간을 넣으면 자동") + '</span>' }) } })(rr2Form);
-rrSave = (function (o) { return function () { var F = S.rrF; if (F) { try { rrFormRead(F) } catch (e) { } if (F.term_end || +F.term_months) F.probation_months = pb447(F) } return o.apply(this, arguments) } })(rrSave);
+function tm448Out(f) { return function () { var o1 = rrTerm, o2 = rrTermTxt; rrTerm = function (r) { return tm447(r) }; rrTermTxt = function (r) { return tm447(r) };
+  try { return f.apply(this, arguments) } finally { rrTerm = o1; rrTermTxt = o2 } } }
+sq276Body = tm448Out(sq276Body);
+if (typeof v359SqBody === "function") v359SqBody = tm448Out(v359SqBody);
 
 /* ② 소속 해제 + 연결 풀기 */
 function oc447Links(w) { var wp = oc446Ph(w.phone), L = []; [["t", "추천인재", DB.talent || []], ["p", "포트폴리오", DB.pf || []]].forEach(function (g) { g[2].forEach(function (p) { if (p && p.worker === w.id && oc446Ph(p.phone) !== wp) L.push({ c: g[0], k: g[1], p: p }) }) }); return L }
