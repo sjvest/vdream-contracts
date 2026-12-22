@@ -2734,6 +2734,12 @@ table.rrc .pfln,table.rrc [data-act="onb-go"]{white-space:nowrap}
 .rm444g{margin-top:8px;font-size:14px}.rm444r{display:grid;grid-template-columns:24px max-content max-content minmax(90px,1fr) 170px;gap:8px;align-items:center;padding:4px 6px;border-bottom:1px solid #F0EEF6}
 .rm444d{color:#B45309}.rm444m{width:100%}.rm444w{margin-top:10px}
 .rm444r>button,.rm444r>.rm444d{white-space:nowrap}.rm444r>.small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v446 정보 안 맞는 소속 · 연결 */
+.oc446card .oc446h{margin:10px 0 4px;font-weight:600;font-size:13px}
+.oc446t{margin-top:4px}.oc446t td{vertical-align:top}
+.oc446t .oc446b{white-space:normal;min-width:220px}
+.oc446x{color:#c0392b;font-weight:600}
+.oc446b .linkbtn{margin-left:6px}.oc446b .btn{margin:2px 0}
 </style>
 </head>
 <body>
@@ -19997,7 +20003,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v445";APP_VER_ON="12/22";APP_NOTE="근로자 소속 기관 자동 채우기 = 이름 · 연락처 · 생년월일이 모두 같은 기관 인재가 있을 때만 (동명이인 방지 · 서버 보호 규칙과 같은 기준)";
+APP_VER="v446";APP_VER_ON="12/22";APP_NOTE="데이터 정리 · 정보 안 맞는 소속 · 연결 목록";
 
 /* ================================================================
    v208
@@ -34381,6 +34387,84 @@ wOrgSync = function () { if (!DB.workers || !DB.orgs || !DB.orgs.length) return 
     n++ });
   if (n) { WOS378 = WOS_K = k.replace(/\|\d+$/, "|" + DB.workers.filter(function (w) { return w.org_id }).length); if (LIVE && READY) schedulePersist(); setTimeout(function () { toast("근로자 " + n + "명에게 추천한 기관을 소속 기관으로 붙였어요 (이름 · 연락처 · 생년월일 같음)") }, 300) }
   return n };
+
+/* ==========================================================
+   v446 관리자 › 데이터 정리 '정보 안 맞는 소속 · 연결' 목록 (한 명씩 직접 확인 · 일괄 처리 없음)
+     ① 근로자 DB 소속 기관 ↔ 그 기관 인재 풀(추천인재 · 포트폴리오)에 이름 · 연락처 · 생년월일이 다 같은 사람이 없는 근로자
+        · 연락처 다름(동명이인 의심) / 그 기관에 같은 이름 없음 / 생년월일 빔 · 다름 — 값을 나란히 보여 주고
+        · [소속 해제] · [같은 사람 · 생년월일 채우기](빈 쪽만) · [근로자 값으로] · [인재 풀 값으로] · [근로자 열기] · [확인함]
+     ② 근로자와 연결됐는데 이름 · 연락처가 다른 추천인재 · 포트폴리오 → [연결 해제] · [확인함]
+     ③ 자동으로 소속을 안 넣은 근로자 (v445 WO445_SKIP) — 안내만
+     ④ 근로자 창 '인재 풀 기관과 다름'의 [이 기관으로 변경]: 이름 · 연락처 · 생년월일이 다 같을 때만 (서버 규칙 v445 와 같은 기준)
+   ========================================================== */
+function oc446Org(id) { var o = id && oOf(id); return o ? (o.short || o.full || "") : "" }
+function oc446Ph(s) { return normPhone(s || "") }
+function oc446B(s) { return String(s || "").slice(0, 10) }
+function oc446Ok() { return appSet("oc446ok", {}) || {} }
+function oc446Pool(oid) { var L = []; (DB.talent || []).forEach(function (t) { if (t && t.src_org === oid) L.push({ k: "추천인재", c: "t", p: t }) });
+  (DB.pf || []).forEach(function (p) { if (p && p.src_org === oid) L.push({ k: "포트폴리오", c: "p", p: p }) }); return L }
+function oc446Nm(x) { return x.c === "t" ? (x.p.name || "") : (x.p.name || "") }
+/* ① 근로자 소속 */
+function oc446Rows() { var OK = oc446Ok(), L = [];
+  (DB.workers || []).forEach(function (w) { if (!w || !w.id || !w.org_id || w.merged_into || OK["w:" + w.id]) return;
+    var pool = oc446Pool(w.org_id), same = pool.filter(function (x) { return wo445N(oc446Nm(x)) && wo445N(oc446Nm(x)) === wo445N(w.name) });
+    if (same.some(function (x) { return wo445Ok(w, x.p) })) return;
+    var wp = oc446Ph(w.phone), ph = same.filter(function (x) { return wp.length >= 9 && oc446Ph(x.p.phone) === wp }), r = { w: w, same: same };
+    if (ph.length) { var x = ph[0], wb = oc446B(w.birth), pb = oc446B(x.p.birth); r.x = x;
+      r.t = !wb && pb ? "wb" : wb && !pb ? "pb" : !wb && !pb ? "nb" : "bd" }
+    else r.t = same.length ? "ph" : "no";
+    L.push(r) });
+  var O = { ph: 0, no: 1, bd: 2, nb: 3, wb: 4, pb: 5 };
+  return L.sort(function (a, b) { return O[a.t] - O[b.t] || oc446Org(a.w.org_id).localeCompare(oc446Org(b.w.org_id)) || String(a.w.name).localeCompare(String(b.w.name)) }) }
+var OC446_T = { ph: ["연락처 다름 · 동명이인 의심", "warn"], no: ["그 기관 인재 풀에 같은 이름 없음", "warn"], bd: ["생년월일이 서로 다름", ""], nb: ["생년월일 둘 다 없음", ""], wb: ["근로자 생년월일 빔", ""], pb: ["인재 풀 생년월일 빔", ""] };
+/* ② 연결 */
+function oc446Links() { var OK = oc446Ok(), L = [];
+  [["t", "추천인재", DB.talent || []], ["p", "포트폴리오", DB.pf || []]].forEach(function (g) { g[2].forEach(function (p) { if (!p || !p.worker || !wo445N(p.name) || OK[g[0] + ":" + p.id]) return; var w = wk(p.worker); if (!w) return;
+    var nmOk = wo445N(p.name) === wo445N(w.name), phOk = oc446Ph(p.phone) === oc446Ph(w.phone); if (nmOk && phOk) return;
+    L.push({ c: g[0], k: g[1], p: p, w: w, nmOk: nmOk, phOk: phOk, bOk: !!oc446B(p.birth) && oc446B(p.birth) === oc446B(w.birth) }) }) }); return L }
+/* ③ 자동 소속 보류 */
+function oc446Skip() { var OK = oc446Ok(); return (typeof WO445_SKIP !== "undefined" ? WO445_SKIP : []).filter(function (s) { var w = wk(s.w); return w && !w.org_id && !OK["s:" + s.w] }) }
+function oc446Val(a, b) { var same = a && a === b; return '<span class="' + (same ? "" : "oc446x") + '">' + esc(a || "—") + '</span>' }
+function oc446Who(w) { return '<b>' + esc(w.name || "") + '</b>' }
+function oc446Card() { if (S.role !== "admin") return ""; var A = oc446Rows(), B = oc446Links(), C = oc446Skip(), n = A.length + B.length + C.length;
+  var h = '<div class="card dutycard oc446card"><b>정보 안 맞는 소속 · 연결</b> <span class="small muted">한 명씩 값을 비교해 보고 직접 정리해 주세요 · 모두 변경 이력에 남아요</span>' + (n ? ' <span class="b sm warn">' + n + '건</span>' : "");
+  if (!n) return h + '<p class="hint" style="margin:6px 0 0">없어요</p></div>';
+  if (A.length) h += '<div class="oc446h">① 근로자 DB 소속 기관 ↔ 그 기관 인재 풀 (이름 · 연락처 · 생년월일이 다 같은 사람 없음) · ' + A.length + '명</div><table class="t oc446t"><thead><tr><th>근로자</th><th>소속 기관</th><th>문제</th><th>근로자 연락처 · 생년월일</th><th>인재 풀 같은 이름</th><th></th></tr></thead><tbody>' + A.map(function (r) { var w = r.w, T = OC446_T[r.t], wb = oc446B(w.birth), sm = r.same;
+    var pool = sm.length ? sm.map(function (x) { return '<div class="small">' + esc(x.k) + ' · ' + oc446Val(x.p.phone, w.phone) + ' · ' + oc446Val(oc446B(x.p.birth), wb) + '</div>' }).join("") : '<span class="small muted">없음</span>';
+    var note = r.t === "ph" && sm.some(function (x) { return oc446B(x.p.birth) && oc446B(x.p.birth) === wb }) ? '<div class="small muted">생년월일은 같아요 · 번호가 바뀐 같은 사람일 수 있어요</div>' : "";
+    var bt = '';
+    if (r.t === "wb") bt += '<button type="button" class="btn xs" data-act="oc446-fill" data-w="' + esc(w.id) + '" data-c="' + r.x.c + '" data-p="' + esc(r.x.p.id) + '" data-to="w">같은 사람 · 근로자에 생년월일 채우기</button> ';
+    if (r.t === "pb") bt += '<button type="button" class="btn xs" data-act="oc446-fill" data-w="' + esc(w.id) + '" data-c="' + r.x.c + '" data-p="' + esc(r.x.p.id) + '" data-to="p">같은 사람 · 인재 풀에 생년월일 채우기</button> ';
+    if (r.t === "bd") bt += '<button type="button" class="btn xs" data-act="oc446-fill" data-w="' + esc(w.id) + '" data-c="' + r.x.c + '" data-p="' + esc(r.x.p.id) + '" data-to="w">인재 풀 값으로 (근로자 변경)</button> <button type="button" class="btn xs" data-act="oc446-fill" data-w="' + esc(w.id) + '" data-c="' + r.x.c + '" data-p="' + esc(r.x.p.id) + '" data-to="p">근로자 값으로 (인재 풀 변경)</button> ';
+    bt += '<button type="button" class="btn xs' + (r.t === "ph" || r.t === "no" ? " warn" : "") + '" data-act="oc446-unorg" data-w="' + esc(w.id) + '">소속 해제</button> <button type="button" class="linkbtn small" data-act="wk-open" data-id="' + esc(w.id) + '">근로자 열기</button> <button type="button" class="linkbtn small" data-act="oc446-ok" data-k="w:' + esc(w.id) + '">확인함</button>';
+    return '<tr data-oc446="' + esc(w.id) + '"><td>' + oc446Who(w) + '</td><td>' + esc(oc446Org(w.org_id)) + '</td><td><span class="b sm ' + T[1] + '">' + T[0] + '</span>' + note + '</td><td class="small">' + esc(w.phone || "—") + ' · ' + esc(wb || "—") + '</td><td>' + pool + '</td><td class="oc446b">' + bt + '</td></tr>' }).join("") + '</tbody></table>';
+  if (B.length) h += '<div class="oc446h">② 근로자와 연결됐는데 이름 · 연락처가 다른 인재 · ' + B.length + '건</div><table class="t oc446t"><thead><tr><th>인재</th><th>인재 기관</th><th>인재 연락처 · 생년월일</th><th>연결된 근로자</th><th>근로자 연락처 · 생년월일</th><th></th></tr></thead><tbody>' + B.map(function (o) { var p = o.p, w = o.w;
+    return '<tr data-oc446l="' + esc(p.id) + '"><td><b>' + esc(p.name || "") + '</b> <span class="small muted">' + o.k + '</span></td><td>' + esc(oc446Org(p.src_org) || "—") + '</td><td class="small">' + oc446Val(p.phone, w.phone) + ' · ' + oc446Val(oc446B(p.birth), oc446B(w.birth)) + '</td><td>' + oc446Who(w) + (o.nmOk ? "" : ' <span class="b sm warn">이름 다름</span>') + '</td><td class="small">' + esc(w.phone || "—") + ' · ' + esc(oc446B(w.birth) || "—") + (o.bOk ? '<div class="muted">생년월일은 같아요 · 같은 사람이면 연락처를 최신으로 고쳐 주세요</div>' : "") + '</td><td class="oc446b"><button type="button" class="btn xs warn" data-act="oc446-unlink" data-c="' + o.c + '" data-p="' + esc(p.id) + '">연결 해제</button> <button type="button" class="linkbtn small" data-act="wk-open" data-id="' + esc(w.id) + '">근로자 열기</button> <button type="button" class="linkbtn small" data-act="oc446-ok" data-k="' + o.c + ':' + esc(p.id) + '">확인함</button></td></tr>' }).join("") + '</tbody></table>';
+  if (C.length) h += '<div class="oc446h">③ 정보가 달라 소속 기관을 자동으로 안 넣은 근로자 · ' + C.length + '명 <span class="small muted">같은 사람이면 이름 · 연락처 · 생년월일을 맞추면 자동으로 들어가요</span></div><table class="t oc446t"><thead><tr><th>근로자</th><th>추천한 기관</th><th>근로자 연락처 · 생년월일</th><th>그 기관 인재</th><th></th></tr></thead><tbody>' + C.map(function (s) { var w = wk(s.w), sm = oc446Pool(s.o).filter(function (x) { return wo445N(oc446Nm(x)) === wo445N(w.name) || x.p.worker === w.id });
+    return '<tr data-oc446s="' + esc(w.id) + '"><td>' + oc446Who(w) + '</td><td>' + esc(oc446Org(s.o)) + '</td><td class="small">' + esc(w.phone || "—") + ' · ' + esc(oc446B(w.birth) || "—") + '</td><td>' + (sm.map(function (x) { return '<div class="small">' + esc(x.k) + ' ' + esc(x.p.name || "") + ' · ' + oc446Val(x.p.phone, w.phone) + ' · ' + oc446Val(oc446B(x.p.birth), oc446B(w.birth)) + '</div>' }).join("") || '<span class="small muted">—</span>') + '</td><td class="oc446b"><button type="button" class="linkbtn small" data-act="wk-open" data-id="' + esc(w.id) + '">근로자 열기</button> <button type="button" class="linkbtn small" data-act="oc446-ok" data-k="s:' + esc(w.id) + '">확인함</button></td></tr>' }).join("") + '</tbody></table>';
+  return h + '</div>' }
+pt277Card = (function (o) { return function () { return o.apply(this, arguments) + oc446Card() } })(pt277Card);
+function oc446Src(c, id) { return ((c === "t" ? DB.talent : DB.pf) || []).find(function (x) { return x && x.id === id }) }
+function oc446Save() { if (LIVE && READY && typeof schedulePersist === "function") schedulePersist() }
+regActs({
+  "oc446-unorg": function (D0) { if (S.role !== "admin") return; var w = wk(D0.w); if (!w || !w.org_id) return; var on = oc446Org(w.org_id);
+    askConfirm("소속 기관 해제", w.name + "님의 근로자 DB 소속 기관(" + on + ")을 비워요. 다른 사람(동명이인)이 잘못 소속된 경우에 써 주세요. 변경 이력에 남아요.", "소속 해제", function () {
+      w.org_id = ""; if (w.main_contact === "기관") { w.main_contact = "본인"; w.org_ct = ""; logChange("workers", w.id, w.name, "주 연락 대상", "기관", "본인 (소속 해제)", "내부") }
+      logChange("workers", w.id, w.name, "소속 기관", on, "(해제 · 인재 풀 정보와 다름)", "내부"); oc446Save(); toast("소속 기관을 비웠어요"); render() }) },
+  "oc446-fill": function (D0) { if (S.role !== "admin") return; var w = wk(D0.w), p = oc446Src(D0.c, D0.p); if (!w || !p) return; var k = D0.c === "t" ? "추천인재" : "포트폴리오", wb = oc446B(w.birth), pb = oc446B(p.birth);
+    if (D0.to === "w") { if (!pb) return; askConfirm("근로자 생년월일 바꾸기", w.name + "님 근로자 DB 생년월일을 " + (wb || "(빈 칸)") + " → " + pb + " (" + k + " 값)으로 바꿔요. 같은 사람이 맞는지 확인하셨나요?", "바꾸기", function () {
+        w.birth = pb; logChange("workers", w.id, w.name, "생년월일", wb, pb + " (" + k + "에서 · 직접 확인)", "내부"); oc446Save(); toast("근로자 생년월일을 맞췄어요"); render() }) }
+    else { if (!wb) return; askConfirm(k + " 생년월일 바꾸기", (p.name || "") + "님 " + k + " 생년월일을 " + (pb || "(빈 칸)") + " → " + wb + " (근로자 DB 값)으로 바꿔요. 같은 사람이 맞는지 확인하셨나요?", "바꾸기", function () {
+        p.birth = wb; logChange(D0.c === "t" ? "talent_picks" : "portfolios", p.id, p.name || "", "생년월일", pb, wb + " (근로자 DB에서 · 직접 확인)", "내부"); oc446Save(); toast(k + " 생년월일을 맞췄어요"); render() }) } },
+  "oc446-unlink": function (D0) { if (S.role !== "admin") return; var p = oc446Src(D0.c, D0.p); if (!p || !p.worker) return; var w = wk(p.worker), k = D0.c === "t" ? "추천인재" : "포트폴리오";
+    askConfirm("근로자 연결 해제", (p.name || "") + "님 " + k + "과 근로자 " + ((w && w.name) || "") + "님의 연결을 풀어요. 이름만 같은 다른 사람과 연결된 경우에 써 주세요. 변경 이력에 남아요.", "연결 해제", function () {
+      logChange(D0.c === "t" ? "talent_picks" : "portfolios", p.id, p.name || "", "연결 근로자", (w && w.name) || "", "(해제 · 정보 다름)", "내부"); p.worker = ""; oc446Save(); toast("연결을 풀었어요"); render() }) },
+  "oc446-ok": function (D0) { if (S.role !== "admin" || !D0.k) return; var m = Object.assign({}, oc446Ok()); m[D0.k] = { at: TODAY, by: (st(S.me) || {}).name || "" }; appSetPut("oc446ok", m); oc446Save(); toast("확인함으로 표시하고 목록에서 뺐어요"); render() }
+});
+/* ④ 근로자 창 [이 기관으로 변경] → 정보가 다 같을 때만 */
+regSection("worker", { id: "pWk446", order: 12, transform: function (h, w) { try { if (!h || !w || h.indexOf('data-act="wo-fix"') < 0) return h;
+  return h.replace(/<button class="btn xs" data-act="wo-fix" data-w="([^"]*)" data-o="([^"]*)">이 기관으로 변경<\/button>/g, function (m, wid, oid) { var ok = oc446Pool(oid).some(function (x) { return wo445Ok(w, x.p) });
+    return ok ? m : '<span class="small muted">이름 · 연락처 · 생년월일이 달라 바꿀 수 없어요 (관리자 › 데이터 정리에서 확인)</span>' }) } catch (e) { console.warn("[v446 기관 변경]", e) } return h } });
 
 /* ============ 렌더 ============ */
 function renderMain(){
