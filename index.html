@@ -2740,6 +2740,9 @@ table.rrc .pfln,table.rrc [data-act="onb-go"]{white-space:nowrap}
 .oc446t .oc446b{white-space:normal;min-width:220px}
 .oc446x{color:#c0392b;font-weight:600}
 .oc446b .linkbtn{margin-left:6px}.oc446b .btn{margin:2px 0}
+/* v447 */
+.holov label.f:has([data-tl447]){display:block;margin-bottom:10px}.holov label.f:has([data-tl447]) input{width:100%}
+.pb447{margin-right:4px}
 </style>
 </head>
 <body>
@@ -20003,7 +20006,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v446";APP_VER_ON="12/22";APP_NOTE="데이터 정리 · 정보 안 맞는 소속 · 연결 목록";
+APP_VER="v447";APP_VER_ON="12/22";APP_NOTE="수습 3개월 규칙 · 소속 해제 때 연결도 풀기 · 추천 정보 고치기";
 
 /* ================================================================
    v208
@@ -34200,9 +34203,9 @@ logChange = (function (p) { return function (table, row, label, field) { var rv 
   if (table === "companies" && /채용 특이사항/.test(f)) { if (!E442Q[row]) { E442Q[row] = 1; setTimeout(function () { e442Flush(row) }, 1500) } } } catch (e) {} return rv } })(logChange);
 function a442Flush(rid) { var Q = A442Q[rid] || []; delete A442Q[rid]; var r = rcOf(rid); if (!r || !Q.length) return; var qs = sq442Qs(r); if (!qs.length) return;
   var M = {}, O = []; Q.forEach(function (l) { var k = String(l.field || "").replace(/\s*\((채용조건 조율|처우 협의|근무 조건 변경)\)\s*$/, ""); if (!M[k]) { M[k] = { b: l.before, a: l.after }; O.push(k) } else M[k].a = l.after });
-  O = O.filter(function (k) { return String(M[k].b || "") !== String(M[k].a || "") }); if (!O.length) return;
+  var tm7 = O.some(function (k) { return /^(계약기간|수습)/.test(k) }); O = O.filter(function (k) { return String(M[k].b || "") !== String(M[k].a || "") && !/^수습/.test(k) }); if (!O.length) return;/* v447 수습은 규칙으로 자동 · 따로 안 알림 */
   var tk = Q.some(function (l) { return /\((채용조건 조율|처우 협의|근무 조건 변경)\)/.test(l.field || "") }), by = Q[Q.length - 1].by || (st(S.me) || {}).name || "";
-  var txt = "✏ 채용조건 변경" + (tk ? " (조율 결과 반영)" : "") + " · " + by + "\n" + O.map(function (k) { return "· " + k + ": " + a442V(M[k].b) + " → " + a442V(M[k].a) }).join("\n");
+  var txt = "✏ 채용조건 변경" + (tk ? " (조율 결과 반영)" : "") + " · " + by + "\n" + O.map(function (k) { return "· " + k + ": " + a442V(M[k].b) + " → " + a442V(M[k].a) }).join("\n") + (tm7 && typeof tm447 === "function" && tm447(r) ? "\n· 공고 계약기간: " + tm447(r) : "");/* v447 */
   qs.forEach(function (q) { sq442Say(q, "■ 인재 수급 요청 조건 변경", txt) }); SH.last442 = txt }
 function e442Flush(cid) { delete E442Q[cid]; var v = hn442(cid), done = {}; (DB.rr || []).forEach(function (r) { if (!r || r.company !== cid) return; sq442Qs(r).forEach(function (q) { var k = sq276Key(q); if (done[k]) return; done[k] = 1;
     sq442Say(q, "■ 기업 채용 특이사항", v ? "[기업 채용 특이사항] (변경)\n" + v : "[기업 채용 특이사항] (삭제)") }) }) }
@@ -34465,6 +34468,53 @@ regActs({
 regSection("worker", { id: "pWk446", order: 12, transform: function (h, w) { try { if (!h || !w || h.indexOf('data-act="wo-fix"') < 0) return h;
   return h.replace(/<button class="btn xs" data-act="wo-fix" data-w="([^"]*)" data-o="([^"]*)">이 기관으로 변경<\/button>/g, function (m, wid, oid) { var ok = oc446Pool(oid).some(function (x) { return wo445Ok(w, x.p) });
     return ok ? m : '<span class="small muted">이름 · 연락처 · 생년월일이 달라 바꿀 수 없어요 (관리자 › 데이터 정리에서 확인)</span>' }) } catch (e) { console.warn("[v446 기관 변경]", e) } return h } });
+
+/* ==========================================================
+   v447 ① 수습 규칙: 계약기간이 입사일부터 3개월 이상이면 '수습기간 3개월 포함' 무조건 · 3개월 미만이면 수습 없음
+          · 공고 내용 복사(rrPostText) · 수급 요청 알림(rrTerm) · 요청 목록 문구(rr2TermTxt) · ✏ 채용조건 변경 댓글(v442) 모두 같은 문구
+          · '날짜까지' 계약은 입사일(없으면 요청일 · 오늘)부터 종료일까지로 판단
+          · 요청서 수습 칸 [없음 · 3개월 · 직접] 버튼 → 자동 표시 · 저장할 때 probation_months 도 규칙 값(3 / 0)
+        ② v446 [소속 해제]: 그 기관 인재 중 이 근로자와 연결됐는데 연락처가 다른 추천인재 · 포트폴리오 연결도 같이 풀기 (기본 체크)
+        ③ 인재 풀 창: 추천 정보 이름 · 연락처 · 생년월일 고치기 (예전엔 고칠 곳이 없었음) · 근로자 DB와 연결된 추천 정보는 근로자 창에서
+   ========================================================== */
+function pb447(r) { if (!r) return 0; if (r.term_end) { var s = r.start_date || r.requested || TODAY, lim = addM(s, 3); return lim && addD(lim, -1) <= r.term_end ? 3 : 0 } return +r.term_months >= 3 ? 3 : 0 }
+function tm447(r) { if (!r) return ""; var b = r.term_end ? r.term_end.replace(/-/g, ".") + "까지" : +r.term_months ? r.term_months + "개월" : ""; return b ? b + (pb447(r) ? " (수습기간 3개월 포함)" : "") : "" }
+rrTerm = function (r) { return tm447(r) };
+rr2TermTxt = function (r) { return tm447(r) || "계약기간 미정" };
+rrPostText = (function (o) { return function (r) { if (!r) return o.apply(this, arguments); var a = [].slice.call(arguments); a[0] = Object.assign({}, r, { probation_months: pb447(r) });
+  var h = o.apply(this, a); return typeof h === "string" ? h.replace(/까지 \(수습 3개월\)/g, "까지 (수습기간 3개월 포함)") : h } })(rrPostText);
+/* 요청서: 수습 칸 자동 */
+rr2Form = (function (o) { return function (F) { if (F && (F.term_end || +F.term_months)) F.probation_months = pb447(F); var h = o.apply(this, arguments); if (typeof h !== "string") return h;
+  return h.replace(/수습 <span class="seg sm" role="group">[\s\S]*?<\/span>(<input type="number" min="0" data-rrf="probation_months"[^>]*>개월)?/, function () { var on = F && (F.term_end || +F.term_months), pb = pb447(F);
+    return '수습 <span class="b sm pb447' + (pb ? " ok" : "") + '">' + (pb ? "3개월" : "없음") + '</span> <span class="small muted">' + (on ? (pb ? "계약 3개월 이상 · 자동" : "계약 3개월 미만 · 수습 없음") : "계약기간을 넣으면 자동") + '</span>' }) } })(rr2Form);
+rrSave = (function (o) { return function () { var F = S.rrF; if (F) { try { rrFormRead(F) } catch (e) { } if (F.term_end || +F.term_months) F.probation_months = pb447(F) } return o.apply(this, arguments) } })(rrSave);
+
+/* ② 소속 해제 + 연결 풀기 */
+function oc447Links(w) { var wp = oc446Ph(w.phone), L = []; [["t", "추천인재", DB.talent || []], ["p", "포트폴리오", DB.pf || []]].forEach(function (g) { g[2].forEach(function (p) { if (p && p.worker === w.id && oc446Ph(p.phone) !== wp) L.push({ c: g[0], k: g[1], p: p }) }) }); return L }
+regAct("oc447-unorg", function (D0) { if (S.role !== "admin") return; var w = wk(D0.w); if (!w || !w.org_id) return; var on = oc446Org(w.org_id), L = oc447Links(w);
+  var body = '<p style="margin:0 0 8px">' + esc(w.name) + '님의 근로자 DB 소속 기관(' + esc(on) + ')을 비워요. 다른 사람(동명이인)이 잘못 소속된 경우에 써 주세요. 변경 이력에 남아요.</p>' +
+    (L.length ? '<div class="small" style="margin-bottom:4px"><b>이 근로자와 연결됐는데 연락처가 다른 인재</b> · 같이 연결을 풀면 인재 창의 \'재직\' 표시도 사라져요</div>' + L.map(function (x, i) { return '<label class="ckl" style="display:block"><input type="checkbox" data-oc447="' + i + '" checked> ' + esc(x.k) + ' · ' + esc(x.p.name || "") + ' · ' + esc(oc446Org(x.p.src_org) || "—") + ' · ' + esc(x.p.phone || "연락처 없음") + '</label>' }).join("") : '<p class="hint" style="margin:0">연락처가 다른 연결 인재는 없어요.</p>');
+  var ov = ovAsk("소속 기관 해제", body, [{ k: "x", l: "닫기" }, { k: "go", l: "소속 해제", pri: 1 }], function (k) { if (k !== "go") return;
+    var I = [].map.call(ov.querySelectorAll("[data-oc447]:checked"), function (c) { return +c.dataset.oc447 });
+    w.org_id = ""; if (w.main_contact === "기관") { w.main_contact = "본인"; w.org_ct = ""; logChange("workers", w.id, w.name, "주 연락 대상", "기관", "본인 (소속 해제)", "내부") }
+    logChange("workers", w.id, w.name, "소속 기관", on, "(해제 · 인재 풀 정보와 다름)", "내부");
+    I.forEach(function (i) { var x = L[i]; if (!x) return; logChange(x.c === "t" ? "talent_picks" : "portfolios", x.p.id, x.p.name || "", "연결 근로자", w.name || "", "(해제 · 소속 해제와 같이 · 연락처 다름)", "내부"); x.p.worker = "" });
+    oc446Save(); toast("소속 기관을 비웠어요" + (I.length ? " · 연결 " + I.length + "건도 풀었어요" : "")); render() }) });
+oc446Card = (function (o) { return function () { var h = o.apply(this, arguments); return typeof h === "string" ? h.replace(/data-act="oc446-unorg"/g, 'data-act="oc447-unorg"') : h } })(oc446Card);
+
+/* ③ 추천 정보 이름 · 연락처 · 생년월일 고치기 */
+u255Chips = (function (o) { return function (t, p) { var h = o.apply(this, arguments); if (!t || !t.id || typeof h !== "string") return h;
+  return h + '<button type="button" class="btn xs" data-act="tl447-edit" data-t="' + esc(t.id) + '">✏ 추천 정보 고치기</button>' } })(u255Chips);
+regAct("tl447-edit", function (D0) { var t = (DB.talent || []).find(function (x) { return x.id === D0.t }); if (!t) return; var w = t.worker && wk(t.worker);
+  if (w) { var ov0 = ovAsk("추천 정보 고치기", '<p style="margin:0">이 추천 정보는 근로자 DB(' + esc(w.name || "") + ')와 연결돼 있어서 이름 · 연락처 · 생년월일이 근로자 DB 값으로 보여요. 근로자 창에서 고쳐 주세요. 다른 사람과 잘못 연결된 거라면 관리자 › 데이터 정리 \'정보 안 맞는 소속 · 연결\'에서 연결을 풀 수 있어요.</p>', [{ k: "x", l: "닫기" }, { k: "w", l: "근로자 창 열기", pri: 1 }], function (k) { if (k === "w") { S.wm = w.id; render() } }); return }
+  var body = '<label class="f"><span>이름</span><input data-tl447="name" value="' + esc(t.name || "") + '"></label><label class="f"><span>연락처</span><input data-tl447="phone" value="' + esc(t.phone || "") + '" placeholder="010-0000-0000"></label><label class="f"><span>생년월일</span><input type="date" data-tl447="birth" value="' + esc(String(t.birth || "").slice(0, 10)) + '"></label><p class="hint" style="margin:6px 0 0">추천 정보(운영페이지)만 바뀌어요 · 포트폴리오는 포트폴리오 칸에서 고쳐 주세요</p>';
+  var ov = ovAsk("추천 정보 고치기", body, [{ k: "x", l: "닫기" }, { k: "go", l: "저장", pri: 1 }], function (k) { if (k !== "go") return; var V = {}, ch = 0;
+    [].forEach.call(ov.querySelectorAll("[data-tl447]"), function (i) { V[i.dataset.tl447] = String(i.value || "").trim() });
+    if (!V.name) { toast("이름을 넣어 주세요"); return false }
+    if (V.phone && normPhone(V.phone).length < 9) { toast("연락처를 확인해 주세요"); return false }
+    [["name", "이름"], ["phone", "연락처"], ["birth", "생년월일"]].forEach(function (f) { var b = f[0] === "birth" ? String(t.birth || "").slice(0, 10) : String(t[f[0]] || ""); if (b === V[f[0]]) return; logChange("talent_picks", t.id, V.name, f[1] + " (추천 정보)", b, V[f[0]], "내부"); t[f[0]] = V[f[0]]; ch++ });
+    if (!ch) { toast("바뀐 내용이 없어요"); return }
+    if (LIVE && READY && typeof schedulePersist === "function") schedulePersist(); toast("추천 정보를 고쳤어요"); render() }) });
 
 /* ============ 렌더 ============ */
 function renderMain(){
