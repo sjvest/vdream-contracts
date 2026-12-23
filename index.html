@@ -2802,6 +2802,9 @@ table.cd455 .cd455get{cursor:pointer;border:0}table.cd455 .cd455get:hover{filter
 table.cd455 .cd455r{position:sticky;right:0;background:var(--card,#fff);box-shadow:-6px 0 8px -6px rgba(0,0,0,.12);white-space:nowrap;z-index:1}
 details.cd455m{display:inline-block;position:relative;margin-left:4px}details.cd455m>summary{list-style:none;cursor:pointer;padding:2px 8px;border-radius:6px;border:1px solid var(--line,#dfe3ec);font-weight:700;line-height:1.2}details.cd455m>summary::-webkit-details-marker{display:none}
 .cd455mm{position:absolute;right:calc(100% + 4px);top:50%;transform:translateY(-50%);background:#fff;border:1px solid var(--line,#dfe3ec);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.14);padding:4px;display:flex;gap:4px;z-index:20;white-space:nowrap}
+
+/* v456 선택 조건 대상 직무 */
+.wo456jl select{max-width:200px;margin-left:4px}.wo456j{display:inline-block;font-size:12px;font-weight:700;color:#5b4bb7;background:#efeafd;border-radius:6px;padding:0 6px;margin-right:4px}
 </style>
 </head>
 <body>
@@ -17955,7 +17958,7 @@ document.addEventListener("change",function(ev){var t=ev.target;if(!t||!t.datase
 /* ---------- ④ 채용 요청 탭 ---------- */
 S.rrPT=S.rrPT||"info";
 function rrSecKind(s){var t=(s.querySelector(":scope > h3, :scope > b, :scope > .ctlr, :scope > div > b")||{}).textContent||"";if(s.classList.contains("upbox"))return"price";if(/차수 · 후보자|후보 추천|발굴파트 수급|발굴파트 추천/.test(t)||s.classList.contains("osqbox")||s.classList.contains("orecbox"))return"cand";if(s.classList.contains("progbox")||s.classList.contains("notebox2")||/변경 이력/.test(t))return"log";if(s.querySelector('[data-act="rr-del"]'))return"del";return"info"}
-function rrTabsPaint(){var p=document.querySelector('#main aside.pnl.pnl-w');if(!p||p.dataset.rrt||!S.rrSel||S.rrSel==="new"||S.rrEdit===S.rrSel)return;var ph=p.querySelector(".ph");if(!ph)return;p.dataset.rrt="1";var S0=[].filter.call(p.children,function(c){return c.classList&&c.classList.contains("ps")});var cnt={info:0,cand:0,log:0},price=null,del=null;
+function rrTabsPaint(){var p=document.querySelector('#main aside.pnl.pnl-w');if(!p||p.dataset.rrt||!S.rrSel||S.rrSel==="new")return;/* v456 수정 중에도 탭 유지 (예전엔 탭이 풀려 위 칸이 끼어들고 수정 상자가 밀려 보임) */var ph=p.querySelector(".ph");if(!ph)return;p.dataset.rrt="1";var S0=[].filter.call(p.children,function(c){return c.classList&&c.classList.contains("ps")});var cnt={info:0,cand:0,log:0},price=null,del=null;
   if(S.rrPT==="log")S.rrPT="info";var tops=[];
   S0.forEach(function(s){var k=rrSecKind(s);if(k==="price"){price=s;k="info"}if(k==="del"){del=s;k="info"}if(k==="log"){if(s.classList.contains("progbox")||s.classList.contains("notebox2")){tops.push(s);s.classList.add("rrtop");return}k="info"}s.dataset.rrk=k;cnt[k]++;if(k!==S.rrPT)s.style.display="none"});
   if(price){var last=S0.filter(function(s){return s.dataset.rrk==="info"&&s!==price&&s!==del}).pop();if(last)last.insertAdjacentElement("afterend",price)}
@@ -20065,7 +20068,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v455";APP_VER_ON="12/23";APP_NOTE="통합 전달 (같은 그룹 후보를 한 곳으로 · 합격 때 입사 기업) · 직무 줄별 조건 메모 · 가정의 날 특별휴가 · 조율 채용 차례 → 채용 할 일 · 후보 표 폭";
+APP_VER="v456";APP_VER_ON="12/23";APP_NOTE="근로자가 고르는 조건(A/B) 급여 · 근무시간 줄바꿈 · 조건마다 대상 직무 · 줄 조건 칸 없앰 · 요청 정보 수정 때 탭 유지";
 
 /* ================================================================
    v208
@@ -32667,7 +32670,7 @@ function wo414Count(r) { var L = wo414List(r), M = {}; L.forEach(function (o) { 
 function wo414Keys(F) { return WO414_F.concat(F.pay_min ? [] : ["pay_amount"]).concat(WO414_UI) }
 function wo414Read(F) { try { rrFormRead(F) } catch (e) {} try { rr2Apply(F) } catch (e) {} }
 function wo414Swap(F, to) { var cur = F._wo || 0; if (cur === to) return; var K = wo414Keys(F), snap = {}; K.forEach(function (k) { if (F[k] !== undefined) snap[k] = Array.isArray(F[k]) ? JSON.parse(JSON.stringify(F[k])) : F[k] });
-  if (cur === 0) F._woA = snap; else F.wk_opts[cur] = Object.assign({ n: (F.wk_opts[cur] || {}).n || "" }, snap);
+  if (cur === 0) F._woA = snap; else F.wk_opts[cur] = Object.assign({ n: (F.wk_opts[cur] || {}).n || "", jl: (F.wk_opts[cur] || {}).jl || "" }, snap);/* v456 대상 직무 줄 유지 */
   var src = to === 0 ? F._woA : F.wk_opts[to]; K.forEach(function (k) { if (src && src[k] !== undefined) F[k] = src[k]; else delete F[k] }); if (to !== 0 && !src.pay_amount && !F.pay_min && F._woA) F.pay_amount = F._woA.pay_amount;
   F._wo = to; if (to === 0) delete F._woA }
 function wo414Tabs(F) { var O = Array.isArray(F.wk_opts) && F.wk_opts.length > 1 ? F.wk_opts : null, cur = F._wo || 0;
@@ -32690,7 +32693,7 @@ document.addEventListener("input", function (e) { var t = e.target; if (!t || !t
 rrSave = layer("rrSave", rrSave, 13141, "v414 선택 조건 정리", function (p) { return function () { var F = S.rrF, warn = "";
   if (F && Array.isArray(F.wk_opts)) { if (F._wo) { wo414Read(F); wo414Swap(F, 0); try { render() } catch (e) {} }/* A 를 기본 칸으로 돌려놓고 저장 */
     var O = F.wk_opts.filter(function (x, i) { return i === 0 || (x && +x.wk_days && +x.day_hours) }); if (O.length < 2) O = [];
-    F.wk_opts = O.map(function (x, i) { if (i === 0) return { n: +x.n || "" }; var y = { n: +x.n || "" }; WO414_F.forEach(function (k) { if (x[k] !== undefined && x[k] !== null) y[k] = x[k] }); if (!F.pay_min && x.pay_amount) y.pay_amount = +String(x.pay_amount).replace(/\D/g, "") || ""; return y });
+    F.wk_opts = O.map(function (x, i) { if (i === 0) return x.jl ? { n: +x.n || "", jl: x.jl } : { n: +x.n || "" }; var y = { n: +x.n || "" }; if (x.jl) y.jl = x.jl;/* v456 */ WO414_F.forEach(function (k) { if (x[k] !== undefined && x[k] !== null) y[k] = x[k] }); if (!F.pay_min && x.pay_amount) y.pay_amount = +String(x.pay_amount).replace(/\D/g, "") || ""; return y });
     var sum = F.wk_opts.reduce(function (s, x) { return s + (+x.n || 0) }, 0); if (sum && typeof rrHead === "function" && sum !== rrHead(F)) warn = "조건별 인원 합(" + sum + "명)이 요청 인원(" + rrHead(F) + "명)과 달라요 · 확인해 주세요"; delete F._wo }
   var out = p.apply(this, arguments); if (warn) setTimeout(function () { toast(warn) }, 50); return out } });
 /* --- 표시 --- */
@@ -34993,7 +34996,7 @@ rrLineOf = function (G, c) { if (!c || !c.job) return null; var det = String(c.j
 function lc455Lines(r) { return rrJobLines(r) }
 function lc455Lab(g) { return g.job + (g.det ? "(" + g.det + ")" : "") + (g.lv ? " (" + g.lv + ")" : "") }
 function lc455Hasc(r) { return lc455Lines(r).some(function (g) { return g.cond }) }
-function lc455Block(r) { var G = lc455Lines(r); if (G.length < 2) return null; var anyLv = G.some(function (g) { return g.lv }), C = G.filter(function (g) { return g.cond }), dup = G.some(function (g) { return g.lv && G.some(function (h) { return h !== g && h.job === g.job && h.lv !== g.lv }) });
+function lc455Block(r) { var G = lc455Lines(r); if (G.length < 2) return null; var anyLv = G.some(function (g) { return g.lv }), C = []/* v456 줄 조건 안 씀 */, dup = G.some(function (g) { return g.lv && G.some(function (h) { return h !== g && h.job === g.job && h.lv !== g.lv }) });
   if (!dup && !C.length) return null;/* 같은 직무가 레벨로 나뉘었거나 줄 조건이 있을 때만 */
   return { job: G.map(function (g) { return lc455Lab(g) + " " + g.n + "명" }).join(" · "), head: anyLv ? "ㅇ 레벨별 조건 :" : "ㅇ 직무별 조건 :", L: C.map(function (g) { return "   - " + lc455Lab(g) + " : " + g.cond.replace(/\s+/g, " ") }), all: C.length === G.length, any: C.length > 0 } }
 function lc455Apply(t, r) { if (typeof t !== "string" || !r) return t; var B = lc455Block(r); if (!B) return t;
@@ -35006,11 +35009,7 @@ sq276Body = (function (p) { return function (q) { var B = p.apply(this, argument
 rrPostText = (function (p) { return function (r) { var t = p.apply(this, arguments); try { t = lc455Apply(t, r) } catch (e) { } return t } })(rrPostText);
 v359SqBody = (function (p) { return function (Q) { var B = p.apply(this, arguments); try { if (!Q || Q.length < 2) return B; Q.forEach(function (q) { var r = rcOf(q.rr), b = r && lc455Block(r); if (!b || !b.L.length) return; var lab = "   - " + v359Lab(r, true) + " · " + (q.job || rrJobsTxt(r));
   ["ch", "app"].forEach(function (k) { if (typeof B[k] === "string" && B[k].indexOf(b.L[0].replace(/^ {3}- /, "      · ")) < 0) B[k] = sq419Ins(B[k], lab, b.L.map(function (s) { return s.replace(/^ {3}- /, "      · ") })) }) }) } catch (e) { console.warn("[v455 레벨별 조건 묶음]", e) } return B } })(v359SqBody);
-/* 요청서: 직무가 2줄 이상이면 줄마다 조건 메모 칸 */
-jlFormDom = (function (f) { return function () { var r = f.apply(this, arguments); try { var F = S.rrF; if (!F || !F.jobs) return r; var n = F.jobs.filter(function (j) { return j && j.job }).length;
-  [].forEach.call(document.querySelectorAll(".rrjl .rrjr"), function (row) { var di = row.querySelector('[data-rrj="detail"]'); if (!di) return; var i = +di.dataset.i, j = F.jobs[i], old = row.querySelector(".lc455");
-    if (n < 2) { if (old) old.remove(); return } if (old || !j) return;
-    row.insertAdjacentHTML("beforeend", '<input class="lc455" data-rrj="cond" data-i="' + i + '" value="' + esc(j.cond || "") + '" placeholder="이 줄 조건 (예: 시급 12,000원 · 주5 · 일4h · 중식대 10만원)" aria-label="줄 조건 메모" title="수급 알림 · 공고 복사에 \'레벨별 조건\'으로 들어가요">') }) } catch (e) { console.warn("[v455 줄 조건]", e) } return r } })(jlFormDom);
+/* v456 줄 조건 칸 없앰 (A/B 조건을 직무 줄에 연결해서 씀) · 예전에 적은 값은 그대로 둠 */
 /* 조건 메모 바뀌면 변경 이력 → 조건 변경 댓글 */
 function lc455Map(r) { var M = {}; ((r && r.jobs) || []).forEach(function (j) { if (j && j.job) { var k = j.job + (j.detail ? "(" + j.detail + ")" : "") + (j.lv ? " (" + j.lv + ")" : ""); if (j.cond) M[k] = String(j.cond).trim() } }); return M }
 rrSave = (function (f) { return function () { var id = S.rrSel, r0 = id && id !== "new" ? rcOf(id) : null, M0 = r0 ? lc455Map(r0) : null, v = f.apply(this, arguments);
@@ -35143,6 +35142,48 @@ regAfter("v455 통합 전달 목록", function () { if (S.view !== "rreq") retur
     if (!tA.querySelector(".td455tag")) { var ca = tA.children[ci - aOff]; if (ca && aOff === 0) ca.insertAdjacentHTML("beforeend", '<div class="td455tag">🔗 통합 전달 · 받는 곳</div>') }
     tA.classList.add("td455g", "td455g1"); tB.classList.add("td455g", "td455g2");
     [tA, tB].forEach(function (tr) { tr.addEventListener("mouseenter", function () { tb.querySelectorAll('tr.td455g').forEach(function (x) { if (x === tA || x.dataset.td455k === A.id) x.classList.add("td455hv") }) }); tr.addEventListener("mouseleave", function () { tb.querySelectorAll("tr.td455hv").forEach(function (x) { x.classList.remove("td455hv") }) }) }) }) });
+
+/* ==========================================================
+   v456
+     ① 근로자가 고르는 조건(A/B)이 다르면 급여 · 근무시간을 줄바꿈으로
+          ㅇ 급 여 :
+           A) 미술 (상) · 세전 126만원 + 식대 10만원(비과세)
+           B) 미술 (하) · 세전 85만원 + 식대 10만원(비과세)
+        · 값이 모두 같으면 한 줄 그대로 · '중 선택' 뺌
+        · 채널톡 수급 알림 · 앱 알림 · 공고 요약 복사 · 계열사 묶음 알림 · 채용조건 변경 댓글
+     ② A/B 조건마다 '대상 직무' (직무 줄 · 레벨) 고르기 → wk_opts[i].jl · 알림 줄 앞에 '미술 (상) ·'
+     ③ 직무 줄 '이 줄 조건' 칸 없앰 (v455) — A/B 조건 + 대상 직무로 씀
+     ④ 요청 정보 [수정]: 수정 중에도 탭 유지 · 요청 정보 탭에서 열림 (예전엔 탭이 풀려 수정 상자가 아래로 밀려 보임)
+   ========================================================== */
+function wo456Jl(r, o) { var x = r && Array.isArray(r.wk_opts) ? r.wk_opts[o.i] : null, k = x && x.jl; if (!k) return ""; var g = rrJobLines(r).find(function (y) { return y.k === k }); return g ? lc455Lab(g) : "" }
+/* 칸 값 (A/B 다르면 "\n A) …\n B) …", 같으면 한 줄, 선택형 아니면 "") */
+function wo456Fmt(r, lab) { try { var L = typeof wo414List === "function" ? wo414List(r) : []; if (L.length < 2) return "";
+    var re = new RegExp("ㅇ " + lab + " : ([^\\n]*)"), V = L.map(function (o) { var m = rrPostText(o.r).match(re); return m ? m[1].trim() : "" }), J = L.map(function (o) { return wo456Jl(r, o) });
+    if (V.every(function (v) { return v === V[0] })) return V[0];
+    return "\n" + L.map(function (o, i) { return " " + o.k + ") " + (J[i] ? J[i] + " · " : "") + V[i] }).join("\n") } catch (e) { return "" } }
+function wo456Put(t, r) { if (typeof t !== "string" || !r) return t; ["급 여", "근무시간"].forEach(function (lab) { var v = wo456Fmt(r, lab); if (!v) return;
+    t = t.replace(new RegExp("ㅇ " + lab + " :[^\\n]*((?:\\n [A-C]\\) [^\\n]*)*)"), function () { return "ㅇ " + lab + " :" + (v.charAt(0) === "\n" ? v : " " + v) }) }); return t }
+/* v449 도우미도 같은 양식 (조건 변경 댓글이 씀) */
+wo449Wh = function (r) { return wo456Fmt(r, "근무시간") };
+wo449Pay = function (r) { var v = wo456Fmt(r, "급 여"); return v && v.charAt(0) === "\n" ? v : "" };
+rrPostText = (function (p) { return function (r) { var t = p.apply(this, arguments); try { if (r && Array.isArray(r.wk_opts) && r.wk_opts.length > 1) t = wo456Put(t, r) } catch (e) { } return t } })(rrPostText);
+sq276Body = (function (p) { return function (q) { var B = p.apply(this, arguments); try { var r = q && rcOf(q.rr); if (r && B) { B = Object.assign({}, B); ["ch", "app"].forEach(function (k) { if (typeof B[k] === "string") B[k] = wo456Put(B[k], r) }) } } catch (e) { console.warn("[v456 선택 조건 알림]", e) } return B } })(sq276Body);
+/* 묶음 알림: 선택형 조건이 있는 건은 근무시간 칸 아래에 조건별로 */
+v359SqBody = (function (p) { return function (Q) { var B = p.apply(this, arguments); try { if (!Q || Q.length < 2) return B; var R = Q.map(function (q) { return rcOf(q.rr) || {} }), multi = R.some(function (r) { return (comp(r.company) || {}).name !== (comp(R[0].company) || {}).name });
+  var add = []; R.forEach(function (r) { var L = typeof wo414List === "function" ? wo414List(r) : []; if (L.length < 2) return; var lb = v359Lab(r, multi);
+    add.push("   · " + lb + v359Jo(lb) + " 근로자가 고르는 조건 :"); L.forEach(function (o) { var s = rrPostText(o.r), g = function (k) { var m = s.match(new RegExp("ㅇ " + k + " : ([^\\n]*)")); return m ? m[1].trim() : "" }, j = wo456Jl(r, o);
+      add.push("    " + o.k + ") " + (j ? j + " · " : "") + g("근무시간") + " · " + g("급 여")) }) });
+  if (!add.length) return B; ["ch", "app"].forEach(function (k) { if (typeof B[k] !== "string") return; var t = B[k], i = t.indexOf("ㅇ 근무시간 :"); if (i < 0) return; var e = t.indexOf("\nㅇ ", i + 1); if (e < 0) e = t.length; B[k] = t.slice(0, e) + "\n" + add.join("\n") + t.slice(e) }) } catch (e) { console.warn("[v456 묶음 선택 조건]", e) } return B } })(v359SqBody);
+/* ② 요청서: 조건마다 대상 직무 */
+wo414Tabs = (function (f) { return function (F) { var h = f.apply(this, arguments); try { if (!F || !Array.isArray(F.wk_opts) || F.wk_opts.length < 2) return h; var G = rrJobLines(F); if (G.length < 2) return h;
+  var cur = F._wo || 0, x = F.wk_opts[cur] || {}, sel = '<label class="small wo456jl">대상 직무 <select data-wo456jl="1" title="이 조건이 어느 직무 · 레벨 조건인지 · 수급 알림 · 공고 복사에 같이 나가요"><option value="">전체 (근로자가 고름)</option>' + G.map(function (g) { return '<option value="' + esc(g.k) + '"' + (x.jl === g.k ? " selected" : "") + '>' + esc(lc455Lab(g)) + ' ' + g.n + '명</option>' }).join("") + '</select></label>';
+  var a = h.indexOf('<label class="small wo414n">'); return a < 0 ? h : h.slice(0, a) + sel + h.slice(a) } catch (e) { return h } } })(wo414Tabs);
+document.addEventListener("change", function (e) { var t = e.target; if (!t || !t.dataset || !t.dataset.wo456jl || !S.rrF || !Array.isArray(S.rrF.wk_opts)) return; var O = S.rrF.wk_opts, i = S.rrF._wo || 0; if (!O[i]) return; O[i].jl = t.value;
+  var G = rrJobLines(S.rrF), g = G.find(function (y) { return y.k === t.value }), ni = document.querySelector("[data-wo414n]"); if (g && ni && !ni.value) { ni.value = g.n; O[i].n = g.n } }, true);
+/* 요청 정보 보기: 조건 줄 앞에 대상 직무 */
+rr2View = (function (p) { return function (F) { var h = p.apply(this, arguments); try { var L = typeof wo414List === "function" ? wo414List(F) : []; if (L.length < 2) return h; if (L.every(function (o) { return wo456Jl(F, o) })) h = h.replace('근로자가 이 중 하나를 골라요', '직무 · 레벨마다 조건이 달라요'); L.forEach(function (o) { var j = wo456Jl(F, o); if (!j) return; h = h.replace('<b class="wo414k">' + o.k + '</b> ', '<b class="wo414k">' + o.k + '</b> <span class="wo456j">' + esc(j) + '</span> ') }) } catch (e) { } return h } })(rr2View);
+/* ④ [수정] 누르면 요청 정보 탭으로 */
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="rr-edit"]'); if (b && S.rrSel && S.rrSel !== "new") S.rrPT = "info" }, true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
