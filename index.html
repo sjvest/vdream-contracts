@@ -2805,6 +2805,13 @@ details.cd455m{display:inline-block;position:relative;margin-left:4px}details.cd
 
 /* v456 선택 조건 대상 직무 */
 .wo456jl select{max-width:200px;margin-left:4px}.wo456j{display:inline-block;font-size:12px;font-weight:700;color:#5b4bb7;background:#efeafd;border-radius:6px;padding:0 6px;margin-right:4px}
+
+/* v457 합치기 · 처우 협의 */
+.td457b{margin-right:6px}.td457t select{max-width:170px}
+.tk457g{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}.tk457g .chip.on.ok{background:#e6f6ef;border-color:#2e9d6b;color:#1d7a50;font-weight:700}.tk457g .chip.on.bad{background:#fdecec;border-color:#d64545;color:#b42318;font-weight:700}
+.tk457all{margin:6px 0}.tk457msg{margin-top:8px;padding:6px 10px;background:#fff8e6;border:1px solid #f0dca6;border-radius:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+input.tk4per{width:130px}
+.holov .dlg:has(.td457t){width:min(900px,94vw);max-width:min(900px,94vw)}.td457t td,.td457t th{padding:7px 8px}
 </style>
 </head>
 <body>
@@ -20068,7 +20075,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v456";APP_VER_ON="12/23";APP_NOTE="근로자가 고르는 조건(A/B) 급여 · 근무시간 줄바꿈 · 조건마다 대상 직무 · 줄 조건 칸 없앰 · 요청 정보 수정 때 탭 유지";
+APP_VER="v457";APP_VER_ON="12/23";APP_NOTE="요청 창에서 통합 전달로 합치기 (겹친 후보 정리 · 옮기기) · 처우 협의: 동의 버튼 · 모두 동의 · 후보마다 값 · 메시지 값 넣기 · 자동 완료";
 
 /* ================================================================
    v208
@@ -24041,29 +24048,31 @@ function tk4Def(r){var wh=[];try{wh=rrWhOpts(r).filter(function(x){return x[1]})
 function tk4Items(t){var A=t.asg&&typeof t.asg==="object"?t.asg:{};if(Array.isArray(A.items)&&A.items.length)return A.items;return tk4Def(rcOf(t.rr))}
 function tk4On(t){return tk4Items(t).filter(function(x){return x.on})}
 function tk4Lab(x){return x.k==="etc"&&x.lab?x.lab:TK4_L[x.k]}
-function tk4Desc(x){if(x.mode==="pick"){if(x.k==="days")return(tk4WdNorm((x.opts||[])[0]||"월화수목금")||"월화수목금").split("").join(" · ")+" 중 "+(x.n||"?")+"일";return(x.opts||[]).join(" / ")+" 중 택 1"}return(x.val||"(값 없음)")}
+function tk4Desc(x){if(x.mode==="per")return"아래 표에 사람마다 적어요";if(x.mode==="pick"){if(x.k==="days")return(tk4WdNorm((x.opts||[])[0]||"월화수목금")||"월화수목금").split("").join(" · ")+" 중 "+(x.n||"?")+"일";return(x.opts||[]).join(" / ")+" 중 택 1"}return(x.val||"(값 없음)")}
 function tk4Set(t,items){var A=Object.assign({},t.asg&&typeof t.asg==="object"?t.asg:{});A.items=items;t.asg=A}
 function tk4C(t,k){return(t.conf||{})[k]||{}}
 function tk4SetC(t,k,o){t.conf=Object.assign({},t.conf||{});var c=Object.assign({a:{},g:{}},t.conf[k]||{});["a","g"].forEach(function(z){if(o[z])c[z]=Object.assign({},c[z]||{},o[z])});if("m"in o)c.m=o.m;if("s"in o)c.s=o.s;
   var I=tk4On(t),full=I.length&&I.every(function(x){return tk4Has(x,c)});if(!("s"in o)){if(full)c.s="완료";else if(!c.s||c.s==="연락 전")c.s="회신 대기"}t.conf[k]=c}
-function tk4Has(x,c){if(x.mode==="pick")return!!((c.a||{})[x.k]);return!!((c.g||{})[x.k])}
+function tk4Has(x,c){if(x.mode==="pick"||x.mode==="per")return!!((c.a||{})[x.k]);return!!((c.g||{})[x.k])}
 function tk4Bad(t,c){var I=tk4On(t),w=[];I.forEach(function(x){if(x.mode==="agree"&&(c.g||{})[x.k]==="미동의")w.push(tk4Lab(x)+" 미동의");if(x.mode==="pick"&&x.k==="days"&&x.n&&(c.a||{}).days&&tk4WdNorm(c.a.days).length!==+x.n)w.push("요일 "+tk4WdNorm(c.a.days).length+"일 (요청 "+x.n+"일)")});return w}
 function tk4M(t){var R=(t.ck||[]).map(function(k){var o=tkCand(t.rr,k);return o?{k:k,o:o,c:tk4C(t,k),off:cdClosed(o.c)}:null}).filter(Boolean),A=R.filter(function(r){return!r.off});
   var n={pre:0,wait:0,done:0,bad:0};A.forEach(function(r){var s=r.c.s||"연락 전";if(s==="완료")n.done++;else if(s==="회신 대기")n.wait++;else n.pre++;if(tk4Bad(t,r.c).length)n.bad++});return{R:R,A:A,n:n}}
 function tk4Box(t){var I=tk4Items(t),On=I.filter(function(x){return x.on}),ed=S.tk4Ed===t.id||!On.length,side=tk2Side(t),M=tk4M(t),me=t.id;
   var h='<div class="tk3 tk4"><div class="tk3blk"><div class="tk3bt"><b>협의 항목</b><span class="small muted">선택 = 보기 중 고르기 · 동의 = 안내한 값에 동의 받기</span><span class="grow"></span><button type="button" class="btn xs" data-act="tk4-ed" data-id="'+me+'">'+(ed?"닫기":"항목 고치기")+'</button></div>';
-  if(!ed)h+='<div class="tk4sum">'+On.map(function(x){return'<div><span class="b sm">'+esc(tk4Lab(x))+'</span> <span class="small muted">'+(x.mode==="pick"?"선택":"동의")+'</span> '+esc(tk4Desc(x))+'</div>'}).join("")+'</div>';
+  if(!ed)h+='<div class="tk4sum">'+On.map(function(x){return'<div><span class="b sm">'+esc(tk4Lab(x))+'</span> <span class="small muted">'+(x.mode==="pick"?"선택":x.mode==="per"?"후보마다":"동의")+'</span> '+esc(tk4Desc(x))+'</div>'}).join("")+'</div>';
   else h+='<div class="tk4ed">'+I.map(function(x,ix){var key=me+'|'+ix,v="";
     if(x.mode==="pick"&&x.k==="days")v='<span class="tk4wd">'+TK4_WD.split("").map(function(d){var on=(tk4WdNorm((x.opts||[])[0]||"월화수목금")).indexOf(d)>=0;return'<button type="button" class="chip xs'+(on?" on":"")+'" data-act="tk4-owd" data-id="'+me+'" data-i="'+ix+'" data-v="'+d+'">'+d+'</button>'}).join("")+'</span> 중 <input type="number" min="1" max="7" class="mini-n" data-tk4i="'+key+'|n" value="'+esc(x.n||"")+'" aria-label="며칠">일';
     else if(x.mode==="pick")v='<input data-tk4i="'+key+'|opts" value="'+esc((x.opts||[]).join(" / "))+'" placeholder="보기를 / 로 나눠요 (예: 09:00~12:00 / 15:00~18:00)" style="flex:1;min-width:240px">';
+    else if(x.mode==="per")v='<span class="small muted" style="flex:1">후보마다 아래 표에 값을 적어요'+(x.k==="wh"?" · 고객사 메시지의 \'이름: 시간\' 줄을 자동으로 채워요":"")+'</span>';/* v457 */
     else v='<input data-tk4i="'+key+'|val" value="'+esc(x.val||"")+'" placeholder="안내할 값 (예: '+(x.k==="start"?"12/1(월)":x.k==="pay"?"최저시급":x.k==="days"?"월화수목금":"09:00~13:30")+')" style="flex:1;min-width:200px">';
     return'<div class="tk4er'+(x.on?" on":"")+'"><label class="ckl"><input type="checkbox" data-tk4i="'+key+'|on"'+(x.on?" checked":"")+'> <b>'+esc(TK4_L[x.k])+'</b></label>'+(x.k==="etc"?'<input data-tk4i="'+key+'|lab" value="'+esc(x.lab||"")+'" placeholder="항목 이름" style="width:110px">':"")+
-      '<span class="seg sm">'+[["pick","선택"],["agree","동의"]].map(function(m){return'<button type="button" class="'+(x.mode===m[0]?"on":"")+'" data-act="tk4-mode" data-id="'+me+'" data-i="'+ix+'" data-v="'+m[0]+'">'+m[1]+'</button>'}).join("")+'</span>'+v+'</div>'}).join("")+'<p class="hint" style="margin:4px 0 0">기본값은 채용 요청서 조건이에요 · 급여는 보통 \'동의\'로 안내해요</p></div>';
+      '<span class="seg sm">'+[["pick","선택"],["agree","동의"],["per","후보마다"]].map(function(m){return'<button type="button" class="'+(x.mode===m[0]?"on":"")+'" data-act="tk4-mode" data-id="'+me+'" data-i="'+ix+'" data-v="'+m[0]+'">'+m[1]+'</button>'}).join("")+'</span>'+v+'</div>'}).join("")+'<p class="hint" style="margin:4px 0 0">기본값은 채용 요청서 조건이에요 · 급여는 보통 \'동의\'로 안내해요</p></div>';
   h+='</div>';
-  if(On.length){h+='<div class="tk3blk"><div class="tk3bt"><b>후보별 회신</b><span class="small muted">'+(side==="rec"?"후보에게 연락하고 회신을 적어요":"채용파트가 적은 회신이에요")+'</span></div><table class="t tk4t"><thead><tr><th>후보</th>'+On.map(function(x){return'<th>'+esc(tk4Lab(x))+'<div class="small muted" style="font-weight:400">'+esc(x.mode==="pick"?(x.k==="days"?(x.n||"?")+"일 고르기":"택 1"):(x.val||""))+'</div></th>'}).join("")+'<th>메모</th><th>상태</th></tr></thead><tbody>'+
+  if(On.length){h+='<div class="tk3blk"><div class="tk3bt"><b>후보별 회신</b><span class="small muted">'+(side==="rec"?"후보에게 연락하고 회신을 적어요":"채용파트가 적은 회신이에요")+'</span></div><table class="t tk4t"><thead><tr><th>후보</th>'+On.map(function(x){return'<th>'+esc(tk4Lab(x))+'<div class="small muted" style="font-weight:400">'+esc(x.mode==="pick"?(x.k==="days"?(x.n||"?")+"일 고르기":"택 1"):x.mode==="per"?"후보마다":(x.val||""))+'</div></th>'}).join("")+'<th>메모</th><th>상태</th></tr></thead><tbody>'+
     (M.R.length?M.R.map(function(r){var c=r.c,k=esc(r.k),bad=tk4Bad(t,c);if(r.off)return'<tr class="off"><td>'+esc(r.o.name)+' <span class="b sm">대상에서 빠짐</span></td><td colspan="'+(On.length+2)+'" class="small muted">'+esc(r.o.c.final||r.o.c.iv||r.o.c.doc||"종료")+'</td></tr>';
       return'<tr><td><b>'+esc(r.o.name)+'</b>'+(bad.length?' <span class="b sm bad tip" tabindex="0" data-tip="'+esc(bad.join("\n"))+'">⚠</span>':"")+'</td>'+On.map(function(x){var a=(c.a||{})[x.k]||"",g=(c.g||{})[x.k]||"";
         if(x.mode==="pick"&&x.k==="days"){var av=tk4WdNorm((x.opts||[])[0]||"월화수목금"),cur=tk4WdNorm(a);return'<td class="nowrap"><span class="tk4wd">'+av.split("").map(function(d){return'<button type="button" class="chip xs'+(cur.indexOf(d)>=0?" on":"")+'" data-act="tk4-cwd" data-id="'+me+'" data-k="'+k+'" data-v="'+d+'">'+d+'</button>'}).join("")+'</span>'+(cur?' <small class="muted">'+cur.length+'일</small>':"")+'</td>'}
+        if(x.mode==="per")return'<td><input class="tk4per" data-tk4c="'+me+'|'+k+'|a:'+x.k+'" value="'+esc(a)+'" placeholder="'+(x.k==="wh"?"예: 10:00~14:30":x.k==="start"?"예: 1/4":x.k==="days"?"예: 월화수목금":"값")+'" aria-label="'+esc(tk4Lab(x))+'"></td>';/* v457 */
         if(x.mode==="pick")return'<td><select data-nosbx data-tk4c="'+me+'|'+k+'|a:'+x.k+'" aria-label="'+esc(tk4Lab(x))+'"><option value="">고르기</option>'+(x.opts||[]).map(function(o){return'<option'+(a===o?" selected":"")+'>'+esc(o)+'</option>'}).join("")+'</select></td>';
         return'<td><select data-nosbx class="tk4g '+(g==="동의"?"ok":g==="미동의"?"bad":"")+'" data-tk4c="'+me+'|'+k+'|g:'+x.k+'" aria-label="'+esc(tk4Lab(x))+' 동의"><option value=""></option><option'+(g==="동의"?" selected":"")+'>동의</option><option'+(g==="미동의"?" selected":"")+'>미동의</option></select></td>'}).join("")+
         '<td><input class="tk3m" data-tk4c="'+me+'|'+k+'|m" value="'+esc(c.m||"")+'" placeholder="예: 12/8부터 가능"></td><td><select data-nosbx class="tk3s '+TK4_STC[c.s||"연락 전"]+'" data-tk4c="'+me+'|'+k+'|s" aria-label="상태">'+TK4_ST.map(function(s){return'<option'+((c.s||"연락 전")===s?" selected":"")+'>'+s+'</option>'}).join("")+'</select></td></tr>'}).join(""):'<tr><td colspan="'+(On.length+3)+'" class="small muted">대상 후보가 없어요</td></tr>')+'</tbody></table>';
@@ -24092,7 +24101,7 @@ regActs({
 document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest('[data-act="tk2-create"]');if(!b)return;var n0=(DB.talks||[]).length;setTimeout(function(){var x=(DB.talks||[]).length>n0?DB.talks[DB.talks.length-1]:null;if(x&&x.kind==="처우 협의"&&!(x.asg&&Array.isArray(x.asg.items))){tk4Set(x,tk4Def(rcOf(x.rr)));S.tk4Ed=x.id;tkSave();render()}},0)},true);
 /* 결과 → 후보 (합격자 계약 정보 기본값) */
 function tk4Date(v){var s=String(v||"");var m=/(\d{4})-(\d{2})-(\d{2})/.exec(s);if(m)return m[0];m=/(\d{1,2})\s*[\/.월]\s*(\d{1,2})/.exec(s);if(!m)return"";var y=+TODAY.slice(0,4),d=y+"-"+pad(+m[1])+"-"+pad(+m[2]);if(d<addD(TODAY,-60))d=(y+1)+d.slice(4);return d}
-function tk4Res(t,c){var o={},I=tk4On(t);I.forEach(function(x){var v="";if(x.mode==="pick")v=(c.a||{})[x.k]||"";else if((c.g||{})[x.k]==="동의")v=x.val||"";if(!v)return;o[x.k]=x.k==="days"?tk4WdNorm(v):v});return o}
+function tk4Res(t,c){var o={},I=tk4On(t);I.forEach(function(x){var v="";if(x.mode==="pick"||x.mode==="per")v=(c.a||{})[x.k]||"";/* v457 후보마다 */else if((c.g||{})[x.k]==="동의")v=x.val||"";if(!v)return;o[x.k]=x.k==="days"?tk4WdNorm(v):v});return o}
 function tk4Apply(t){var n=0,r=rcOf(t.rr),cn=(coR(r)||{}).name||"";tk4M(t).A.forEach(function(row){if((row.c.s||"")!=="완료")return;var R=tk4Res(t,row.c),ch=[];if(!R.wh&&!R.days&&!R.start)return;
     cdPut(row.o.x.id,row.o.i,function(c){if(R.wh&&c.wish_wh!==R.wh){c.wish_wh=R.wh;ch.push("근무시간 "+R.wh)}if(R.days){c.wish_days=R.days;c.ci=c.ci||{};if(c.ci.days!==R.days){c.ci.days=R.days;ch.push("근무 요일 "+R.days)}}var d=R.start&&tk4Date(R.start);if(d&&c.wish_start!==d){c.wish_start=d;ch.push("입사일 "+d)}},true);
     if(ch.length){n++;logChange("recruit_requests",t.rr,cn,"처우 협의 결과","",(row.o.name||"")+" · "+ch.join(" · "),"내부")}});return n}
@@ -28873,7 +28882,7 @@ tkSave = layer("tkSave", tkSave, 12721, "v352 처우 협의 · 근무 조건 변
     if (t) { var r = rcOf(t.rr);
       if (P.kind === "처우 협의") { var D = tk4Def(r).map(function (x) { var on = P.keys.indexOf(x.k) >= 0, it = P.it[x.k] || {}, y = Object.assign({}, x, { on: on }); if (on && String(it.to || "").trim()) { y.val = String(it.to).trim(); y.mode = "agree"; y.opts = [] } if (x.k === "etc" && on) y.lab = String(it.lab || "").trim() || "기타"; return y });
         tk4Set(t, D); t.conf = Object.assign({}, t.conf || {}, { v352: 1 }); S.tk4Ed = t.id; V352R = { id: t.id, D: D, n: 0 };
-        tkMsg(t, "내부", "처우 협의 항목 · " + D.filter(function (x) { return x.on }).map(function (x) { return tk4Lab(x) + " " + (v352Cur4(r, x.k) || "") + " → " + (x.val || "(지금 값)") }).join(" / ")) }
+        tkMsg(t, "내부", "처우 협의 항목 · " + D.filter(function (x) { return x.on }).map(function (x) { var a = (typeof tk457Fd === "function" ? tk457Fd : String)(v352Cur4(r, x.k) || ""), b = x.val ? (typeof tk457Fd === "function" ? tk457Fd : String)(x.val) : ""; return !b || a === b ? tk4Lab(x) + " " + (a || "(지금 값)") : tk4Lab(x) + " " + (a || "-") + " → " + b }).join(" / ")) }/* v457 같은 값은 화살표 없이 · 날짜 1/4(월) 표기 */
       else { t.conf = Object.assign({}, t.conf || {}, { v352: 1, wc: { items: P.items } });
         tkMsg(t, "내부", "근무 조건 변경 · " + P.items.map(function (it) { return v352WcL(it.k) + " " + it.from + " → " + cc345Txt(it.k, it.to) + (it.why ? " (사유: " + it.why + ")" : "") }).join(" / ")) } } }
   return p.apply(this, arguments) } });
@@ -35184,6 +35193,85 @@ document.addEventListener("change", function (e) { var t = e.target; if (!t || !
 rr2View = (function (p) { return function (F) { var h = p.apply(this, arguments); try { var L = typeof wo414List === "function" ? wo414List(F) : []; if (L.length < 2) return h; if (L.every(function (o) { return wo456Jl(F, o) })) h = h.replace('근로자가 이 중 하나를 골라요', '직무 · 레벨마다 조건이 달라요'); L.forEach(function (o) { var j = wo456Jl(F, o); if (!j) return; h = h.replace('<b class="wo414k">' + o.k + '</b> ', '<b class="wo414k">' + o.k + '</b> <span class="wo456j">' + esc(j) + '</span> ') }) } catch (e) { } return h } })(rr2View);
 /* ④ [수정] 누르면 요청 정보 탭으로 */
 document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="rr-edit"]'); if (b && S.rrSel && S.rrSel !== "new") S.rrPT = "info" }, true);
+
+/* ==========================================================
+   v457
+     ① 통합 전달로 합치기 (요청 창) — 이미 각자 진행 중인 같은 그룹 요청도 묶기
+        · 후보 · 차수 '차수 · 후보자' 머리 [🔗 통합 전달로 합치기] → 받는 곳 · 묶을 요청 → 후보 정리 표
+        · 같은 사람(이름 · 연락처 · 생년월일 모두 같음) = 묶이는 쪽에서 빼기 기본 / 이름 · 연락처만 같음 = 직접 고르기 (생년월일 확인 필요)
+        · 묶이는 쪽에만 있는 후보 = 진행 상태 그대로 받는 곳 차수로 옮기기 기본 · 모두 변경 이력
+        · 같은 통합 묶음 안에서는 '다른 요청 진행 중' 배지 안 띄움
+     ② 처우 협의
+        · 동의 칸: 빈 선택 상자 → [동의][미동의] 버튼 · 표 위 [모두 동의]
+        · 항목 방식 '후보마다' (선택 · 동의 · 후보마다) → 후보마다 값 입력 · 근로시간은 고객사 메시지 '이름: 10:00 ~ 14:30' 줄 자동 채움
+        · 고객사 메시지의 입사일 · 계약기간 · 근무형태를 읽어 [항목에 넣기]
+        · 처우 협의 항목 기록: 같은 값은 화살표 없이 · 날짜 1/4(월) 표기 · 표 머리 날짜도
+        · 모든 항목 회신이 차면 상태 자동 '완료'
+   ========================================================== */
+/* ---------- ① 합치기 ---------- */
+function td457P(c) { var ci = (c && c.ci) || {}; return { n: pzNorm("name", c && c.name), p: pzNorm("phone", (c && c.phone) || ci.phone), b: pzNorm("birth", (c && c.birth) || ci.birth) } }
+function td457Cmp(a, b) { var x = td457P(a), y = td457P(b); if (!x.n || x.n !== y.n || !x.p || x.p !== y.p) return ""; return x.b && y.b && x.b === y.b ? "same" : "near" }
+function td457G(rid) { var r = rcOf(rid); if (!r) return ""; var A = td455To(r); return A ? A.id : (td455Kids(r).length ? r.id : "") }
+function td457Sib(r) { return v359Sib(r).filter(function (x) { return !td455To(x) && !td455Kids(x).length && td455Live(x) }) }
+regAfter("v457 통합 전달로 합치기 버튼", function () { if (S.view !== "rreq" || !S.rrSel || S.rrSel === "new") return; var r = rcOf(S.rrSel), P = document.querySelector("aside.pnl"); if (!r || !P || P.querySelector(".td457b") || td455To(r)) return;
+  if (!td457Sib(r).length) return; var add = [].find.call(P.querySelectorAll("button"), function (b) { return /^\+\s*\d+차 추가/.test(b.textContent.trim()) && b.offsetParent }); if (!add) return;
+  add.insertAdjacentHTML("beforebegin", '<button type="button" class="btn sm td457b" data-act="td457-go" data-id="' + esc(r.id) + '" title="같은 그룹 채용 건의 후보를 한 곳으로 모아 이력서를 보내요">🔗 통합 전달로 합치기</button> ') });
+regActs({
+  "td457-go": function (D0) { var r = rcOf(D0.id); if (!r || td455Need()) return; var L = [r].concat(td457Sib(r));
+    var ov = ovAsk("통합 전달로 합치기", '<p class="small" style="margin:0 0 8px">이력서를 한 곳(받는 곳)으로 보내고, 합격할 때 입사 기업을 정해요.</p><div class="f full"><span>받는 곳</span>' + L.map(function (x, i) { return '<label class="ckl" style="display:block"><input type="radio" name="td457to" value="' + esc(x.id) + '"' + (i === 0 ? " checked" : "") + '> <b>' + esc(td455Nm(x.company)) + '</b> · ' + esc(rrJobsTxt(x)) + (i === 0 ? ' <span class="small muted">(지금 연 건)</span>' : '') + '</label>' }).join("") + '</div>' +
+      '<div class="f full" style="margin-top:8px"><span>함께 묶을 요청</span>' + L.map(function (x) { return '<label class="ckl" style="display:block"><input type="checkbox" data-td457k="' + esc(x.id) + '" checked> ' + esc(td455Nm(x.company)) + ' · ' + esc(rrJobsTxt(x)) + '</label>' }).join("") + '<small>받는 곳으로 고른 건은 체크와 상관없이 받는 곳이 돼요</small></div>',
+      [{ k: "x", l: "닫기" }, { k: "go", l: "다음 → 후보 정리", pri: 1 }], function (k) { if (k !== "go") return; var to = (ov.querySelector('input[name="td457to"]:checked') || {}).value, A = rcOf(to); if (!A) return;
+        var K = [].map.call(ov.querySelectorAll("[data-td457k]:checked"), function (c) { return rcOf(c.dataset.td457k) }).filter(function (x) { return x && x.id !== A.id }); if (!K.length) { toast("함께 묶을 요청을 골라 주세요"); return false }
+        setTimeout(function () { td457Step2(A, K) }, 30) }) }
+});
+function td457Step2(A, K) { setTimeout(function () { var d = [].slice.call(document.querySelectorAll(".holov .dlg")).pop(); if (d && d.querySelector(".td457t")) d.style.width = "min(900px, calc(100vw - 32px))" }, 0); rrRounds(A.id).concat([].concat.apply([], K.map(function (B) { return rrRounds(B.id) }))).forEach(function (x) { var Q = rdRead(x.id); if (Q && Q.C) x.cands = Q.C });
+  var AC = rrAllCands(A.id).filter(function (o) { return String(o.c.name || "").trim() }), rows = [];
+  K.forEach(function (B) { rrAllCands(B.id).forEach(function (o) { if (!String(o.c.name || "").trim()) return; var hit = null, how = ""; AC.some(function (a) { var m = td457Cmp(o.c, a.c); if (m) { hit = a; how = m; return m === "same" } return false });
+    rows.push({ B: B, o: o, hit: hit, how: how, def: how === "same" ? "rm" : how === "near" ? "keep" : "mv" }) }) });
+  var st = function (c) { return c.final || c.iv || c.doc || (c.sent ? "이력서 전달" : "준비") };
+  var body = '<p class="small" style="margin:0 0 6px"><b>' + esc(td455Nm(A.company)) + '</b>(받는 곳)으로 ' + K.map(function (x) { return esc(td455Nm(x.company)) }).join(" · ") + ' 요청을 묶어요. 묶이는 쪽 후보를 정리해 주세요.</p>' +
+    (rows.length ? '<table class="t td457t"><thead><tr><th>묶이는 쪽 후보</th><th>받는 곳에</th><th>처리</th></tr></thead><tbody>' + rows.map(function (w, i) { var c = w.o.c;
+      return '<tr><td><b>' + esc(c.name) + '</b> <span class="small muted">' + esc(td455Nm(w.B.company)) + ' ' + w.o.x.seq + '차 · ' + esc(st(c)) + '</span></td><td class="small">' + (w.hit ? (w.how === "same" ? '<span class="b sm ok">같은 사람</span> ' : '<span class="b sm warn">생년월일 확인 필요</span> ') + w.hit.x.seq + '차 · ' + esc(st(w.hit.c)) : '<span class="muted">없음</span>') + '</td>' +
+        '<td><select data-td457r="' + i + '">' + (w.hit ? '<option value="rm"' + (w.def === "rm" ? " selected" : "") + '>묶이는 쪽에서 빼기</option>' : '<option value="mv"' + (w.def === "mv" ? " selected" : "") + '>받는 곳으로 옮기기</option>') + '<option value="keep"' + (w.def === "keep" ? " selected" : "") + '>그대로 두기</option></select></td></tr>' }).join("") + '</tbody></table>' : '<p class="small muted">묶이는 쪽에 후보가 없어요</p>') +
+    '<p class="hint" style="margin:6px 0 0">같은 사람 = 이름 · 연락처 · 생년월일이 모두 같을 때만 · 생년월일이 비었거나 다르면 직접 확인해서 골라 주세요 · 모두 변경 이력에 남아요</p>';
+  var ov = ovAsk("통합 전달로 합치기 · 후보 정리", body, [{ k: "x", l: "닫기" }, { k: "go", l: "합치기", pri: 1 }], function (k) { if (k !== "go") return; var pick = {}; [].forEach.call(ov.querySelectorAll("[data-td457r]"), function (s) { pick[s.dataset.td457r] = s.value });
+    K.forEach(function (B) { B.td455 = Object.assign({}, B.td455 || {}, { to: A.id, by: S.me || "", at: stamp() }); logChange("recruit_requests", B.id, td455Nm(B.company), "통합 전달", "", td455Nm(A.company) + " 요청으로 통합 (후보 · 이력서는 그쪽에서)", "내부") });
+    logChange("recruit_requests", A.id, td455Nm(A.company), "통합 전달 받는 곳", "", K.map(function (B) { return td455Nm(B.company) + " " + rrJobsTxt(B) }).join(" · "), "내부");
+    var R = rrRounds(A.id), toX = R[R.length - 1]; if (!toX) { toX = { id: nid(), req: A.id, seq: 1, channel: RR_CH[0], notice: "", docs: "", comm: [], cands: [], raw: "", due: A.due_date || "" }; DB.rrr.push(toX) }
+    var nRm = 0, nMv = 0; rows.map(function (w, i) { return { w: w, i: i } }).sort(function (a, b) { return b.w.o.i - a.w.o.i }).forEach(function (z) { var w = z.w, v = pick[z.i] || w.def, x = w.o.x, idx = x.cands.indexOf(w.o.c); if (idx < 0 || v === "keep") return;
+      if (v === "rm") { cut375(x); logChange("recruit_requests", w.B.id, td455Nm(w.B.company), "통합 전달 · 겹친 후보 정리", x.seq + "차 · " + w.o.c.name, "(빼기 · " + td455Nm(A.company) + " 요청에 같은 후보 있음)", "내부"); mvPull244(x, idx); nRm++ }
+      else if (v === "mv") { var n = JSON.parse(JSON.stringify(w.o.c)); n.td457mv = { x: x.id, req: w.B.id, seq: x.seq, at: stamp(), by: S.me || "" }; toX.cands = (toX.cands || []).concat([n]); var L = mvLink244(x.id, idx, toX.id, toX.cands.length - 1); cut375(x); mvPull244(x, idx); nMv++;
+        logChange("recruit_requests", A.id, td455Nm(A.company), "통합 전달 · 후보 옮김", td455Nm(w.B.company) + " " + x.seq + "차 · " + w.o.c.name, toX.seq + "차" + (L.length ? " (같이 옮김: " + L.join(" · ") + ")" : ""), "내부") } });
+    S.rrSel = A.id; afterAction("rr:" + A.id, "통합 전달로 합쳤어요" + (nRm ? " · 겹친 후보 " + nRm + "명 정리" : "") + (nMv ? " · " + nMv + "명 옮김" : "")) }) }
+/* 같은 통합 묶음 안에서는 '다른 요청 진행 중' 안 띄움 */
+cdOther = function (c, x) { var ph = normPhone(c.phone || ""), L = [], g = td457G(x.req); (DB.rrr || []).forEach(function (y) { if (y.id === x.id) return; var r = rcOf(y.req); if (!r || rrState(r) === "완료") return; if (g && td457G(y.req) === g) return;
+  (y.cands || []).forEach(function (d) { if (cdClosed(d)) return; if ((c.worker && d.worker === c.worker) || (ph.length >= 9 && normPhone(d.phone || "") === ph) || (c.tal && d.tal === c.tal) || (c.pf && d.pf === c.pf)) L.push(((coR(r) || {}).name || r.company_label || "") + " " + y.seq + "차") }) }); return L };
+/* ---------- ② 처우 협의 ---------- */
+function tk457Fd(v) { var s = String(v == null ? "" : v).trim(); if (!s) return ""; return s.replace(/(\d{4})[.\-\/]\s?(\d{1,2})[.\-\/]\s?(\d{1,2})\.?/g, function (m, y, mo, d) { return md(y + "-" + pad(+mo) + "-" + pad(+d)) }) }
+function tk457Text(t) { return (t.msgs || []).map(function (m) { return m && (m.t || m.text || m.body || "") }).join("\n") }
+function tk457Times(t) { var M = {}; tk457Text(t).split(/\n/).forEach(function (ln) { var m = /^\s*([^:：\d][^:：]{0,60}?)\s*[:：]\s*(\d{1,2}:\d{2})\s*[~\-–]\s*(\d{1,2}:\d{2})/.exec(ln); if (!m) return; m[1].split(/[,·、\/\s]+/).forEach(function (n) { n = n.trim(); if (n) M[n] = pad(+m[2].split(":")[0]) + ":" + m[2].split(":")[1] + "~" + pad(+m[3].split(":")[0]) + ":" + m[3].split(":")[1] }) }); return M }
+function tk457Conds(t) { var s = tk457Text(t), o = {}; var m = /(\d{4}[.\-]\s?\d{1,2}[.\-]\s?\d{1,2})\.?\s*~\s*(\d{4}[.\-]\s?\d{1,2}[.\-]\s?\d{1,2})/.exec(s); if (m) { o.start = tk457Fd(m[1]); o.term = tk457Fd(m[2]) + "까지" }
+  var d = /주\s*(\d)\s*일/.exec(s); if (d) o.days = "주 " + d[1] + "일"; var h = /1일\s*(\d+)\s*시간[^\n/]*/.exec(s); if (h) o.wh = h[0].trim(); return o }
+/* 후보마다로 바꾸면 근로시간 자동 채움 */
+(function () { var R = REG(), f0 = R.act["tk4-mode"]; if (!f0) return; R.act["tk4-mode"] = function (D0) { var out = f0.apply(this, arguments); try { if (D0.v !== "per") return out; var t = tkOf(D0.id); if (!t) return out; var x = tk4Items(t)[+D0.i]; if (!x || x.k !== "wh") return out;
+  var T = tk457Times(t), n = 0; tk4M(t).A.forEach(function (row) { var v = T[String(row.o.name || "").trim()]; if (v && !((row.c.a || {}).wh)) { tk4SetC(t, row.k, { a: { wh: v } }); n++ } }); if (n) { tkSave(); toast("고객사 메시지에서 " + n + "명 근로시간을 채웠어요"); render() } } catch (e) { console.warn("[v457 후보마다]", e) } return out } })();
+/* 모든 항목 회신이 차면 상태 완료 */
+tk4SetC = (function (f) { return function (t, k, o) { var r = f.apply(this, arguments); try { if (o && "s" in o) return r; var c = tk4C(t, k), I = tk4On(t); if (I.length && I.every(function (x) { return tk4Has(x, c) }) && (!c.s || c.s === "연락 전" || c.s === "회신 대기")) { t.conf[k] = Object.assign({}, t.conf[k], { s: "완료" }) } } catch (e) { } return r } })(tk4SetC);
+/* 화면: 동의 버튼 · 모두 동의 · 메시지 값 · 날짜 표기 */
+regAfter("v457 처우 협의 화면", function () { [].forEach.call(document.querySelectorAll(".tk4"), function (box) { if (box.dataset.v457) return; box.dataset.v457 = 1;
+  [].forEach.call(box.querySelectorAll("table.tk4t thead th"), function (th) { var d = th.querySelector("div"); if (d && /\d{4}[.\-]/.test(d.textContent)) d.textContent = tk457Fd(d.textContent) });
+  var S0 = box.querySelectorAll("select.tk4g"); [].forEach.call(S0, function (s) { var v = s.value, w = document.createElement("span"); w.className = "tk457g"; w.innerHTML = ["동의", "미동의"].map(function (x) { return '<button type="button" class="chip xs' + (v === x ? (x === "동의" ? " on ok" : " on bad") : "") + '" data-tk457g="' + esc(x) + '">' + x + '</button>' }).join("") + (v ? "" : '<span class="small muted"> 회신 —</span>'); s.style.display = "none"; s.after(w) });
+  var tb = box.querySelector("table.tk4t"), tq = S0.length ? S0[0].dataset.tk4c.split("|")[0] : ""; if (tb && S0.length) { var any = [].some.call(S0, function (s) { return !s.value }); if (any) tb.insertAdjacentHTML("beforebegin", '<div class="tk457all"><button type="button" class="btn xs" data-act="tk457-all" data-id="' + esc(tq) + '">모두 동의</button> <span class="small muted">빈 동의 칸을 모두 \'동의\'로 · 미동의한 사람만 따로 고치면 돼요</span></div>') }
+  var tid = (box.querySelector("[data-tk4c],[data-act='tk4-ed']") || {}).dataset; tid = tid && (tid.tk4c ? tid.tk4c.split("|")[0] : tid.id); var t = tid && tkOf(tid); if (!t || t.kind !== "처우 협의") return;
+  var C = tk457Conds(t), I = tk4Items(t), diff = Object.keys(C).filter(function (k) { var x = I.find(function (y) { return y.k === k }); return x && x.on && x.mode === "agree" && tk457Fd(x.val || "") !== C[k] });
+  if (diff.length) { var blk = box.querySelector(".tk3blk"); if (blk) blk.insertAdjacentHTML("beforeend", '<div class="tk457msg"><span class="small">고객사 메시지: ' + diff.map(function (k) { return '<b>' + esc(TK4_L[k] || k) + '</b> ' + esc(C[k]) }).join(" · ") + '</span> <button type="button" class="btn xs" data-act="tk457-fill" data-id="' + esc(t.id) + '">항목에 넣기</button></div>') } }) });
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest("[data-tk457g]"); if (!b) return; var s = b.closest("td") && b.closest("td").querySelector("select.tk4g"); if (!s) return; s.value = s.value === b.dataset.tk457g ? "" : b.dataset.tk457g; s.dispatchEvent(new Event("change", { bubbles: true })) });
+regActs({
+  "tk457-all": function (D0) { var s0 = document.querySelector('select.tk4g[data-tk4c^="' + D0.id + '|"]'), box = s0 && s0.closest(".tk4"); if (!box) return; var t = null, n = 0;
+    [].forEach.call(box.querySelectorAll("select.tk4g"), function (s) { if (s.value) return; var q = s.dataset.tk4c.split("|"); t = t || tkOf(q[0]); if (!t) return; var o = { g: {} }; o.g[q.slice(2).join("|").slice(2)] = "동의"; tk4SetC(t, q[1], o); n++ });
+    if (t && n) { tkSave(); toast(n + "칸을 동의로 채웠어요"); render() } },
+  "tk457-fill": function (D0) { var t = tkOf(D0.id); if (!t) return; var C = tk457Conds(t), I = tk4Items(t).map(function (x) { var y = Object.assign({}, x); if (C[x.k] && x.on && x.mode === "agree") y.val = C[x.k]; return y }); tk4Set(t, I); tkSave(); toast("고객사 메시지 값을 항목에 넣었어요"); render() }
+});
 
 /* ============ 렌더 ============ */
 function renderMain(){
