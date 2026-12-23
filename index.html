@@ -2824,6 +2824,16 @@ th.td458h{white-space:nowrap}td.td458c select{max-width:110px}td.td458c select.u
 details.cd455m>summary.cd458w{border-color:#f0c37a;background:#fff8ec;color:#9a5200;font-size:12px}
 table.cd455 select[data-cd$="|doc"],table.cd455 select[data-cd$="|iv"],table.cd455 select[data-cd$="|final"],table.cd455 select[data-cd$="|why"]{max-width:84px}
 table.cd458tight .cd458l.l1{flex-wrap:wrap;white-space:normal}
+
+/* v459 채용조건 조율 칸 겹침 · 다음 채용 조건 */
+.cc453chg{white-space:normal;min-width:150px}.cc453chg b{display:inline-block}
+.cc459nx{border-style:dashed}.cc459nx.on{border-style:solid;background:#efeafd;border-color:#7c6ad6;color:#4b3aa8;font-weight:700}
+.nx459c{margin-top:8px;padding:8px 12px;background:#f5f2ff;border:1px solid #ddd5fb;border-radius:8px;font-size:13px}.nx459c a{margin-left:6px}
+.nx459b{margin:0 0 10px;padding:10px 12px;background:#f5f2ff;border:1px solid #ddd5fb;border-radius:10px}.nx459h{margin-bottom:6px}
+.nx459r{padding:5px 0;border-top:1px dashed #ddd5fb;position:relative}.nx459r:first-of-type{border-top:0}.nx459r.off{opacity:.55}.nx459a{margin-left:6px}
+.nx459m{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;color:#5b4bb7;background:#efeafd;border-radius:6px;padding:0 6px;cursor:help}
+.nx459co{margin:6px 0 10px;padding:8px 10px;background:#f5f2ff;border:1px solid #ddd5fb;border-radius:8px}
+.nx459log{max-height:240px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:4px}
 </style>
 </head>
 <body>
@@ -20087,7 +20097,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v458";APP_VER_ON="12/23";APP_NOTE="후보자 칸 뱃지 4줄 고정 (희망 · 출처/경고 · 옮김/기관정보 · 그 밖) · 통합 전달 입사 기업 칸 · 합치기 버튼 위치";
+APP_VER="v459";APP_VER_ON="12/24";APP_NOTE="한 사람 = 한 자리 (이름 자리 + 고용건 정리 · 직무 줄 대체 · 추가 표시) · 채용조건 조율 칸 겹침 · 결과 \'다음 채용부터\' (기업에 저장 · 새 요청서 자동 · 출처 · 히스토리)";
 
 /* ================================================================
    v208
@@ -35321,6 +35331,118 @@ document.addEventListener("change", function (ev) { var s = ev.target; if (!s ||
   cdPut(q[0], +q[1], function (c) { c.tdco = s.value }); logChange("recruit_requests", A.id, td455Nm(A.company), "통합 전달 배정 · " + (c0.name || ""), b ? td455Nm(b) : "미정", s.value ? td455Nm(s.value) : "미정", "내부"); schedulePersist(); render() }, true);
 regAfter("v458 후보칸 4줄 · 입사 기업", function () { try { td458Run(); cd458Run() } catch (e) { console.warn("[v458]", e) } });
 if (typeof sv3Tables === "function") sv3Tables = (function (f) { return function () { var r = f.apply(this, arguments); try { cd458Run() } catch (e) { } return r } })(sv3Tables);
+
+/* ==========================================================
+   v459
+     ① 한 사람 = 한 자리
+        · 이름만 적은 자리(rnm)와 같은 이름의 대체 고용건이 한 요청에 같이 있으면 → 요청 열 때 묻기
+          [대체 1 · 추가 1로 정리] = 고용건을 이름 자리 줄로 옮기고 다른 줄 연결은 풂 · [대체 2명 그대로] = 그 줄에 rnmok 표시 (다시 안 물음)
+        · 요청 정보 '직무 · 인원': 줄마다 '대체: ○○ 자리 (만료 m/d)' · 섞인 요청은 대체 대상 없는 줄에 '추가'
+          아래 따로 붙던 '대체: …' 줄은 줄에 안 붙은 대상만
+     ② 채용조건 조율 '바뀌는 조건' 칸이 넘치면 두 줄 (사유 칸 안 덮음)
+     ③ 결과 '다음 채용부터' (급여 · 근무시간·요일 · 근무지 · 장애 조건 · 기타)
+        · 이번 요청은 그대로 · 기업 companies.next_cond (v459 SQL) 에 저장 · 조율 기록 · 변경 이력
+        · 그 기업 새 채용 요청서(신규 · 대체 · 재요청 모두)가 열리면 자동으로 넣음 · 위에 출처 · [되돌리기] · [기록 보기 ↗]
+          칸 옆 '🔗 m/d 조율에서 바뀜' (마우스 올리면 바뀌기 전 → 후 · 사유 · 누가)
+        · 저장하면 새 요청 이력 '다음 채용 조건 적용' · 기업 목록에 '적용된 요청' 쌓임 · 원래 조율 카드에 '적용된 요청 n건 ↗'
+        · 기업 창 › 계약 · 행정: '다음 채용부터 적용할 조건' 목록 · × 로 그만 쓰기
+   ========================================================== */
+/* ---------- ① 한 사람 = 한 자리 ---------- */
+function sp459Nm(eid) { var e = emp(eid); return e ? String((wk(e.worker) || {}).name || "").trim() : "" }
+function sp459Conf(r) { if (!r || !Array.isArray(r.jobs)) return []; var E = (r.replaced || []).slice(); r.jobs.forEach(function (j) { if (j && j.repl && E.indexOf(j.repl) < 0) E.push(j.repl) }); var L = [];
+  r.jobs.forEach(function (j, li) { if (!j || !j.rnm || j.rnmok) return; var nm = String(j.rnm).trim(), eid = E.find(function (id) { return sp459Nm(id) === nm }); if (!eid) return;
+    L.push({ nm: nm, li: li, eid: eid, li2: r.jobs.findIndex(function (x, k) { return k !== li && x && x.repl === eid }) }) }); return L }
+function sp459Fix(r, keep) { var L = sp459Conf(r); if (!L.length) return 0; var cn = (comp(r.company) || {}).name || "", J = r.jobs.map(function (j) { return j ? Object.assign({}, j) : j });
+  L.forEach(function (o) { var a = J[o.li];
+    if (keep) { a.rnmok = o.eid; logChange("recruit_requests", r.id, cn, "대체 자리 확인", "", o.nm + " 두 자리 그대로 (대체 2명)", "내부"); return }
+    a.repl = o.eid; delete a.rnm; if (!a.job) { var e = emp(o.eid); a.job = (e && e.job) || "" } if (o.li2 >= 0) delete J[o.li2].repl;
+    logChange("recruit_requests", r.id, cn, "대체 자리 정리", o.nm + " 이름 자리 + 고용건 (" + (o.li + 1) + "번 · " + (o.li2 >= 0 ? (o.li2 + 1) + "번" : "줄 밖") + ")", o.nm + " 자리 = " + (o.li + 1) + "번 줄 하나" + (o.li2 >= 0 ? " · " + (o.li2 + 1) + "번 줄은 추가" : ""), "내부") });
+  r.jobs = J; if (!keep) { var drop = L.map(function (o) { return o.nm }); r.replaced_names = rnm343List(r).filter(function (n) { return drop.indexOf(n) < 0 }).join(", "); L.forEach(function (o) { if ((r.replaced || []).indexOf(o.eid) < 0) r.replaced = (r.replaced || []).concat([o.eid]) }) }
+  schedulePersist(); return L.length }
+var SP459_ASK = {};
+regAfter("v459 한 사람 한 자리", function () { if (S.view !== "rreq" || !S.rrSel || S.rrSel === "new" || S.rrEdit === S.rrSel) return; var r = rcOf(S.rrSel); if (!r || SP459_ASK[r.id] || document.querySelector(".holov")) return; var L = sp459Conf(r); if (!L.length) return; SP459_ASK[r.id] = 1;
+  setTimeout(function () { ovAsk("같은 사람이 두 자리에 있어요", '<p style="margin:0">' + L.map(function (o) { return '<b>' + esc(o.nm) + '</b> 님이 이름만 적은 자리(' + (o.li + 1) + '번 줄)와 대체 고용건' + (o.li2 >= 0 ? '(' + (o.li2 + 1) + '번 줄)' : '') + '에 같이 연결돼 있어요.' }).join("<br>") + '<br><span class="small muted">한 사람이 나간 자리는 보통 한 자리예요. 두 명으로 채우는 거라면 한 줄에 인원 2명으로 넣는 게 맞아요.</span></p>',
+    [{ k: "keep", l: "대체 2명 그대로" }, { k: "fix", l: "대체 1 · 추가 1로 정리", pri: 1 }], function (k) { if (k !== "fix" && k !== "keep") return; var n = sp459Fix(r, k === "keep"); if (n) { toast(k === "fix" ? "한 자리로 정리했어요" : "그대로 둘게요 · 다시 묻지 않아요"); render() } }) }, 50) });
+/* 요청 정보 '직무 · 인원': 줄마다 대체 대상 (만료) · 섞인 요청은 '추가' */
+rrJobsH = function (r) { var G = rrJobG238(r), mixed = typeof rr327Mixed === "function" && rr327Mixed(r) || (r.kind !== "대체" && G.some(function (g) { return g.repl.length || (g.rnm || []).length }));
+  return G.map(function (g) { var nm = g.repl.map(function (id) { var e = emp(id), w = e && wk(e.worker), t = e && termsOf(e.id).slice(-1)[0]; return (w ? esc(w.name) : "대체") + (t && t.end ? ' <span class="small muted">(만료 ' + esc(md(t.end)) + ')</span>' : "") }).concat((g.rnm || []).map(esc));
+    return esc(g.job || "") + (g.detail ? '<span class="small muted">(' + esc(g.detail) + ')</span>' : "") + " " + g.n + "명" + (nm.length ? '<div class="small muted rrseat238">대체: ' + nm.join(" · ") + ' 자리</div>' : (mixed ? '<div class="small muted rrseat238">추가</div>' : "")) }).join("") || "-" };
+rr2View = (function (p) { return function (F) { var h = p.apply(this, arguments); try { var r = F, on = {}; (r.jobs || []).forEach(function (j) { if (j && j.repl) on[j.repl] = 1; if (j && j.rnm) on["n:" + String(j.rnm).trim()] = 1 });
+  var rest = (r.replaced || []).filter(function (id) { return !on[id] }).map(function (id) { var e = emp(id), t = e && termsOf(e.id).slice(-1)[0]; return e ? esc(wk(e.worker).name) + (t && t.end ? ' <span class="small muted">(만료 ' + esc(md(t.end)) + ')</span>' : "") : "" }).filter(Boolean).concat(rnm343List(r).filter(function (n) { return !on["n:" + n] }).map(esc)).join(", ");
+  h = h.replace(/<div class="small">대체: [\s\S]*?<\/div>(?=<\/td>)/, rest ? '<div class="small">대체: ' + rest + '</div>' : "") } catch (e) { console.warn("[v459 대체 표시]", e) } return h } })(rr2View);
+
+/* ---------- ③ 다음 채용부터 ---------- */
+var NX459_OK = !LIVE, NX459_PR = false, NX459_K = ["pay", "time", "place", "dis", "etc"];
+function nx459Tb() { if (NX459_OK) colxAdd("companies", [["next_cond", null, "obj"]]) } nx459Tb();
+loadAll = layer("loadAll", loadAll, 13061, "v459 다음 채용 조건 칸", function (p) { return function () { var a = arguments, self = this;
+  if (!LIVE || NX459_PR || typeof sb === "undefined" || !sb) { nx459Tb(); return p.apply(self, a) } NX459_PR = true;
+  return Promise.resolve(sb.from("companies").select("next_cond").limit(1)).then(function (r) { NX459_OK = !!(r && !r.error) }, function () { }).then(function () { nx459Tb(); return p.apply(self, a) }) } });
+function nx459List(cid, all) { var c = comp(cid), L = (c && c.next_cond && Array.isArray(c.next_cond.items)) ? c.next_cond.items : []; return all ? L : L.filter(function (x) { return !x.off }) }
+function nx459Txt(x) { return cc345Txt(x.k, x.val) || x.txt || "" }
+cc345Sum = (function (f) { return function (it) { var s = f.apply(this, arguments); return it && it.nx ? s.replace(/ 협의완료/, " 다음 채용부터") : s } })(cc345Sum);
+/* 반영: 이번 요청은 그대로 · 기업에 저장 */
+cc345Put = (function (f) { return function (t, it) { if (!it || !it.nx) return f.apply(this, arguments); var r = rcOf(t.rr); if (!r) return ""; var c = comp(r.company); if (!c) return "";
+  if (LIVE && !NX459_OK) { toast("다음 채용 조건 칸이 아직 없어요 · SQL v459를 먼저 실행해 주세요"); return "" }
+  var v = cc345Val(it), me = st(S.me).name || "", cn = c.name || "", item = { id: nid(), k: it.k, lab: cc345L(it.k), from: it.from || "", val: JSON.parse(JSON.stringify(v || {})), txt: cc345Txt(it.k, v) || "", why: it.why || "", tid: t.id, rr: r.id, at: stamp(), by: me, used: [] };
+  var L = nx459List(c.id, true).filter(function (x) { return x.off || x.k !== it.k }); L.forEach(function (x) { if (!x.off && x.k === it.k) x.off = stamp() });
+  var old = nx459List(c.id).find(function (x) { return x.k === it.k }); if (old) { old.off = stamp(); old.offWhy = "새 조건으로 바뀜" }
+  c.next_cond = { items: nx459List(c.id, true).concat([item]) }; it.nxid = item.id;
+  logChange("companies", c.id, cn, "다음 채용 조건 · " + item.lab, old ? nx459Txt(old) : "", item.txt + " (" + md(TODAY) + " 채용조건 조율)", "내부");
+  logChange("recruit_requests", r.id, cn, "채용조건 조율 · " + item.lab, it.from || "", "다음 채용부터 " + item.txt + " (이번 요청은 그대로)", "내부"); schedulePersist();
+  return item.lab + " → 다음 채용부터 (기업에 저장 · 이번 요청은 그대로)" } })(cc345Put);
+/* 카드: 결과 버튼에 '다음 채용부터' · 적용된 요청 */
+function nx459It(key) { var q = String(key).split("|"), t = tkOf(q[1]), C = t && cc345Of(t); return C ? { t: t, it: C.items[+q[2]] } : null }
+regAfter("v459 다음 채용부터 버튼", function () { [].forEach.call(document.querySelectorAll(".cc453rbs"), function (box) { if (box.querySelector("[data-act='cc459-nx']")) return; var b0 = box.querySelector("[data-act='cc453-res']"); if (!b0) return; var o = nx459It(b0.dataset.key); if (!o || !o.it || NX459_K.indexOf(o.it.k) < 0) return;
+    if (o.it.nx) [].forEach.call(box.querySelectorAll("[data-act='cc453-res']"), function (b) { b.classList.remove("on") });
+    box.insertAdjacentHTML("beforeend", '<button type="button" class="cc453rb cc459nx' + (o.it.nx ? " on" : "") + '" data-act="cc459-nx" data-key="' + esc(b0.dataset.key) + '" title="이번 요청은 그대로 · 이 기업 다음 채용 요청부터 이 값으로">다음 채용부터</button>') }) });
+regActs({ "cc459-nx": function (D0) { var o = nx459It(D0.key); if (!o || !o.it) return true; var s = cc345Set(D0.key + "|res", "협의완료"); if (!s) return true; s.o.nx = 1; if (!s.o.got) s.o.got = JSON.parse(JSON.stringify(s.o.to || {})); tkSave(); render(); return true } });
+(function () { var R = REG(), f0 = R.act["cc453-res"]; if (!f0) return; R.act["cc453-res"] = function (D0) { var o = nx459It(D0.key); if (o && o.it && o.it.nx) delete o.it.nx; return f0.apply(this, arguments) } })();
+cc345CardHtml = (function (f) { return function (t) { var h = f.apply(this, arguments); try { var C = cc345Of(t); if (!C || typeof h !== "string") return h; var r = rcOf(t.rr), N = C.items.filter(function (it) { return it.nx && it.applied });
+  if (N.length && r) { var L = nx459List(r.company, true); h += '<div class="nx459c">' + N.map(function (it) { var x = L.find(function (y) { return y.id === it.nxid }) || {}, U = (x.used || []).filter(function (u) { return !u.undone });
+    return '📌 <b>다음 채용부터</b> · ' + esc(cc345L(it.k)) + ' ' + esc(cc345Txt(it.k, cc345Val(it))) + (x.off ? ' <span class="small muted">(그만 씀)</span>' : '') + ' · 적용된 요청 ' + U.length + '건' + U.map(function (u) { var q = rcOf(u.rr); return q ? ' <a href="#" data-act="nx459-open" data-id="' + esc(q.id) + '">' + esc(md(String(u.at).slice(0, 10))) + ' ' + esc(rrJobsTxt(q)) + ' ↗</a>' : "" }).join("") }).join("<br>") + '</div>' } } catch (e) { } return h } })(cc345CardHtml);
+/* 새 요청서: 자동으로 넣기 */
+var NX459_F = { pay: [["pay_type", "pt"], ["pay_amount", "amt"]], time: [["wk_days", "days"], ["day_hours", "hrs"], ["time_note", "note"]], place: [["work_type", "wt"], ["work_note", "note"]] };
+function nx459Apply(F) { if (!F || !F.company || F._nx459 === F.company) return false; F._nx459 = F.company; var L = nx459List(F.company); F._nx459L = []; if (!L.length) return false;
+  L.forEach(function (x) { var M = NX459_F[x.k], rec = { id: x.id, k: x.k, lab: x.lab, txt: nx459Txt(x), before: {}, auto: !!M };
+    if (M && x.k === "time" && x.val && (x.val.b || x.val.pick === "")) { rec.auto = false } /* A/B 둘 다는 직접 */
+    if (rec.auto) M.forEach(function (m) { var v = x.val ? x.val[m[1]] : ""; if (v === undefined || v === null || v === "") return; rec.before[m[0]] = F[m[0]]; F[m[0]] = m[0] === "pay_amount" ? +String(v).replace(/[^\d]/g, "") : m[0] === "wk_days" ? +v : String(v) });
+    F._nx459L.push(rec) }); return true }
+pRr = (function (p) { return function () { if (S.rrSel === "new" && S.rrF) nx459Apply(S.rrF); var h = p.apply(this, arguments); if (S.rrSel === "new" && S.rrF && nx459Apply(S.rrF)) h = p.apply(this, arguments); return h } })(pRr);
+function nx459Src(x) { var t = tkOf(x.tid), r = rcOf(x.rr); return { t: t, r: r } }
+regAfter("v459 새 요청서 다음 채용 조건", function () { if (S.rrSel !== "new" || !S.rrF || !(S.rrF._nx459L || []).length) return; var F = S.rrF, any = document.querySelector("[data-rrf]"); if (!any || document.querySelector(".nx459b")) return; var box = any.closest(".ps") || any.parentElement;
+  var L = nx459List(F.company, true);
+  box.insertAdjacentHTML("afterbegin", '<div class="nx459b"><div class="nx459h">📌 <b>다음 채용 조건</b>' + (F._nx459L.some(function (x) { return x.auto && !x.undone }) ? '을 넣었어요' : '이 있어요') + ' <span class="small muted">· 이 기업 채용조건 조율에서 다음 채용부터 쓰기로 한 값</span></div>' + F._nx459L.map(function (rec, i) { var x = L.find(function (y) { return y.id === rec.id }) || {}, s = nx459Src(x);
+    return '<div class="nx459r' + (rec.undone ? " off" : "") + '"><b>' + esc(rec.lab) + '</b> ' + esc(x.from || "") + ' → <b>' + esc(rec.txt) + '</b>' + (rec.auto ? (rec.undone ? ' <span class="small muted">(이번엔 빼기)</span>' : '') : ' <span class="b sm warn">직접 확인</span>') +
+      '<div class="small muted">' + esc(md(String(x.at || "").slice(0, 10))) + ' 채용조건 조율 · ' + esc(x.by || "") + (x.why ? ' · 사유: ' + esc(x.why) : '') + (s.r ? ' · ' + esc(rrJobsTxt(s.r)) + ' 요청' : '') + '</div>' +
+      '<span class="nx459a">' + (s.r ? '<button type="button" class="linkbtn small" data-act="nx459-open" data-id="' + esc(s.r.id) + '">기록 보기 ↗</button>' : '') + (rec.auto ? ' <button type="button" class="btn xs" data-act="nx459-undo" data-i="' + i + '">' + (rec.undone ? "다시 넣기" : "되돌리기") + '</button>' : '') + '</span></div>' }).join("") + '</div>');
+  F._nx459L.forEach(function (rec) { if (!rec.auto || rec.undone) return; var x = L.find(function (y) { return y.id === rec.id }) || {}; Object.keys(rec.before).forEach(function (f) { var el = document.querySelector('[data-rrf="' + f + '"]'); if (!el) return; var at = el.closest("label, .f") || el.parentElement; if (at.querySelector(".nx459m")) return;
+    at.insertAdjacentHTML("beforeend", nx459Mk(rec, x)) });
+    if (!document.querySelector('.nx459m[data-k="' + rec.k + '"]')) { var root = any.closest(".dlg") || any.closest("aside") || document.body, sub = [].find.call(root.querySelectorAll("div, span, small"), function (e) { return e.children.length === 0 && /조건 그대로/.test(e.textContent) && e.parentElement && /휴게|시급|최저시급|월급|재택|출근/.test(e.parentElement.textContent) });
+      if (sub) { sub.textContent = sub.textContent.replace("조건 그대로", "조건 + 다음 채용 조건"); sub.insertAdjacentHTML("afterend", nx459Mk(rec, x)) } } }) });
+function nx459Mk(rec, x) { return '<span class="nx459m" data-k="' + esc(rec.k) + '" title="' + esc(rec.lab + " " + (x.from || "") + " → " + rec.txt + " · " + md(String(x.at || "").slice(0, 10)) + " 채용조건 조율 · " + (x.by || "") + (x.why ? " · 사유: " + x.why : "")) + '">🔗 ' + esc(rec.lab) + ' · ' + esc(md(String(x.at || "").slice(0, 10))) + ' 조율에서 바뀜</span>' }
+regActs({
+  "nx459-undo": function (D0) { var F = S.rrF, rec = F && (F._nx459L || [])[+D0.i]; if (!rec) return; var x = nx459List(F.company, true).find(function (y) { return y.id === rec.id }) || {};
+    if (!rec.undone) { Object.keys(rec.before).forEach(function (f) { F[f] = rec.before[f] }); rec.undone = 1 } else { var M = NX459_F[rec.k] || []; M.forEach(function (m) { var v = x.val ? x.val[m[1]] : ""; if (v === undefined || v === null || v === "") return; F[m[0]] = m[0] === "pay_amount" ? +String(v).replace(/[^\d]/g, "") : m[0] === "wk_days" ? +v : String(v) }); rec.undone = 0 } render() },
+  "nx459-open": function (D0) { var r = rcOf(D0.id); if (!r) return;
+    if (S.rrSel === "new" && S.rrF && !D0.go) { var x = nx459List(S.rrF.company, true).find(function (y) { return y.rr === r.id }) || {}, t = tkOf(x.tid), C = t && cc345Of(t);/* 작성 중인 요청서는 두고 기록만 보기 */
+      ovAsk("채용조건 조율 기록 · " + rrJobsTxt(r), (C ? '<table class="t"><thead><tr><th>항목</th><th>바뀌는 조건</th><th>결과</th><th>사유</th></tr></thead><tbody>' + C.items.map(function (it) { return '<tr><td>' + esc(cc345L(it.k)) + '</td><td>' + esc(it.from || "") + ' → ' + esc(cc345Txt(it.k, it.to) || "—") + '</td><td>' + esc(it.nx ? "다음 채용부터" : it.res || "—") + (it.res === "일부 협의" || it.nx ? " (" + esc(cc345Txt(it.k, cc345Val(it))) + ")" : "") + '</td><td class="small">' + esc(it.why || "") + '</td></tr>' }).join("") + '</tbody></table>' : '') +
+        '<div class="nx459log">' + ((t && t.msgs) || []).map(function (m) { return '<div class="small"><b>' + esc(m.who || m.side || "") + '</b> ' + esc(m.text || m.t || m.body || "") + ' <span class="muted">' + esc(m.by || "") + ' · ' + esc(String(m.at || "").slice(5, 16).replace("T", " ")) + '</span></div>' }).join("") + '</div>' +
+        '<p class="hint" style="margin:6px 0 0">요청을 열면 작성 중인 요청서는 닫혀요</p>', [{ k: "x", l: "닫기" }, { k: "go", l: "요청 열기 ↗" }], function (k) { if (k === "go") REG().act["nx459-open"]({ id: r.id, go: 1 }) }); setTimeout(function () { var d = [].slice.call(document.querySelectorAll(".holov .dlg")).pop(); if (d) d.style.width = "min(860px, calc(100vw - 32px))" }, 0); return } $("#modal").innerHTML = ""; go("rreq"); S.rrEdit = null; S.rrF = null; S.rrSel = r.id; S.rrPT = "talk"; render(); setTimeout(function () { if (S.rrSel === r.id) { S.rrPT = "talk"; render() } }, 0) },
+  "nx459-off": function (D0) { var c = comp(D0.c); if (!c) return; var x = nx459List(c.id, true).find(function (y) { return y.id === D0.id }); if (!x) return;
+    askConfirm("다음 채용 조건 그만 쓰기", x.lab + " " + nx459Txt(x) + " 을(를) 다음 채용 요청서에 더 넣지 않아요. 기록은 남아요.", "그만 쓰기", function () { x.off = stamp(); x.offBy = st(S.me).name || ""; c.next_cond = { items: nx459List(c.id, true) }; logChange("companies", c.id, c.name || "", "다음 채용 조건 · " + x.lab, nx459Txt(x), "(그만 씀)", "내부"); schedulePersist(); render() }) }
+});
+/* 새 요청 저장: 이력 · 적용된 요청 */
+rrSave = (function (f) { return function () { var isNew = S.rrSel === "new", F = S.rrF, n0 = (DB.rr || []).length, L = isNew && F ? (F._nx459L || []).slice() : [], cid = F && F.company; var v = f.apply(this, arguments);
+  try { if (isNew && L.length && (DB.rr || []).length > n0) { var r = DB.rr[DB.rr.length - 1], c = comp(cid), me = st(S.me).name || ""; if (!r || !c) return v; var A = nx459List(c.id, true);
+    L.forEach(function (rec) { var x = A.find(function (y) { return y.id === rec.id }); if (!x) return; x.used = (x.used || []).concat([{ rr: r.id, at: stamp(), by: me, undone: !!rec.undone || !rec.auto }]);
+      logChange("recruit_requests", r.id, c.name || "", "다음 채용 조건 " + (rec.undone ? "빼기" : rec.auto ? "적용" : "확인 필요") + " · " + rec.lab, "", rec.txt + " (" + md(String(x.at).slice(0, 10)) + " " + ((rcOf(x.rr) && rrJobsTxt(rcOf(x.rr))) || "") + " 요청 조율에서)", "내부") });
+    c.next_cond = { items: A }; schedulePersist() } } catch (e) { console.warn("[v459 다음 채용 조건 저장]", e) } return v } })(rrSave);
+/* 기업 창 › 계약 · 행정: 목록 */
+regAfter("v459 기업 다음 채용 조건 목록", function () { var ta = document.querySelector('[data-cf="hire_note"]') || [].find.call(document.querySelectorAll("#modal label, .holov label"), function (l) { return /^채용 특이사항/.test(l.textContent.trim()) && l.offsetParent }); if (!ta) return; var lab = ta.closest("label") || ta; if (lab.parentElement.querySelector(".nx459co")) return;
+  var cid = (typeof S.cm === "string" && S.cm) || (function () { var e = document.querySelector("#modal [data-cid]"); return e && e.dataset.cid })(); var c = cid && comp(cid); if (!c) return; var L = nx459List(c.id, true); if (!L.length) return;
+  lab.insertAdjacentHTML("afterend", '<div class="nx459co"><div class="small"><b>📌 다음 채용부터 적용할 조건</b> <span class="muted">· 채용조건 조율에서 정한 값 · 새 채용 요청서에 자동으로 들어가요</span></div>' + L.slice().reverse().map(function (x) { var U = (x.used || []);
+    return '<div class="nx459r' + (x.off ? " off" : "") + '"><b>' + esc(x.lab) + '</b> ' + esc(nx459Txt(x)) + ' <span class="small muted">' + esc(md(String(x.at).slice(0, 10))) + ' 조율 · ' + esc(x.by || "") + (x.off ? ' · 그만 씀' + (x.offWhy ? " (" + esc(x.offWhy) + ")" : "") : '') + '</span>' + (rcOf(x.rr) ? ' <button type="button" class="linkbtn small" data-act="nx459-open" data-id="' + esc(x.rr) + '">기록 보기 ↗</button>' : '') + (x.off ? '' : ' <button type="button" class="x" data-act="nx459-off" data-c="' + esc(c.id) + '" data-id="' + esc(x.id) + '" title="그만 쓰기" aria-label="그만 쓰기">×</button>') +
+      (U.length ? '<div class="small muted">적용: ' + U.map(function (u) { var q = rcOf(u.rr); return esc(md(String(u.at).slice(0, 10))) + ' ' + esc(q ? rrJobsTxt(q) : "요청") + (u.undone ? ' (뺌)' : '') }).join(" · ") + '</div>' : '') + '</div>' }).join("") + '</div>') });
 
 /* ============ 렌더 ============ */
 function renderMain(){
