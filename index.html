@@ -2743,6 +2743,19 @@ table.rrc .pfln,table.rrc [data-act="onb-go"]{white-space:nowrap}
 /* v447 */
 .holov label.f:has([data-tl447]){display:block;margin-bottom:10px}.holov label.f:has([data-tl447]) input{width:100%}
 .pb447{margin-right:4px}
+/* v451 연차 관리 */
+.lv-card .lv-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.lv-card .lv-h h3{margin:0}
+.lv-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.lv-t{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.lv-t span{font-size:12px;color:var(--muted)}.lv-t b{font-size:20px}.lv-t small{font-size:11.5px;color:var(--muted);line-height:1.5}.lv-t em{font-style:normal;color:#b26a00}
+.lv-soon{background:#ffe3e3;color:#c0392b!important;border-radius:6px;padding:0 4px;font-weight:600}
+.lv-d summary{cursor:pointer;font-size:12.5px;color:var(--muted)}.lv-d div{padding:1px 0}
+.lv-adm{margin-top:8px}
+.lv-lim{font-size:12.5px;background:#f1f5ff;border-radius:8px;padding:6px 10px}.lv-lim.bad{background:#ffecec;color:#c0392b}
+.lv-nudge{font-size:12.5px;background:#fff8e1;border:1px solid #f3d27a;border-radius:8px;padding:8px 10px;margin-top:6px}
+.lv-bad{color:#c0392b;font-size:12.5px}.lv-ppl{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 10px;max-height:180px;overflow:auto}
+.lv-tb td,.lv-tb th{white-space:nowrap}
+.lv-guide{font-size:12.5px;background:#f1f5ff;border-radius:8px;padding:8px 10px;margin:0 0 8px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -20006,7 +20019,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v449";APP_VER_ON="12/22";APP_NOTE="입사 자동 처리 3개 같을 때만 · 기관 번호 연락창구 우선 · 조건 변경 댓글 칸 보강";
+APP_VER="v451";APP_VER_ON="12/23";APP_NOTE="담당자 연차 관리 (캘린더 잔여 · 특별휴가 · 회계연도 자동 계산)";
 
 /* ================================================================
    v208
@@ -34361,10 +34374,9 @@ function rm444Open() { var ov = ovAsk("고객사 회신 장기 대기", rm444Bod
       if (t.dataset.rm444n != null) { var n = Math.max(1, Math.min(30, +t.value || 5)); appSetPut("rm444:n", n); if (LIVE && READY) schedulePersist() } });
     ov.addEventListener("input", function (ev) { var t = ev.target; if (t.dataset.rm444m) S.rm444.memo[t.dataset.rm444m] = t.value }) } }
 regActs({ "rm444-open": function () { rm444Open(); return true } });
-regAfter("v444 회신 대기 버튼", function () { if (S.view !== "rreq" || !rm444Can()) return; var a = document.querySelector('#main [data-act="rr-new"]'); if (!a || a.parentElement.querySelector(".rm444b")) return; var n = rm444List().length;
+regAfter("v444 회신 대기 버튼", function () { if (S.view !== "rreq" || !isAdminSt(st(S.me))) return;/* v450 관리자 이상만 */ var a = document.querySelector('#main [data-act="rr-new"]'); if (!a || a.parentElement.querySelector(".rm444b")) return; var n = rm444List().length;
   a.insertAdjacentHTML("afterend", ' <button type="button" class="btn rm444b' + (n ? " on" : "") + '" data-act="rm444-open" title="이력서 전달 후 고객사 회신이 오래 없는 채용 요청">📮 고객사 회신 대기 ' + n + '건</button>') });
-regTodo("v444 고객사 회신 대기", function (L) { try { var n = rm444List().length; if (!n) return; (DB.staff || []).forEach(function (s) { if (!s || s.active === false || !rm444Can(s.id) || appSet("rm444:done:" + s.id, "") === TODAY) return;
-    tdPush(L, { key: "rm444:" + TODAY + ":" + s.id, type: "rm444", cat: "채용 리마인드", task: "[고객사 회신 대기] " + n + "건 · 리마인드 문구 복사해서 보내기", worker: "", emp: "", company: "", base: TODAY, auto: false, fixedDue: TODAY }); var t = L[L.length - 1]; if (t && t.type === "rm444") { t.assignee = s.id; t.proxy = false } }) } catch (e) { console.warn("[v444 할 일]", e) } });
+/* v450 할 일은 만들지 않음 (버튼만) */
 regSection("todo", { id: "rm444", order: 10, at: "top", when: function (t) { return t && t.type === "rm444" }, html: function () { return '<div class="ps wide"><h3>고객사 회신 장기 대기</h3><p class="small" style="margin:0 0 8px">회신 대기 ' + rm444List().length + '건 · 목록을 확인하고 리마인드 문구를 복사해 보내 주세요 (복사하면 오늘 할 일은 끝나요)</p><div class="obt"><button class="btn pri" data-act="rm444-open">목록 열기</button></div></div>' } });
 
 /* ==========================================================
@@ -34644,6 +34656,134 @@ sq276Body = (function (f) { return function (q) { var B = f.apply(this, argument
    v449 ⑥ 이력서 표: 직무가 하나(같은 직무 줄 여러 개)면 [직무] 제목 없이
    ========================================================== */
 pf429Jobs = (function (f) { return function () { return f.apply(this, arguments).filter(function (j, i, a) { return a.indexOf(j) === i }) } })(pf429Jobs);
+
+/* ==========================================================
+   v451 담당자 연차 관리 (캘린더 부재 신청 위에 잔여 · 부여 · 자동 계산) — SQL v451 필요
+     표 leave_items (kind: 설정 = 입사일 · 시작 잔여 / 특별휴가 / 소멸) · staff_absences.sp_id (쓴 특별휴가)
+     · 연차(월차 포함) 자동 — 2026-12-31 기준 시작 잔여(이월) + 2027-01-01부터 회계연도 기준을 더함
+         1년 미만: 월차(입사일 기준 · 1개월 개근마다 1일 · 최대 11일) + 다음 해 1/1 비례 = 15 × 작년 재직일 ÷ 365 (소수점 올림)
+         1년 이상: 매년 1/1 15일 + 근속 2년마다 1일 (최대 25일) · 삭제(소멸)하지 않는 한 이월
+         부여마다 '무슨 연차 · 어떻게 계산했는지'를 같이 보여 줌
+     · 가정의 날: 매월 1회 · 이월 없음
+     · 특별휴가(사유): 관리자 부여 (수량 1 · 0.5 · 0.25일 · 기한 있음/없음) · 특별휴가로만 차감 · 같은 단위 연차 신청 때 안내
+     · 신청하면 바로 차감(승인 대기 포함) · 반려 · 취소되면 자동 복구 · 한도를 넘으면 신청 막힘
+     · 반반차(0.25)는 2027-01-01부터 · 병가 · 교육 · 기타는 차감 없음
+     · 보는 범위: 본인 = 본인 것 · 관리자 = 전 직원
+   ========================================================== */
+var LV_BASE = "2026-12-31", LV_FY = "2027-01-01";
+var LV_TB = { k: "lv", t: "leave_items", del: true, cols: [["id"], ["staff", "staff_id"], ["kind"], ["data", null, "obj"], ["by", "by_name"], ["at", "created_at", "tsm"]] };
+DB.lv = DB.lv || []; var LV_OK = !LIVE, LV_PR = false, LVSP_OK = !LIVE;
+function lvTbAdd() { if (typeof TB !== "undefined" && LV_OK && !TB.some(function (d) { return d.k === "lv" })) TB.push(LV_TB); if (LVSP_OK) colxAdd("absences", [["sp", "sp_id"]]) } lvTbAdd();
+loadAll = layer("loadAll", loadAll, 12901, "v451 연차 표 확인", function (p) { return function () { var a = arguments, self = this;
+  if (!LIVE || LV_PR || typeof sb === "undefined" || !sb) { lvTbAdd(); return p.apply(self, a) } LV_PR = true;
+  return Promise.all([Promise.resolve(sb.from("leave_items").select("id").limit(1)).then(function (r) { LV_OK = !!(r && !r.error) }, function () {}), Promise.resolve(sb.from("staff_absences").select("sp_id").limit(1)).then(function (r) { LVSP_OK = !!(r && !r.error) }, function () {})]).then(function () { lvTbAdd(); return p.apply(self, a) }) } });
+function lvNeedSql() { if (LV_OK) return false; toast("연차 관리 표가 아직 없어요 · SQL v451을 먼저 실행해 주세요"); return true }
+function lvSave() { if (LIVE && READY && typeof schedulePersist === "function") schedulePersist() }
+function lvMe() { return (st(S.me) || {}).name || "" }
+function lvAdmin() { return S.role === "admin" }
+/* 부재 종류 */
+ABS_TYPES = ["오전반차", "오후반차", "연차", "오전 반반차", "오후 반반차", "가정의 날", "특별휴가", "병가", "교육", "기타"];
+if (typeof ABS_HALF !== "undefined") { ABS_HALF["오전 반반차"] = ["09:00", "11:00"]; ABS_HALF["오후 반반차"] = ["16:00", "18:00"]; ABS_HALF["특별휴가"] = ["09:00", "18:00"] }
+if (typeof ABS_NEED !== "undefined") { ABS_NEED["오전 반반차"] = 1; ABS_NEED["오후 반반차"] = 1; ABS_NEED["특별휴가"] = 1 }
+if (typeof ABS_ORD !== "undefined") { ABS_ORD["오전 반반차"] = 0; ABS_ORD["오후 반반차"] = 1; ABS_ORD["특별휴가"] = 2 }
+/* 기록 */
+function lvSet(sid) { var x = (DB.lv || []).find(function (r) { return r.kind === "설정" && r.staff === sid }); return (x && x.data) || {} }
+function lvSetPut(sid, D) { var x = (DB.lv || []).find(function (r) { return r.kind === "설정" && r.staff === sid }); if (!x) { x = { id: "set-" + sid, staff: sid, kind: "설정", data: {}, by: lvMe(), at: new Date().toISOString() }; DB.lv.push(x) } x.data = Object.assign({}, x.data || {}, D); x.by = lvMe(); return x }
+function lvSps(sid) { return (DB.lv || []).filter(function (r) { return r.kind === "특별휴가" && r.staff === sid }) }
+function lvGone(sid) { return (DB.lv || []).filter(function (r) { return r.kind === "소멸" && r.staff === sid }) }
+/* 날짜 */
+function lvD(a, b) { return Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5) }
+function lvN(n) { n = Math.round(n * 100) / 100; return n + "일" }
+function lvWork(a) { var s = String(a.start).slice(0, 10), e = String(a.end).slice(0, 10), H = holMap(), n = 0, d = s; for (var i = 0; i < 400 && d <= e; i++) { var w = new Date(d + "T00:00:00").getDay(); if (w && w !== 6 && !H[d]) n++; d = addD(d, 1) } return Math.max(1, n) }
+function lvAmt(a) { var t = a.type; return t === "연차" ? lvWork(a) : /반반차/.test(t) ? 0.25 : /반차/.test(t) ? 0.5 : 0 }
+function lvLive(a) { return a && a.status !== "반려" && a.status !== "취소" }
+/* 자동 부여 (무슨 연차 · 어떻게 계산) */
+function lvAuto(sid, asof) { var h = lvSet(sid).hire; if (!h) return []; var L = [];
+  for (var m = 1; m <= 11; m++) { var d = addM(h, m); if (d >= addM(h, 12) || d > asof) break; if (d > LV_BASE) L.push({ d: d, n: 1, k: "월차", why: "입사 " + m + "개월 개근 (" + h + " 입사 · 1년 미만 · 1개월마다 1일 · 최대 11일)" }) }
+  for (var y = +LV_FY.slice(0, 4); y <= +asof.slice(0, 4); y++) { var j1 = y + "-01-01"; if (j1 > asof || h >= j1) continue; var prev = (y - 1) + "-01-01", yrs = 0, t = h; while (addM(t, 12) <= j1) { t = addM(t, 12); yrs++ }
+    if (h > prev) { var dd = lvD(h, j1), raw = 15 * dd / 365, n = Math.ceil(raw - 1e-9); if (n > 0) L.push({ d: j1, n: n, k: y + "년 회계연도 연차 (비례)", why: (y - 1) + "년 중 입사 (" + h + ") · 15일 × 작년 재직 " + dd + "일 ÷ 365 = " + (Math.round(raw * 100) / 100) + " → 소수점 올림 " + n + "일" }) }
+    else { var add = yrs >= 3 ? Math.floor((yrs - 1) / 2) : 0, n2 = Math.min(25, 15 + add); L.push({ d: j1, n: n2, k: y + "년 회계연도 연차", why: "근속 " + yrs + "년 (" + h + " 입사) · 기본 15일" + (add ? " + 근속 가산 " + add + "일 (1년 초과 근속 2년마다 1일)" : "") + (n2 === 25 && 15 + add > 25 ? " · 최대 25일" : "") }) } }
+  return L }
+function lvBal(sid, asof) { asof = asof || TODAY; var S0 = lvSet(sid), A = lvAuto(sid, asof), open = +S0.open || 0;
+  var U = (DB.absences || []).filter(function (a) { return a.staff === sid && lvLive(a) && String(a.start).slice(0, 10) > LV_BASE });
+  var used = 0, pend = 0; U.forEach(function (a) { if (a.type === "특별휴가") return; var n = lvAmt(a); if (!n) return; used += n; if (!absOk(a)) pend += n });
+  var gone = lvGone(sid).reduce(function (s, r) { return s + (+(r.data || {}).n || 0) }, 0);
+  var give = open + A.reduce(function (s, x) { return s + x.n }, 0);
+  var ym = asof.slice(0, 7), famU = U.filter(function (a) { return a.type === "가정의 날" && String(a.start).slice(0, 7) === ym });
+  var SP = lvSps(sid).map(function (r) { var D = r.data || {}, use = (DB.absences || []).find(function (a) { return a.sp === r.id && lvLive(a) }); return { id: r.id, r: r, amt: +D.amt || 0, until: D.until || "", why: D.why || "", gone: !!D.gone, use: use, live: !D.gone && !use && (!D.until || D.until >= asof), by: r.by, at: r.at } });
+  return { hire: S0.hire || "", open: open, auto: A, give: give, used: used, pend: pend, gone: gone, left: Math.round((give - used - gone) * 100) / 100, fam: famU.length ? 0 : 1, sp: SP, spLive: SP.filter(function (x) { return x.live }).sort(function (a, b) { return (a.until || "9").localeCompare(b.until || "9") }) } }
+function lvSoon(x) { return x.until && lvD(TODAY, x.until) <= 7 }
+function lvSpTxt(x) { return esc(x.why) + ' ' + lvN(x.amt) + (x.until ? ' · ~' + x.until.slice(5).replace("-", "/") : ' · 기한 없음') + (lvSoon(x) ? ' <em class="lv-soon">곧 만료</em>' : '') }
+/* 잔여 카드 */
+function lvCard(sid) { var B = lvBal(sid), admin = lvAdmin(), sel = admin ? '<select data-lvwho>' + (DB.staff || []).filter(function (s) { return s.active !== false }).map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === sid ? " selected" : "") + '>' + esc(s.name) + '</option>' }).join("") + '</select>' : '<b>' + esc(st(sid).name) + '</b>';
+  var h = '<div class="ps lv-card"><div class="lv-h"><h3>휴가 잔여</h3>' + sel + (TODAY <= LV_BASE ? '<span class="small muted">2026-12-31 기준 시작 잔여 + 2027-01-01부터 회계연도 자동 계산 · 1/1 이후 사용분은 미리 신청한 것도 쓰는 날 기준 차감</span>' : '') + '</div>';
+  if (!B.hire) h += '<p class="lv-bad">입사일이 없어요 · ' + (admin ? '[입사일 · 시작 잔여]에서 넣어 주세요' : '관리자에게 입사일 등록을 요청해 주세요') + '</p>';
+  h += '<div class="lv-tiles"><div class="lv-t"><span>연차</span><b>' + lvN(B.left) + '</b><small>부여 ' + lvN(B.give) + ' · 사용 ' + lvN(B.used) + (B.gone ? ' · 소멸 ' + lvN(B.gone) : '') + (B.pend ? ' <em>(승인 대기 ' + lvN(B.pend) + ' 포함 차감)</em>' : '') + '</small></div>' +
+    '<div class="lv-t"><span>가정의 날 · ' + (+TODAY.slice(5, 7)) + '월</span><b>' + B.fam + '회</b><small>매월 1회 · 이월 없음</small></div>' +
+    '<div class="lv-t"><span>특별휴가</span><b>' + lvN(B.spLive.reduce(function (s, x) { return s + x.amt }, 0)) + '</b><small>' + (B.spLive.map(lvSpTxt).join("<br>") || "없음") + '</small></div></div>';
+  h += '<details class="lv-d"><summary>연차 부여 내역 · 계산 방법</summary><div class="small">' + (B.open ? '<div>' + LV_BASE + ' · <b>+' + lvN(B.open) + '</b> · 시작 잔여 (2026-12-31 기준 남은 연차 · 이월 · 2027-01-01 이후 사용분은 쓰는 날 기준 차감)</div>' : '') + B.auto.map(function (x) { return '<div>' + x.d + ' · <b>+' + lvN(x.n) + '</b> · ' + esc(x.k) + ' — ' + esc(x.why) + '</div>' }).join("") +
+    lvGone(sid).map(function (r) { var D = r.data || {}; return '<div>' + String(r.at || "").slice(0, 10) + ' · <b>−' + lvN(+D.n || 0) + '</b> · 소멸 — ' + esc(D.why || "") + ' (' + esc(r.by || "") + ')</div>' }).join("") +
+    B.sp.filter(function (x) { return !x.live }).map(function (x) { return '<div class="muted">특별휴가 ' + esc(x.why) + ' ' + lvN(x.amt) + ' · ' + (x.use ? String(x.use.start).slice(0, 10) + ' 사용' : x.gone ? '소멸' : '기한 지남') + '</div>' }).join("") +
+    (B.hire ? '<div class="muted">입사일 ' + B.hire + '</div>' : '') + '</div></details>';
+  if (admin) h += '<div class="lv-adm"><button type="button" class="btn sm" data-act="lv-all">전 직원 잔여</button> <button type="button" class="btn sm" data-act="lv-give">특별휴가 부여</button> <button type="button" class="btn sm" data-act="lv-open">입사일 · 시작 잔여</button> <button type="button" class="btn sm" data-act="lv-gone" data-s="' + esc(sid) + '">소멸 처리</button></div>';
+  return h + '</div>' }
+calModal = (function (f) { return function () { f.apply(this, arguments); var m = $("#modal .dlg-cal .ph"); if (m && !$("#modal .lv-card")) m.insertAdjacentHTML("afterend", lvCard(S.lvWho && lvAdmin() ? S.lvWho : S.me)) } })(calModal);
+/* 신청 창 */
+absModal = (function (f) { return function () { f.apply(this, arguments); var F = S.absF; if (!F) return; var sel = $('#modal [data-bf="type"]'); if (!sel) return; var d0 = String(F.start || TODAY).slice(0, 10), sid = F.staff || S.me, B = lvBal(sid, d0 > TODAY ? d0 : TODAY);
+  [].forEach.call(sel.options, function (o) { if (/반반차/.test(o.value) && d0 < LV_FY) { o.disabled = true; o.textContent = o.value + " (2027-01-01부터)" } });
+  var n = F.type === "연차" ? lvWork(F) : lvAmt(F), box = "", bad = false;
+  if (F.type === "특별휴가") { if (!B.spLive.some(function (x) { return x.id === F.sp })) F.sp = B.spLive[0] ? B.spLive[0].id : "";
+    box = B.spLive.length ? '<label class="f full"><span>쓸 특별휴가</span><select data-lvsp>' + B.spLive.map(function (x) { return '<option value="' + esc(x.id) + '"' + (F.sp === x.id ? " selected" : "") + '>' + esc(x.why) + ' · ' + lvN(x.amt) + (x.until ? ' · ~' + x.until : ' · 기한 없음') + '</option>' }).join("") + '</select><small>고른 특별휴가에서만 빠져요 · 반려 · 취소되면 돌아와요</small></label>' : '<p class="lv-bad">쓸 수 있는 특별휴가가 없어요</p>'; bad = !B.spLive.length }
+  else if (n) { bad = n > B.left + 1e-9; box = '<div class="lv-lim' + (bad ? " bad" : "") + '">연차 잔여 ' + lvN(B.left) + ' · 이번 신청 ' + lvN(n) + ' → ' + (bad ? '<b>한도를 넘어 신청할 수 없어요</b>' : '신청 후 ' + lvN(B.left - n) + ' (승인 전에도 바로 빠지고, 반려 · 취소되면 돌아와요)') + '</div>';
+    var same = B.spLive.filter(function (x) { return Math.abs(x.amt - n) < 1e-9 });
+    if (same.length && !F.lvKeep) box += '<div class="lv-nudge">💡 쓸 수 있는 특별휴가가 있어요 · <b>' + esc(same[0].why) + ' ' + lvN(same[0].amt) + '</b>' + (same[0].until ? ' (~' + same[0].until + '까지)' : '') + '<div style="margin-top:6px"><button type="button" class="btn sm pri" data-act="lv-swap" data-sp="' + esc(same[0].id) + '">특별휴가로 바꿔 신청</button> <button type="button" class="btn sm" data-act="lv-keep">그냥 연차로 신청</button></div></div>' }
+  else if (F.type === "가정의 날") { var fam = (DB.absences || []).some(function (a) { return a.staff === sid && lvLive(a) && a.type === "가정의 날" && String(a.start).slice(0, 7) === d0.slice(0, 7) }); bad = fam; box = '<div class="lv-lim' + (bad ? " bad" : "") + '">' + (bad ? "<b>" + (+d0.slice(5, 7)) + "월 가정의 날을 이미 썼어요</b> (매월 1회 · 이월 없음)" : (+d0.slice(5, 7)) + "월 가정의 날 1회 남음 · 이월 없음") + '</div>' }
+  else box = '<div class="lv-lim">' + esc(F.type) + '는 차감 없이 기록만 남아요</div>';
+  if (!LV_OK) box += '<p class="small muted">연차 관리 표(SQL v451)가 아직 없어서 잔여는 참고만 돼요</p>';
+  sel.closest("label").insertAdjacentHTML("afterend", '<div class="f full lv-box">' + box + '</div>');
+  var sv = $('#modal [data-act="abs-save2"]') || $('#modal [data-act="abs-save"]'); if (sv && bad && LV_OK) { sv.disabled = true; sv.title = "한도를 넘어 신청할 수 없어요" } } })(absModal);
+/* 특별휴가로 신청할 때: 시간 = 특별휴가 수량에 맞춤 · 저장할 때 sp 연결 */
+function lvSpTime(F) { var x = (DB.lv || []).find(function (r) { return r.id === F.sp }); if (!x) return; var a = +(x.data || {}).amt || 1, d = String(F.start || TODAY).slice(0, 10);
+  if (typeof ABS_FULL !== "undefined" && typeof ABS_HALF !== "undefined") { if (a >= 1) { ABS_FULL["특별휴가"] = 1; delete ABS_HALF["특별휴가"] } else { delete ABS_FULL["특별휴가"]; ABS_HALF["특별휴가"] = a >= 0.5 ? ["09:00", "14:00"] : ["16:00", "18:00"] } }/* 특별휴가 수량에 맞춰 종일 · 반차 · 반반차 시간 */
+  F._tc = false; if (a >= 1) { F.start = d + "T00:00"; F.end = d + "T23:59" } else if (a >= 0.5) { F.start = d + "T09:00"; F.end = d + "T14:00" } else { F.start = d + "T16:00"; F.end = d + "T18:00" } }
+document.addEventListener("change", function (ev) { var t = ev.target; if (!t.matches) return;
+  if (t.matches("[data-lvwho]")) { S.lvWho = t.value; var c = $("#modal .lv-card"); if (c) c.outerHTML = lvCard(t.value) }
+  if (t.matches("[data-lvsp]") && S.absF) { S.absF.sp = t.value; lvSpTime(S.absF); absModal() }
+  if (t.matches('#modal [data-bf="type"],#modal [data-bf="staff"]') && S.absF) setTimeout(function () { if (S.absF && S.absF.type === "특별휴가") { var B = lvBal(S.absF.staff || S.me); if (!S.absF.sp && B.spLive[0]) S.absF.sp = B.spLive[0].id; lvSpTime(S.absF) } if ($('#modal [data-bf="type"]')) absModal() }, 0) }, false);
+var LV_PEND = null;
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="abs-save"],[data-act="abs-save2"]'); if (!b || !S.absF) return; if (b.disabled) { ev.stopImmediatePropagation(); ev.preventDefault(); return }
+  var F = S.absF; if (F.type !== "특별휴가") return; if (!F.sp) { ev.stopImmediatePropagation(); ev.preventDefault(); toast("쓸 특별휴가를 골라 주세요"); return }
+  var x = (DB.lv || []).find(function (r) { return r.id === F.sp }); LV_PEND = { staff: F.staff || S.me, start: F.start, sp: F.sp, n0: (DB.absences || []).length };
+  if (x && !/특별휴가 · /.test(F.note || "")) F.note = "특별휴가 · " + ((x.data || {}).why || "") + (F.note ? " · " + F.note : "");
+  setTimeout(function () { var P = LV_PEND; LV_PEND = null; if (!P) return; var L = (DB.absences || []).slice(P.n0).filter(function (a) { return a.staff === P.staff && a.type === "특별휴가" && a.start === P.start }); if (L[0]) { L[0].sp = P.sp; lvSave() } }, 0) }, true);
+/* 관리자 창 */
+function lvStaffs() { return (DB.staff || []).filter(function (s) { return s.active !== false }) }
+function lvWide() { var d = document.querySelector(".holov .dlg"); if (d) { d.style.maxWidth = "1040px"; d.style.width = "96vw" } }
+regActs({
+  "lv-swap": function (D0) { var F = S.absF; if (!F) return; F.type = "특별휴가"; F.sp = D0.sp; lvSpTime(F); absModal() },
+  "lv-keep": function () { if (S.absF) S.absF.lvKeep = 1; var n = $("#modal .lv-nudge"); if (n) n.remove() },
+  "lv-all": function () { if (!lvAdmin()) return; var A = lvStaffs();
+    ovAsk("전 직원 휴가 잔여 · " + TODAY, '<table class="t lv-tb"><thead><tr><th>담당자</th><th>파트</th><th>입사일</th><th>연차 부여</th><th>사용 (대기)</th><th>소멸</th><th>연차 잔여</th><th>가정의 날</th><th>특별휴가</th></tr></thead><tbody>' + A.map(function (s) { var B = lvBal(s.id); return '<tr><td><b>' + esc(s.name) + '</b></td><td class="small">' + esc(s.part || "") + '</td><td class="small">' + (B.hire || '<span class="lv-bad">없음</span>') + '</td><td>' + lvN(B.give) + '</td><td>' + lvN(B.used) + (B.pend ? ' <span class="small muted">(' + lvN(B.pend) + ')</span>' : '') + '</td><td>' + (B.gone ? lvN(B.gone) : '—') + '</td><td><b>' + lvN(B.left) + '</b></td><td>' + B.fam + '회</td><td class="small">' + (B.spLive.map(lvSpTxt).join("<br>") || "—") + '</td></tr>' }).join("") + '</tbody></table>', [{ k: "x", l: "닫기", pri: 1 }], function () { }); lvWide() },
+  "lv-give": function () { if (!lvAdmin() || lvNeedSql()) return; var A = lvStaffs();
+    var ov = ovAsk("특별휴가 부여", '<div class="small" style="margin-bottom:6px"><b>받는 사람</b> <button type="button" class="linkbtn small" data-lvall>모두 선택</button></div><div class="lv-ppl">' + A.map(function (s) { return '<label class="ckl"><input type="checkbox" data-lvp="' + esc(s.id) + '"> ' + esc(s.name) + ' <span class="small muted">' + esc(s.part || "") + '</span></label>' }).join("") + '</div>' +
+      '<div class="fg" style="margin-top:8px"><label class="f"><span>수량</span><select data-lvamt><option value="1">1일</option><option value="0.5">반차 0.5일</option><option value="0.25">반반차 0.25일 (예: 슈퍼가정의날 2시간)</option></select></label><label class="f"><span>기한</span><input type="date" data-lvuntil><small>비우면 기한 없음</small></label><label class="f full"><span>사유</span><input data-lvwhy placeholder="예: 12월 회식 · 슈퍼가정의날"></label></div>', [{ k: "x", l: "닫기" }, { k: "go", l: "부여", pri: 1 }], function (k) { if (k !== "go") return; var P = [].map.call(ov.querySelectorAll("[data-lvp]:checked"), function (c) { return c.dataset.lvp }), why = ov.querySelector("[data-lvwhy]").value.trim(), amt = +ov.querySelector("[data-lvamt]").value, until = ov.querySelector("[data-lvuntil]").value;
+        if (!P.length) { toast("받는 사람을 골라 주세요"); return false } if (!why) { toast("사유를 넣어 주세요"); return false }
+        P.forEach(function (sid) { var r = { id: nid(), staff: sid, kind: "특별휴가", data: { amt: amt, until: until, why: why }, by: lvMe(), at: new Date().toISOString() }; DB.lv.push(r); logChange("leave_items", r.id, st(sid).name, "특별휴가 부여", "", lvN(amt) + " · " + why + (until ? " · ~" + until : " · 기한 없음"), "내부") });
+        lvSave(); toast(P.length + "명에게 특별휴가를 줬어요"); calModal() });
+    ov.addEventListener("click", function (e) { if (e.target.matches("[data-lvall]")) [].forEach.call(ov.querySelectorAll("[data-lvp]"), function (c) { c.checked = true }) }) },
+  "lv-open": function () { if (!lvAdmin() || lvNeedSql()) return; var A = lvStaffs();
+    var ov = ovAsk("입사일 · 시작 잔여 (" + LV_BASE + " 기준)", '<div class="lv-guide"><b>시작 잔여 = 2026-12-31 기준 남은 연차</b> (12/31까지 쓴 것은 빼고 넣어 주세요)<br>2027-01-01 이후에 쓰는 연차는 <b>신청한 날과 상관없이 쓰는 날 기준으로 자동 차감</b>돼요 · 12월에 미리 신청한 1월 연차도 자동으로 빠져요<br>엑셀 세 칸(이름 · 입사일 · 잔여)을 아래 칸에 붙여 넣어도 돼요</div><textarea data-lvpaste rows="2" placeholder="김담당	2021-07-12	6&#10;이담당	2026-03-02	3.5" style="width:100%"></textarea><table class="t"><thead><tr><th>담당자</th><th>입사일</th><th>시작 잔여</th></tr></thead><tbody>' + A.map(function (s) { var D = lvSet(s.id); return '<tr><td>' + esc(s.name) + ' <span class="small muted">' + esc(s.part || "") + '</span></td><td><input type="date" data-lvh="' + esc(s.id) + '" value="' + esc(D.hire || "") + '"></td><td><input type="number" step="0.25" min="0" data-lvo="' + esc(s.id) + '" value="' + (D.open != null ? D.open : "") + '" style="width:80px"> 일</td></tr>' }).join("") + '</tbody></table>', [{ k: "x", l: "닫기" }, { k: "go", l: "저장", pri: 1 }], function (k) { if (k !== "go") return; var ch = 0;
+        A.forEach(function (s) { var D = lvSet(s.id), h = (ov.querySelector('[data-lvh="' + s.id + '"]') || {}).value || "", o = (ov.querySelector('[data-lvo="' + s.id + '"]') || {}).value, on = o === "" || o == null ? null : +o;
+          if ((D.hire || "") === h && (D.open == null ? null : +D.open) === on) return; lvSetPut(s.id, { hire: h, open: on }); ch++;
+          if ((D.hire || "") !== h) logChange("leave_items", "set-" + s.id, s.name, "입사일", D.hire || "", h, "내부"); if ((D.open == null ? null : +D.open) !== on) logChange("leave_items", "set-" + s.id, s.name, "시작 잔여", D.open == null ? "" : D.open + "일", on == null ? "" : on + "일", "내부") });
+        if (ch) lvSave(); toast(ch ? ch + "명 저장했어요" : "바뀐 내용이 없어요"); calModal() });
+    lvWide(); ov.addEventListener("input", function (e) { if (!e.target.matches("[data-lvpaste]")) return; e.target.value.split(/\n/).forEach(function (ln) { var c = ln.split(/\t|,/); if (c.length < 2) return; var s = A.find(function (x) { return x.name === c[0].trim() }); if (!s) return; var hh = String(c[1] || "").trim().replace(/\./g, "-"), i1 = ov.querySelector('[data-lvh="' + s.id + '"]'), i2 = ov.querySelector('[data-lvo="' + s.id + '"]'); if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(hh) && i1) i1.value = hh.replace(/-(\d)(?=-|$)/g, "-0$1"); if (c[2] != null && i2) i2.value = +c[2] || 0; else if (c.length === 2 && i2 && !/^\d{4}-/.test(hh)) i2.value = +c[1] || 0 }) }) },
+  "lv-gone": function (D0) { if (!lvAdmin() || lvNeedSql()) return; var sid = D0.s || S.me, B = lvBal(sid);
+    var ov = ovAsk("소멸 처리 · " + st(sid).name, '<p class="small" style="margin:0 0 6px">이월된 연차나 특별휴가를 없애요 · 변경 이력에 남아요</p><label class="f full"><span>무엇을</span><select data-lvgk><option value="연차">연차 (잔여 ' + lvN(B.left) + ')</option>' + B.spLive.map(function (x) { return '<option value="' + esc(x.id) + '">특별휴가 · ' + esc(x.why) + ' ' + lvN(x.amt) + '</option>' }).join("") + '</select></label><label class="f"><span>연차 일수</span><input type="number" step="0.25" min="0" data-lvgn value="0"></label><label class="f full"><span>사유</span><input data-lvgw placeholder="예: 2027년 미사용 연차 소멸 (사용 촉진 완료)"></label>', [{ k: "x", l: "닫기" }, { k: "go", l: "소멸", pri: 1 }], function (k) { if (k !== "go") return; var what = ov.querySelector("[data-lvgk]").value, why = ov.querySelector("[data-lvgw]").value.trim(); if (!why) { toast("사유를 넣어 주세요"); return false }
+        if (what === "연차") { var n = +ov.querySelector("[data-lvgn]").value || 0; if (n <= 0 || n > B.left + 1e-9) { toast("일수를 확인해 주세요 (잔여 " + lvN(B.left) + ")"); return false } var r = { id: nid(), staff: sid, kind: "소멸", data: { n: n, why: why }, by: lvMe(), at: new Date().toISOString() }; DB.lv.push(r); logChange("leave_items", r.id, st(sid).name, "연차 소멸", lvN(B.left), lvN(B.left - n) + " · " + why, "내부") }
+        else { var x = (DB.lv || []).find(function (y) { return y.id === what }); if (!x) return; x.data = Object.assign({}, x.data, { gone: true, gone_why: why }); x.by = lvMe(); logChange("leave_items", x.id, st(sid).name, "특별휴가 소멸", (x.data.why || "") + " " + lvN(+x.data.amt || 0), "소멸 · " + why, "내부") }
+        lvSave(); toast("소멸 처리했어요"); calModal() }) }
+});
 
 /* ============ 렌더 ============ */
 function renderMain(){
