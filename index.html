@@ -19569,7 +19569,7 @@ var FIX200="",FIX200N=0;
 function cdFix200(){var k=(DB.rrr||[]).length+"|"+(DB.talent||[]).length+"|"+(DB.pf||[]).length+"|"+(DB.orec||[]).length+"|"+(DB.workers||[]).length;if(k===FIX200)return 0;FIX200=k;var n=0;
   (DB.rrr||[]).forEach(function(x){var C=x.cands||[],ch=false,r=rcOf(x.req);var N=C.map(function(c){if(!c)return c;var d=null;function set(f,v){if(!v)return;if(!d)d=Object.assign({},c);d[f]=v}
       if(c.src_org&&!c.tal&&!c.pf){var o=cdOrec(x,c);if(o)set(o.k==="pf"?"pf":"tal",o.pid)}
-      var cc=d||c;if(!cc.phone){var w=cc.worker&&wk(cc.worker),t=cc.tal&&oFind(DB.talent,cc.tal),p=cc.pf&&pfOf(cc.pf);set("phone",(w&&w.phone)||(t&&t.phone)||(p&&p.phone)||"")}
+      var cc=d||c;if(!cc.phone)set("phone",(cc.ci&&cc.ci.phone)||"");/* v454 연결된 근로자 · 인재 번호로 채우지 않음 (동명이인 연결이면 남의 번호가 들어감) · 후보 본인 계약 정보 번호만 */
       cc=d||c;if(cc.src_org&&!cdHasRes(cc)&&r){var J=rrJobList(r);if(J.length&&J.indexOf(cc.job)<0){var pp=cc.pf?pfOf(cc.pf):cc.tal?oFind(DB.talent,cc.tal):null;set("job",orecJob(r,pp||{jobs:[cc.job]}))}}
       if(d){ch=true;n++;return d}return c});if(ch)x.cands=N});
   if(n){FIX200N+=n;logChange("recruit_requests","cand-fix","후보 정리","연락처 · 직무 자동 채움","",n+"명 (자동)","내부");if(LIVE&&READY)schedulePersist()}return n}
@@ -20045,7 +20045,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v453";APP_VER_ON="12/23";APP_NOTE="채용조건 조율: 가시성 정리 · 근무시간 A/B 둘 중 택1 (급여 · 최저시급 포함)";
+APP_VER="v454";APP_VER_ON="12/23";APP_NOTE="연결된 기록도 이름 · 연락처 · 생년월일 모두 같을 때만 같은 사람 (정보 연동 · 합격자 등록 · 맞추기)";
 
 /* ================================================================
    v208
@@ -31529,6 +31529,8 @@ function pzAll() { var A = [];
   (DB.hh || []).forEach(function (h) { A.push({ t: "hh", o: h }) }); (DB.pf || []).forEach(function (p) { A.push({ t: "pf", o: p }) });
   (DB.workers || []).forEach(function (w) { A.push({ t: "w", o: w }) }); (DB.intake || []).forEach(function (a) { A.push({ t: "in", o: a }) }); return A }
 function pzSig(n) { return PZ_F.map(function (f) { return pzGet(n, f) }).join("\u0001") }
+/* v454 같은 사람 = 이름 · 연락처 · 생년월일이 모두 같을 때만 (바뀌는 칸은 빼고 나머지 칸이 둘 다 있고 같아야 함) */
+function pzSame(n, z, f, ov) { var ix = { name: 0, phone: 1, birth: 2 }; return PZ_F.every(function (g) { if (g === f) return true; var a = pzNorm(g, ov ? ov[ix[g]] : pzGet(n, g)), b = pzNorm(g, pzGet(z, g)); return !!a && !!b && a === b }) }
 var PZS = null, PZM = {}, PZX = {};/* PZS 지난 값 · PZM 서로 다름 · PZX 이미 물어본 것 */
 function pzTb(n) { return { cand: "rrr", hh: "hh", pf: "pf", w: "workers", in: "intake" }[n.t] }
 function pzDirty(n) { try { var k = pzTb(n), d = TB.find(function (z) { return z.k === k }), o = n.t === "cand" ? n.x : n.o; if (!d || !SNAP[k]) return true; var old = SNAP[k][o.id]; if (!old) return true; return JSON.stringify(toRow(d, o)) !== old } catch (e) { return true } }
@@ -31538,30 +31540,30 @@ function pzLog(n, f, txt) { try { var nm = pzGet(n, "name") || "";
     else logChange({ hh: "hh_hires", pf: "portfolios", w: "workers", in: "intake_applicants" }[n.t], n.o.id, nm, PZ_L[f] + " 연결 맞춤", "", txt, "내부") } catch (e) {} }
 function pzRun() { if (!READY) return; var A = pzAll(), cur = {}; A.forEach(function (n) { cur[pzKey(n)] = { n: n, s: pzSig(n) } });
   if (!PZS) { PZS = {}; Object.keys(cur).forEach(function (k) { PZS[k] = cur[k].s }); return }
-  var ask = [];
-  Object.keys(cur).forEach(function (k) { var o = PZS[k], now = cur[k]; if (o == null || o === now.s) return; var n = now.n; if (!pzDirty(n)) return;
+  var ask = [], synced = {};
+  Object.keys(cur).forEach(function (k) { var o = PZS[k], now = cur[k]; if (o == null || o === now.s || synced[k]) return;/* v454 방금 맞춘 기록은 다시 묻지 않음 */ var n = now.n; if (!pzDirty(n)) return;
     var ov = o.split("\u0001");
     PZ_F.forEach(function (f, fi) { var old = ov[fi] || "", nv = pzGet(n, f) || ""; if (pzNorm(f, old) === pzNorm(f, nv) || !pzNorm(f, nv)) return;
-      var G = pzGroup(n).slice(1), done = [];
+      var G = pzGroup(n).slice(1).filter(function (z) { return pzSame(n, z, f, ov) }), done = [];/* v454 */
       G.forEach(function (z) { var cv = pzGet(z, f) || ""; if (pzNorm(f, cv) === pzNorm(f, nv)) return;
-        if (!pzNorm(f, cv) || pzNorm(f, cv) === pzNorm(f, old)) { pzSet(z, f, nv); done.push(pzLabel(z)); cur[pzKey(z)] = { n: z, s: pzSig(z) } }
-        else { var q = pzKey(n) + ">" + pzKey(z) + ">" + f + ">" + pzNorm(f, nv); if (!PZX[q]) { PZX[q] = 1; ask.push({ n: n, z: z, f: f, v: nv, cv: cv }) } } });
+        if (!pzNorm(f, cv) || pzNorm(f, cv) === pzNorm(f, old)) { pzSet(z, f, nv); done.push(pzLabel(z)); cur[pzKey(z)] = { n: z, s: pzSig(z) }; synced[pzKey(z)] = 1 }
+        else { var q = pzKey(z) + ">" + f + ">" + pzNorm(f, nv);/* v454 같은 기록 · 같은 값은 한 번만 */ if (!PZX[q]) { PZX[q] = 1; ask.push({ n: n, z: z, f: f, v: nv, cv: cv }) } } });
       pzRe(n, f);
       if (done.length) pzLog(n, f, (f === "phone" ? nv : f === "birth" ? nv : nv) + " → " + done.join(" · ")) }) });
   Object.keys(cur).forEach(function (k) { PZS[k] = cur[k].s });
   if (ask.length) setTimeout(function () { pzAsk(ask) }, 0) }
-function pzRe(n, f) { var G = pzGroup(n), V = {}; G.forEach(function (z) { var v = pzNorm(f, pzGet(z, f)); if (v) V[v] = 1 }); var bad = Object.keys(V).length > 1 && f !== "name";
+function pzRe(n, f) { var G = pzGroup(n).filter(function (z, i) { return i === 0 || pzSame(n, z, f) }), V = {};/* v454 */ G.forEach(function (z) { var v = pzNorm(f, pzGet(z, f)); if (v) V[v] = 1 }); var bad = Object.keys(V).length > 1 && f !== "name";
   G.forEach(function (z) { var k = pzKey(z) + ">" + f; if (bad && pzNorm(f, pzGet(z, f))) PZM[k] = 1; else delete PZM[k] }) }
-function pzAsk(L) { var nm = pzGet(L[0].n, "name") || "";
-  askConfirm("다른 곳에 다른 정보가 있어요", esc(nm) + " 님 · " + L.map(function (a) { return esc(pzLabel(a.z)) + " " + PZ_L[a.f] + " <b>" + esc(a.cv) + "</b>" }).join(", ") + "<br>방금 넣은 값(" + L.map(function (a) { return esc(a.v) }).filter(function (v, i, s) { return s.indexOf(v) === i }).join(", ") + ")으로 맞출까요? · 그대로 두면 '정보가 달라요'로 표시돼요",
-    "맞추기", function () { L.forEach(function (a) { pzSet(a.z, a.f, a.v); pzLog(a.n, a.f, a.v + " → " + pzLabel(a.z) + " (바꿈)") }); L.forEach(function (a) { pzRe(a.n, a.f) }); try { schedulePersist() } catch (e) {} render() });
-  L.forEach(function (a) { pzRe(a.n, a.f) }) }
+function pzAsk(L) { if (!L.length) return; var n0 = L[0].n, L1 = L.filter(function (a) { return a.n === n0 && a.f === L[0].f }), rest = L.filter(function (a) { return L1.indexOf(a) < 0 }), nm = pzGet(n0, "name") || "", f = L1[0].f;/* v454 한 사람 · 한 칸씩 */
+  var body = '<p style="margin:0 0 6px"><b>' + esc(nm) + '</b> 님 ' + ({ name: "이름을", phone: "연락처를", birth: "생년월일을" })[f] + ' <b>' + esc(L1[0].v) + '</b>(으)로 바꿨어요. 이름 · 연락처 · 생년월일이 같은 연결된 기록에 다른 값이 있어요.</p><ul style="margin:0 0 6px;padding-left:18px">' + L1.map(function (a) { return '<li>' + esc(pzLabel(a.z)) + ' · ' + PZ_L[a.f] + ' <b>' + esc(a.cv) + '</b></li>' }).join("") + '</ul><p class="small muted" style="margin:0">맞추면 위 기록도 ' + esc(L1[0].v) + '(으)로 바뀌어요 · 그대로 두면 \'정보가 달라요\'로 표시돼요</p>';
+  ovAsk("연결된 기록과 " + ({ name: "이름이", phone: "연락처가", birth: "생년월일이" })[f] + " 달라요", body, [{ k: "x", l: "그대로 두기" }, { k: "go", l: "맞추기", pri: 1 }], function (k) { if (k === "go") { L1.forEach(function (a) { pzSet(a.z, a.f, a.v); pzLog(a.n, a.f, a.v + " → " + pzLabel(a.z) + " (바꿈)") }); L1.forEach(function (a) { pzRe(a.n, a.f) }); try { schedulePersist() } catch (e) {} render() } if (rest.length) setTimeout(function () { pzAsk(rest) }, 0) });
+  L1.forEach(function (a) { pzRe(a.n, a.f) }) }
 /* 처음 한 번: 빈 곳 채우기 · 서로 다르면 표시 */
 function pzFill(write) { var n0 = 0, seen = {};
   pzAll().forEach(function (seed) { var k0 = pzKey(seed); if (seen[k0]) return; var G = pzGroup(seed); G.forEach(function (z) { seen[pzKey(z)] = 1 }); if (G.length < 2) return;
-    PZ_F.forEach(function (f) { var V = {}; G.forEach(function (z) { var v = pzNorm(f, pzGet(z, f)); if (v) V[v] = pzGet(z, f) }); var K = Object.keys(V);
-      if (K.length > 1) { if (f !== "name") G.forEach(function (z) { if (pzNorm(f, pzGet(z, f))) PZM[pzKey(z) + ">" + f] = 1 }); return }
-      if (K.length === 1 && write) G.forEach(function (z) { if (!pzNorm(f, pzGet(z, f))) { pzSet(z, f, V[K[0]]); n0++ } }) }) });
+    PZ_F.forEach(function (f) { var G2 = G.filter(function (z, i) { return i === 0 || pzSame(seed, z, f) });/* v454 같은 사람만 */ if (G2.length < 2) return; var V = {}; G2.forEach(function (z) { var v = pzNorm(f, pzGet(z, f)); if (v) V[v] = pzGet(z, f) }); var K = Object.keys(V);
+      if (K.length > 1) { if (f !== "name") G2.forEach(function (z) { if (pzNorm(f, pzGet(z, f))) PZM[pzKey(z) + ">" + f] = 1 }); return }
+      if (K.length === 1 && write) G2.forEach(function (z) { if (!pzNorm(f, pzGet(z, f))) { pzSet(z, f, V[K[0]]); n0++ } }) }) });
   return n0 }
 function pzInit() { if (PZS || !READY) return; var first = LIVE && !appSet("pz396_fill"), n = pzFill(first);
   if (first) { appSetPut("pz396_fill", { at: stamp(), n: n }); if (n) try { logChange("app_settings", "pz396", "", "연결된 사람 정보 빈칸 채움 (v396)", "", n + "칸", "내부") } catch (e) {} try { schedulePersist() } catch (e) {} }
@@ -34901,6 +34903,42 @@ document.addEventListener("click", function (ev) { var b = ev.target.closest && 
 /* 둘 다 가능인데 A/B 중 하나를 안 고르면 '둘 다'로 봄 · 확인 */
 document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="cc345-apply"]'); if (!b) return; if (b.disabled) { ev.stopImmediatePropagation(); ev.preventDefault(); toast("결과를 먼저 골라 주세요"); return }
   var t = tkOf(b.dataset.id), C = cc345Of(t); if (!C) return; var miss = C.items.some(function (it) { return !it.applied && it.k === "time" && it.res === "협의완료" && cc453AB(it.to) && (!it.got || it.got.pick === undefined) }); if (miss) { ev.stopImmediatePropagation(); ev.preventDefault(); toast("근무시간·요일: [A안 확정] · [B안 확정] · [둘 다 가능] 중 하나를 골라 주세요") } }, true);
+
+/* ==========================================================
+   v454 '연결돼 있으면 같은 사람'으로 믿던 곳 → 이름 · 연락처 · 생년월일이 모두 같을 때만 (v445 · v449와 같은 기준)
+     ① v396 사람 정보 연동 (모듈 v396 직접 수정): 연결된 기록이라도 나머지 칸이 다 같아야 맞추기 · 묻기 · 빈칸 채우기 · '정보가 달라요' 표시
+        · 묻는 창: 한 사람 · 한 칸씩 · 굵게 제대로 (예전엔 <b> 글자가 그대로 보이고 여러 사람 변경이 한 창에 섞였음)
+     ② 합격자 등록 때 근로자 찾기 (v167 wFindLoose): 이름 + 본인 연락처 + 생년월일 모두 같을 때만 (예전: 보호자 번호 · 생년월일 한쪽 비면 통과)
+        · 입구서 찾기 (rrRegFind): 이름 + 연락처가 같을 때만 (예전: 생년월일만 같아도 붙음)
+     ③ 인재 창 [근로자 DB 값으로 맞추기]: 연결된 근로자와 정보가 다르면 버튼 숨김 (예전: 동명이인 근로자 값이 포트폴리오로 복사됨)
+     ④ 데이터 정리 '정보 안 맞는 소속 · 연결' ⑤ 근로자 DB와 연결됐는데 이름 · 연락처가 다른 후보 → [연결 해제] · [같은 사람 맞음]
+   ========================================================== */
+wFindLoose = function (nm, ph, bd) { nm = String(nm || "").replace(/\s/g, ""); ph = normPhone(ph || ""); bd = String(bd || "").slice(0, 10); if (!nm || ph.length < 9 || !bd) return null;
+  return (DB.workers || []).find(function (w) { return String(w.name || "").replace(/\s/g, "") === nm && normPhone(w.phone || "") === ph && String(w.birth || "").slice(0, 10) === bd }) || null };
+rrRegFind = (function (f) { return function (x, c, r) { var R = f.apply(this, arguments) || {}, ci = (c && c.ci) || {}, nm = String((c && c.name) || "").replace(/\s/g, ""), ph = normPhone(ci.phone || "");
+  var okP = function (name, phone) { return String(name || "").replace(/\s/g, "") === nm && ph.length >= 9 && normPhone(phone || "") === ph };
+  if (R.a && !okP(R.a.name, R.a.phone)) R.a = null;
+  if (R.e) { var w = wk(R.e.worker); if (w && !okP(w.name, w.phone)) R.e = null }
+  return R } })(rrRegFind);
+/* ③ 인재 창 */
+u255Chips = (function (f) { return function (t, p) { var h = f.apply(this, arguments); if (typeof h !== "string") return h; try { var w = u255W(t, p); if (w && (u449Bad(p, w) || u449Bad(t, w))) h = h.replace(/<button type="button" class="btn xs" data-act="u255-fix">근로자 DB 값으로 맞추기<\/button>/, "") } catch (e) {} return h } })(u255Chips);
+/* ④ 데이터 정리 ⑤ */
+function cl454W(id) { return (typeof wk === "function" && wk(id)) || (DB.workers || []).find(function (w) { return w.id === id }) || null }
+function cl454Rows() { var OK = oc446Ok(), L = [];
+  (DB.rrr || []).forEach(function (x) { (x.cands || []).forEach(function (c, i) { if (!c) return; var wid = c.worker || c.wid; if (!wid || OK["c:" + x.id + "|" + i]) return; var w = cl454W(wid); if (!w) return; var ci = c.ci || {}, cp = normPhone(c.phone || ci.phone || ""), wp = normPhone(w.phone || "");
+    var nmBad = wo445N(c.name) && wo445N(c.name) !== wo445N(w.name), phBad = cp.length >= 9 && wp.length >= 9 && cp !== wp; if (!nmBad && !phBad) return;
+    var r = rcOf(x.req); L.push({ x: x, i: i, c: c, w: w, r: r, cp: c.phone || ci.phone || "", nmBad: nmBad }) }) }); return L }
+function cl454Card() { var L = cl454Rows(); if (!L.length) return "";
+  return '<div class="oc446h">⑤ 근로자 DB와 연결됐는데 이름 · 연락처가 다른 후보 · ' + L.length + '건 <span class="small muted">다른 사람이면 연결을 풀어야 정보 연동 · 입사 처리가 꼬이지 않아요</span></div><table class="t oc446t"><thead><tr><th>후보</th><th>채용 요청</th><th>후보 연락처</th><th>연결된 근로자</th><th>근로자 연락처 · 생년월일</th><th></th></tr></thead><tbody>' + L.map(function (o) { var k = o.x.id + "|" + o.i;
+    return '<tr data-cl454="' + esc(k) + '"><td><b>' + esc(o.c.name || "") + '</b></td><td class="small">' + esc(o.r ? ((coR(o.r) || {}).name || "") + " " + o.x.seq + "차" : "") + '</td><td class="small">' + oc446Val(o.cp, o.w.phone) + '</td><td>' + oc446Who(o.w) + (o.nmBad ? ' <span class="b sm warn">이름 다름</span>' : '') + '</td><td class="small">' + esc(o.w.phone || "—") + ' · ' + esc(String(o.w.birth || "").slice(0, 10) || "—") + '</td><td class="oc446b"><button type="button" class="btn xs warn" data-act="cl454-unlink" data-k="' + esc(k) + '">연결 해제</button> <button type="button" class="linkbtn small" data-act="oc446-ok" data-k="c:' + esc(k) + '">같은 사람 맞음</button> <button type="button" class="linkbtn small" data-act="wk-open" data-id="' + esc(o.w.id) + '">근로자 열기</button></td></tr>' }).join("") + '</tbody></table>' }
+oc446Card = (function (f) { return function () { var h = f.apply(this, arguments); if (S.role !== "admin" || typeof h !== "string") return h; var add = cl454Card(); if (!add) return h; var n = cl454Rows().length;
+  h = h.replace(/<p class="hint" style="margin:6px 0 0">없어요<\/p>/, "");
+  if (/<span class="b sm warn">\d+건<\/span>/.test(h)) h = h.replace(/<span class="b sm warn">(\d+)건<\/span>/, function (m, c) { return '<span class="b sm warn">' + (+c + n) + '건</span>' });
+  else h = h.replace(/(정보 안 맞는 소속 · 연결<\/b> <span class="small muted">[^<]*<\/span>)/, '$1 <span class="b sm warn">' + n + '건</span>');
+  return h.replace(/<\/div>$/, add + "</div>") } })(oc446Card);
+regAct("cl454-unlink", function (D0) { if (S.role !== "admin") return; var q = String(D0.k || "").split("|"), x = (DB.rrr || []).find(function (y) { return y.id === q[0] }), c = x && (x.cands || [])[+q[1]]; if (!c) return; var w = cl454W(c.worker || c.wid), r = rcOf(x.req);
+  askConfirm("근로자 연결 해제", (c.name || "") + " 후보와 근로자 " + ((w && w.name) || "") + "님의 연결을 풀어요. 이름이나 연락처가 다른 사람과 잘못 연결된 경우에 써 주세요. 변경 이력에 남아요.", "연결 해제", function () {
+    logChange("recruit_requests", x.req, c.name || "", "후보 근로자 연결", (w && w.name) || "", "(해제 · 정보 다름 · " + ((r && (coR(r) || {}).name) || "") + " " + x.seq + "차)", "내부"); c.worker = ""; if (c.wid) c.wid = ""; if (LIVE && READY) schedulePersist(); toast("연결을 풀었어요"); render() }) });
 
 /* ============ 렌더 ============ */
 function renderMain(){
