@@ -2756,6 +2756,32 @@ table.rrc .pfln,table.rrc [data-act="onb-go"]{white-space:nowrap}
 .lv-bad{color:#c0392b;font-size:12.5px}.lv-ppl{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 10px;max-height:180px;overflow:auto}
 .lv-tb td,.lv-tb th{white-space:nowrap}
 .lv-guide{font-size:12.5px;background:#f1f5ff;border-radius:8px;padding:8px 10px;margin:0 0 8px;line-height:1.6}
+/* v452 부서별 */
+.lv-gh td{background:var(--soft,#f6f7fb);font-size:12.5px;padding:6px 10px}
+.lv-pg{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto}.lv-pgh{font-size:12.5px;margin-bottom:2px}.lv-pg .lv-ppl{max-height:none}
+.lv-tabs{margin-bottom:8px}
+/* v453 채용조건 조율 가시성 */
+.tkcard.cc453{border-top:4px solid var(--cc453)!important;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.tkcard.cc453 .tk2turn{background:var(--cc453)!important;color:#fff!important;font-weight:700;padding:4px 12px!important;border-radius:999px;font-size:13.5px}
+.tkcard.cc453 .v359band{display:none!important}
+.tkcard.cc453 .tk272bar{background:none!important;border:0!important;border-top:1px dashed var(--line,#e6e8ef)!important;border-radius:0!important}
+.tkcard.cc453 .cc345c{background:#fff!important;border:1px solid var(--line,#e6e8ef)!important}
+.cc453now{display:flex;align-items:center;gap:12px;border-radius:10px;padding:10px 14px;margin:6px 0 10px;background:#f6f7fb;color:#6b7280}
+.cc453now b{font-size:14.5px}.cc453now .cc453ic{font-size:18px}
+.cc453now.mine.ops{background:#fff4e5;border:1px solid #f6c98a;color:#9a5200}.cc453now.mine.rec{background:#f1eefc;border:1px solid #cfc6f3;color:#4b3aa8}.cc453now.done{background:#eaf7ef;color:#1f7a45}
+.cc453st{margin:2px 0 0;padding:0;list-style:none;display:flex;gap:14px;font-size:12.5px;opacity:.9}
+.cc453cp{background:#e8890c!important;border-color:#e8890c!important;color:#fff!important;font-weight:700}
+.cc453chg{white-space:nowrap}.cc453fr{color:#9ca3af}.cc453ar{color:var(--cc453,#e8890c);font-weight:700}.cc453chg b{color:var(--cc453,#e8890c);font-size:14.5px}
+.cc453why{max-width:340px}.cc453wt{color:#6b7280;font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cc453why.open .cc453wt{display:block}
+.cc453need{display:inline-block;border:2px dashed #e8890c;border-radius:8px;padding:3px 10px;color:#e8890c;font-weight:700;font-size:12.5px;background:#fffaf2;margin-bottom:4px}
+.cc453rbs,.cc453pk{display:flex;gap:5px;flex-wrap:wrap;white-space:nowrap}.cc453pk{margin-top:5px}
+.cc453rb{border:1px solid var(--line,#e6e8ef);border-radius:8px;padding:3px 9px;font-size:12.5px;background:#fff;cursor:pointer}.cc453rb.on{background:var(--cc453,#e8890c);border-color:var(--cc453,#e8890c);color:#fff;font-weight:700}
+.cc453off{opacity:.4}
+.cc345x .cc453xl{display:none}.cc345x.open .cc453xl{display:inline}
+.cc453r{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:2px 0}.cc453l{display:inline-block;width:18px;color:#6d5bd0}
+.cc453add{color:#6366f1}
+.cc453chg.ab{white-space:normal;min-width:330px}.cc453ab{white-space:nowrap;line-height:1.6}
+.cc453r input{margin:0 2px}
 </style>
 </head>
 <body>
@@ -20019,7 +20045,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v451";APP_VER_ON="12/23";APP_NOTE="담당자 연차 관리 (캘린더 잔여 · 특별휴가 · 회계연도 자동 계산)";
+APP_VER="v453";APP_VER_ON="12/23";APP_NOTE="채용조건 조율: 가시성 정리 · 근무시간 A/B 둘 중 택1 (급여 · 최저시급 포함)";
 
 /* ================================================================
    v208
@@ -34709,17 +34735,20 @@ function lvBal(sid, asof) { asof = asof || TODAY; var S0 = lvSet(sid), A = lvAut
   var used = 0, pend = 0; U.forEach(function (a) { if (a.type === "특별휴가") return; var n = lvAmt(a); if (!n) return; used += n; if (!absOk(a)) pend += n });
   var gone = lvGone(sid).reduce(function (s, r) { return s + (+(r.data || {}).n || 0) }, 0);
   var give = open + A.reduce(function (s, x) { return s + x.n }, 0);
-  var ym = asof.slice(0, 7), famU = U.filter(function (a) { return a.type === "가정의 날" && String(a.start).slice(0, 7) === ym });
+  var ym = asof.slice(0, 7), famU = (DB.absences || []).filter(function (a) { return a.staff === sid && lvLive(a) && a.type === "가정의 날" && String(a.start).slice(0, 7) === ym });/* v452 기준일과 무관 · 그달 전체 */
   var SP = lvSps(sid).map(function (r) { var D = r.data || {}, use = (DB.absences || []).find(function (a) { return a.sp === r.id && lvLive(a) }); return { id: r.id, r: r, amt: +D.amt || 0, until: D.until || "", why: D.why || "", gone: !!D.gone, use: use, live: !D.gone && !use && (!D.until || D.until >= asof), by: r.by, at: r.at } });
-  return { hire: S0.hire || "", open: open, auto: A, give: give, used: used, pend: pend, gone: gone, left: Math.round((give - used - gone) * 100) / 100, fam: famU.length ? 0 : 1, sp: SP, spLive: SP.filter(function (x) { return x.live }).sort(function (a, b) { return (a.until || "9").localeCompare(b.until || "9") }) } }
+  return { hire: S0.hire || "", open: open, auto: A, give: give, used: used, pend: pend, gone: gone, left: Math.round((give - used - gone) * 100) / 100, fam: famU.length ? 0 : 1, famA: famU[0] || null, sp: SP, spLive: SP.filter(function (x) { return x.live }).sort(function (a, b) { return (a.until || "9").localeCompare(b.until || "9") }) } }
+function lvFamD(a) { return String(a.start).slice(5, 10).replace("-", "/") }
+function lvFamB(B) { return B.famA ? (!absOk(B.famA) ? "신청 중" : String(B.famA.start).slice(0, 10) > TODAY ? "사용 예정" : "사용함") : "미사용" }
+function lvFamS(B) { return B.famA ? lvFamD(B.famA) + (!absOk(B.famA) ? " 신청 중 (승인 대기)" : String(B.famA.start).slice(0, 10) > TODAY ? " 사용 예정" : " 사용") + " · 이월 없음" : "매월 1회 · 이월 없음" }
 function lvSoon(x) { return x.until && lvD(TODAY, x.until) <= 7 }
 function lvSpTxt(x) { return esc(x.why) + ' ' + lvN(x.amt) + (x.until ? ' · ~' + x.until.slice(5).replace("-", "/") : ' · 기한 없음') + (lvSoon(x) ? ' <em class="lv-soon">곧 만료</em>' : '') }
 /* 잔여 카드 */
-function lvCard(sid) { var B = lvBal(sid), admin = lvAdmin(), sel = admin ? '<select data-lvwho>' + (DB.staff || []).filter(function (s) { return s.active !== false }).map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === sid ? " selected" : "") + '>' + esc(s.name) + '</option>' }).join("") + '</select>' : '<b>' + esc(st(sid).name) + '</b>';
+function lvCard(sid) { var B = lvBal(sid), admin = lvAdmin(), sel = admin ? '<select data-lvwho>' + lvGroups().map(function (g) { return '<optgroup label="' + esc(g.p) + '">' + g.L.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === sid ? " selected" : "") + '>' + esc(s.name) + '</option>' }).join("") + '</optgroup>' }).join("") + '</select>' : '<b>' + esc(st(sid).name) + '</b>';
   var h = '<div class="ps lv-card"><div class="lv-h"><h3>휴가 잔여</h3>' + sel + (TODAY <= LV_BASE ? '<span class="small muted">2026-12-31 기준 시작 잔여 + 2027-01-01부터 회계연도 자동 계산 · 1/1 이후 사용분은 미리 신청한 것도 쓰는 날 기준 차감</span>' : '') + '</div>';
   if (!B.hire) h += '<p class="lv-bad">입사일이 없어요 · ' + (admin ? '[입사일 · 시작 잔여]에서 넣어 주세요' : '관리자에게 입사일 등록을 요청해 주세요') + '</p>';
   h += '<div class="lv-tiles"><div class="lv-t"><span>연차</span><b>' + lvN(B.left) + '</b><small>부여 ' + lvN(B.give) + ' · 사용 ' + lvN(B.used) + (B.gone ? ' · 소멸 ' + lvN(B.gone) : '') + (B.pend ? ' <em>(승인 대기 ' + lvN(B.pend) + ' 포함 차감)</em>' : '') + '</small></div>' +
-    '<div class="lv-t"><span>가정의 날 · ' + (+TODAY.slice(5, 7)) + '월</span><b>' + B.fam + '회</b><small>매월 1회 · 이월 없음</small></div>' +
+    '<div class="lv-t"><span>가정의 날 · ' + (+TODAY.slice(5, 7)) + '월</span><b>' + lvFamB(B) + '</b><small>' + lvFamS(B) + '</small></div>' +
     '<div class="lv-t"><span>특별휴가</span><b>' + lvN(B.spLive.reduce(function (s, x) { return s + x.amt }, 0)) + '</b><small>' + (B.spLive.map(lvSpTxt).join("<br>") || "없음") + '</small></div></div>';
   h += '<details class="lv-d"><summary>연차 부여 내역 · 계산 방법</summary><div class="small">' + (B.open ? '<div>' + LV_BASE + ' · <b>+' + lvN(B.open) + '</b> · 시작 잔여 (2026-12-31 기준 남은 연차 · 이월 · 2027-01-01 이후 사용분은 쓰는 날 기준 차감)</div>' : '') + B.auto.map(function (x) { return '<div>' + x.d + ' · <b>+' + lvN(x.n) + '</b> · ' + esc(x.k) + ' — ' + esc(x.why) + '</div>' }).join("") +
     lvGone(sid).map(function (r) { var D = r.data || {}; return '<div>' + String(r.at || "").slice(0, 10) + ' · <b>−' + lvN(+D.n || 0) + '</b> · 소멸 — ' + esc(D.why || "") + ' (' + esc(r.by || "") + ')</div>' }).join("") +
@@ -34758,21 +34787,25 @@ document.addEventListener("click", function (ev) { var b = ev.target.closest && 
   setTimeout(function () { var P = LV_PEND; LV_PEND = null; if (!P) return; var L = (DB.absences || []).slice(P.n0).filter(function (a) { return a.staff === P.staff && a.type === "특별휴가" && a.start === P.start }); if (L[0]) { L[0].sp = P.sp; lvSave() } }, 0) }, true);
 /* 관리자 창 */
 function lvStaffs() { return (DB.staff || []).filter(function (s) { return s.active !== false }) }
+var LV_PO = ["인재경영파트", "채용파트", "운영파트", "발굴파트", "영업파트"];
+function lvGroups(A) { var G = {}, O = []; (A || lvStaffs()).forEach(function (s) { var p = s.part || "기타"; if (!G[p]) { G[p] = []; O.push(p) } G[p].push(s) });
+  O.sort(function (a, b) { var i = LV_PO.indexOf(a), j = LV_PO.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) }); return O.map(function (p) { return { p: p, L: G[p] } }) }/* v452 부서별 */
 function lvWide() { var d = document.querySelector(".holov .dlg"); if (d) { d.style.maxWidth = "1040px"; d.style.width = "96vw" } }
 regActs({
   "lv-swap": function (D0) { var F = S.absF; if (!F) return; F.type = "특별휴가"; F.sp = D0.sp; lvSpTime(F); absModal() },
   "lv-keep": function () { if (S.absF) S.absF.lvKeep = 1; var n = $("#modal .lv-nudge"); if (n) n.remove() },
   "lv-all": function () { if (!lvAdmin()) return; var A = lvStaffs();
-    ovAsk("전 직원 휴가 잔여 · " + TODAY, '<table class="t lv-tb"><thead><tr><th>담당자</th><th>파트</th><th>입사일</th><th>연차 부여</th><th>사용 (대기)</th><th>소멸</th><th>연차 잔여</th><th>가정의 날</th><th>특별휴가</th></tr></thead><tbody>' + A.map(function (s) { var B = lvBal(s.id); return '<tr><td><b>' + esc(s.name) + '</b></td><td class="small">' + esc(s.part || "") + '</td><td class="small">' + (B.hire || '<span class="lv-bad">없음</span>') + '</td><td>' + lvN(B.give) + '</td><td>' + lvN(B.used) + (B.pend ? ' <span class="small muted">(' + lvN(B.pend) + ')</span>' : '') + '</td><td>' + (B.gone ? lvN(B.gone) : '—') + '</td><td><b>' + lvN(B.left) + '</b></td><td>' + B.fam + '회</td><td class="small">' + (B.spLive.map(lvSpTxt).join("<br>") || "—") + '</td></tr>' }).join("") + '</tbody></table>', [{ k: "x", l: "닫기", pri: 1 }], function () { }); lvWide() },
+    var GG = lvGroups(A); var ov9 = ovAsk("전 직원 휴가 잔여 · " + TODAY, '<div class="seg sm lv-tabs" role="group"><button type="button" class="on" data-lvtab="">전체</button>' + GG.map(function (g) { return '<button type="button" data-lvtab="' + esc(g.p) + '">' + esc(g.p.replace("파트", "")) + ' ' + g.L.length + '</button>' }).join("") + '</div><table class="t lv-tb"><thead><tr><th>담당자</th><th>파트</th><th>입사일</th><th>연차 부여</th><th>사용 (대기)</th><th>소멸</th><th>연차 잔여</th><th>가정의 날</th><th>특별휴가</th></tr></thead><tbody>' + GG.map(function (g) { return '<tr class="lv-gh" data-lvp9="' + esc(g.p) + '"><td colspan="9"><b>' + esc(g.p) + '</b> · ' + g.L.length + '명</td></tr>' + g.L.map(function (s) { var B = lvBal(s.id); return '<tr data-lvp9="' + esc(g.p) + '"><td><b>' + esc(s.name) + '</b></td><td class="small">' + esc(s.part || "") + '</td><td class="small">' + (B.hire || '<span class="lv-bad">없음</span>') + '</td><td>' + lvN(B.give) + '</td><td>' + lvN(B.used) + (B.pend ? ' <span class="small muted">(' + lvN(B.pend) + ')</span>' : '') + '</td><td>' + (B.gone ? lvN(B.gone) : '—') + '</td><td><b>' + lvN(B.left) + '</b></td><td class="small">' + lvFamB(B) + (B.famA ? ' (' + lvFamD(B.famA) + ')' : '') + '</td><td class="small">' + (B.spLive.map(lvSpTxt).join("<br>") || "—") + '</td></tr>' }).join("") }).join("") + '</tbody></table>', [{ k: "x", l: "닫기", pri: 1 }], function () { }); lvWide();
+    ov9.addEventListener("click", function (e) { var b = e.target.closest("[data-lvtab]"); if (!b) return; var p = b.dataset.lvtab; [].forEach.call(ov9.querySelectorAll("[data-lvtab]"), function (x) { x.classList.toggle("on", x === b) }); [].forEach.call(ov9.querySelectorAll("tr[data-lvp9]"), function (r) { r.style.display = !p || r.dataset.lvp9 === p ? "" : "none" }) }) },
   "lv-give": function () { if (!lvAdmin() || lvNeedSql()) return; var A = lvStaffs();
-    var ov = ovAsk("특별휴가 부여", '<div class="small" style="margin-bottom:6px"><b>받는 사람</b> <button type="button" class="linkbtn small" data-lvall>모두 선택</button></div><div class="lv-ppl">' + A.map(function (s) { return '<label class="ckl"><input type="checkbox" data-lvp="' + esc(s.id) + '"> ' + esc(s.name) + ' <span class="small muted">' + esc(s.part || "") + '</span></label>' }).join("") + '</div>' +
+    var ov = ovAsk("특별휴가 부여", '<div class="small" style="margin-bottom:6px"><b>받는 사람</b> <button type="button" class="linkbtn small" data-lvall>모두 선택</button> <button type="button" class="linkbtn small" data-lvnone>모두 해제</button></div><div class="lv-pg">' + lvGroups(A).map(function (g) { return '<div class="lv-pgi"><div class="lv-pgh"><b>' + esc(g.p) + '</b> <span class="small muted">' + g.L.length + '명</span> <button type="button" class="linkbtn small" data-lvallp="' + esc(g.p) + '">이 파트 모두 선택</button></div><div class="lv-ppl">' + g.L.map(function (s) { return '<label class="ckl"><input type="checkbox" data-lvp="' + esc(s.id) + '" data-lvpp="' + esc(g.p) + '"> ' + esc(s.name) + '</label>' }).join("") + '</div></div>' }).join("") + '</div>' +
       '<div class="fg" style="margin-top:8px"><label class="f"><span>수량</span><select data-lvamt><option value="1">1일</option><option value="0.5">반차 0.5일</option><option value="0.25">반반차 0.25일 (예: 슈퍼가정의날 2시간)</option></select></label><label class="f"><span>기한</span><input type="date" data-lvuntil><small>비우면 기한 없음</small></label><label class="f full"><span>사유</span><input data-lvwhy placeholder="예: 12월 회식 · 슈퍼가정의날"></label></div>', [{ k: "x", l: "닫기" }, { k: "go", l: "부여", pri: 1 }], function (k) { if (k !== "go") return; var P = [].map.call(ov.querySelectorAll("[data-lvp]:checked"), function (c) { return c.dataset.lvp }), why = ov.querySelector("[data-lvwhy]").value.trim(), amt = +ov.querySelector("[data-lvamt]").value, until = ov.querySelector("[data-lvuntil]").value;
         if (!P.length) { toast("받는 사람을 골라 주세요"); return false } if (!why) { toast("사유를 넣어 주세요"); return false }
         P.forEach(function (sid) { var r = { id: nid(), staff: sid, kind: "특별휴가", data: { amt: amt, until: until, why: why }, by: lvMe(), at: new Date().toISOString() }; DB.lv.push(r); logChange("leave_items", r.id, st(sid).name, "특별휴가 부여", "", lvN(amt) + " · " + why + (until ? " · ~" + until : " · 기한 없음"), "내부") });
         lvSave(); toast(P.length + "명에게 특별휴가를 줬어요"); calModal() });
-    ov.addEventListener("click", function (e) { if (e.target.matches("[data-lvall]")) [].forEach.call(ov.querySelectorAll("[data-lvp]"), function (c) { c.checked = true }) }) },
+    ov.addEventListener("click", function (e) { var t = e.target; if (t.matches("[data-lvall]")) [].forEach.call(ov.querySelectorAll("[data-lvp]"), function (c) { c.checked = true }); if (t.matches("[data-lvnone]")) [].forEach.call(ov.querySelectorAll("[data-lvp]"), function (c) { c.checked = false }); if (t.matches("[data-lvallp]")) [].forEach.call(ov.querySelectorAll("[data-lvp]"), function (c) { if (c.dataset.lvpp === t.dataset.lvallp) c.checked = true }) }) },
   "lv-open": function () { if (!lvAdmin() || lvNeedSql()) return; var A = lvStaffs();
-    var ov = ovAsk("입사일 · 시작 잔여 (" + LV_BASE + " 기준)", '<div class="lv-guide"><b>시작 잔여 = 2026-12-31 기준 남은 연차</b> (12/31까지 쓴 것은 빼고 넣어 주세요)<br>2027-01-01 이후에 쓰는 연차는 <b>신청한 날과 상관없이 쓰는 날 기준으로 자동 차감</b>돼요 · 12월에 미리 신청한 1월 연차도 자동으로 빠져요<br>엑셀 세 칸(이름 · 입사일 · 잔여)을 아래 칸에 붙여 넣어도 돼요</div><textarea data-lvpaste rows="2" placeholder="김담당	2021-07-12	6&#10;이담당	2026-03-02	3.5" style="width:100%"></textarea><table class="t"><thead><tr><th>담당자</th><th>입사일</th><th>시작 잔여</th></tr></thead><tbody>' + A.map(function (s) { var D = lvSet(s.id); return '<tr><td>' + esc(s.name) + ' <span class="small muted">' + esc(s.part || "") + '</span></td><td><input type="date" data-lvh="' + esc(s.id) + '" value="' + esc(D.hire || "") + '"></td><td><input type="number" step="0.25" min="0" data-lvo="' + esc(s.id) + '" value="' + (D.open != null ? D.open : "") + '" style="width:80px"> 일</td></tr>' }).join("") + '</tbody></table>', [{ k: "x", l: "닫기" }, { k: "go", l: "저장", pri: 1 }], function (k) { if (k !== "go") return; var ch = 0;
+    var ov = ovAsk("입사일 · 시작 잔여 (" + LV_BASE + " 기준)", '<div class="lv-guide"><b>시작 잔여 = 2026-12-31 기준 남은 연차</b> (12/31까지 쓴 것은 빼고 넣어 주세요)<br>2027-01-01 이후에 쓰는 연차는 <b>신청한 날과 상관없이 쓰는 날 기준으로 자동 차감</b>돼요 · 12월에 미리 신청한 1월 연차도 자동으로 빠져요<br>엑셀 세 칸(이름 · 입사일 · 잔여)을 아래 칸에 붙여 넣어도 돼요</div><textarea data-lvpaste rows="2" placeholder="김담당	2021-07-12	6&#10;이담당	2026-03-02	3.5" style="width:100%"></textarea><table class="t"><thead><tr><th>담당자</th><th>입사일</th><th>시작 잔여</th></tr></thead><tbody>' + lvGroups(A).map(function (g) { return '<tr class="lv-gh"><td colspan="3"><b>' + esc(g.p) + '</b> · ' + g.L.length + '명</td></tr>' + g.L.map(function (s) { var D = lvSet(s.id); return '<tr><td>' + esc(s.name) + '</td><td><input type="date" data-lvh="' + esc(s.id) + '" value="' + esc(D.hire || "") + '"></td><td><input type="number" step="0.25" min="0" data-lvo="' + esc(s.id) + '" value="' + (D.open != null ? D.open : "") + '" style="width:80px"> 일</td></tr>' }).join("") }).join("") + '</tbody></table>', [{ k: "x", l: "닫기" }, { k: "go", l: "저장", pri: 1 }], function (k) { if (k !== "go") return; var ch = 0;
         A.forEach(function (s) { var D = lvSet(s.id), h = (ov.querySelector('[data-lvh="' + s.id + '"]') || {}).value || "", o = (ov.querySelector('[data-lvo="' + s.id + '"]') || {}).value, on = o === "" || o == null ? null : +o;
           if ((D.hire || "") === h && (D.open == null ? null : +D.open) === on) return; lvSetPut(s.id, { hire: h, open: on }); ch++;
           if ((D.hire || "") !== h) logChange("leave_items", "set-" + s.id, s.name, "입사일", D.hire || "", h, "내부"); if ((D.open == null ? null : +D.open) !== on) logChange("leave_items", "set-" + s.id, s.name, "시작 잔여", D.open == null ? "" : D.open + "일", on == null ? "" : on + "일", "내부") });
@@ -34784,6 +34817,90 @@ regActs({
         else { var x = (DB.lv || []).find(function (y) { return y.id === what }); if (!x) return; x.data = Object.assign({}, x.data, { gone: true, gone_why: why }); x.by = lvMe(); logChange("leave_items", x.id, st(sid).name, "특별휴가 소멸", (x.data.why || "") + " " + lvN(+x.data.amt || 0), "소멸 · " + why, "내부") }
         lvSave(); toast("소멸 처리했어요"); calModal() }) }
 });
+
+/* ==========================================================
+   v453 채용조건 조율
+     ① 가시성 (레이아웃 그대로 · 강조만): 차례 색(운영 주황 · 채용 보라 · 완료 초록) 위 테두리 · 큰 차례 배지
+        · 👉 지금 할 일 줄(내 차례면 ①②③ + [고객사 질문 문구 복사] · 아니면 회신 대기) · 노란 '운영파트:' 줄은 합침
+        · 표: '요청 때 → 요청' 한 칸 (전 값 흐리게 ➜ 바뀔 값 굵게) · 사유 두 줄 + 더 보기 · 결과는 버튼 4개 (고르기 전 점선)
+        · [결과 반영]은 결과를 하나라도 골라야 진하게 · '요청에 없던 변경'은 [+ 고객사가 다른 것도 바꿔 달래요]로 접기
+     ② 근무시간·요일 A/B 둘 중 택1 요청: [+ 다른 조건도 함께 요청 (둘 중 택1)] → B안 (근무일 · 하루 · 시간대 · 급여(최저시급 포함))
+        · A안에도 급여를 같이 넣을 수 있음 · 결과 협의완료 → [A안 확정] [B안 확정] [둘 다 가능 (지원자가 선택)]
+        · 반영: A/B 확정 = 그 값으로 · 둘 다 가능 = 채용 요청 선택형 근무 조건(wk_opts · v414) → 공고 복사 · 수급 알림에 'A) … / B) … 중 선택'
+   ========================================================== */
+var CC453 = { c: { ops: "#e8890c", rec: "#6d5bd0", done: "#1f9d55" } };
+function cc453One(v) { v = v || {}; return [v.days ? "주 " + v.days + "일" : "", v.hrs ? "하루 " + v.hrs + "시간" : "", v.note || "", v.pt === "최저시급" ? "최저시급" : ((v.pt || "") + (v.amt ? " " + won(v.amt) + "원" : "")).trim()].filter(Boolean).join(" · ") }
+function cc453AB(v) { return !!(v && v.b && (v.b.days || v.b.hrs)) }
+cc345Txt = (function (f) { return function (k, v) { if (k === "time" && cc453AB(v)) { if (v.pick === "A") return "A안 확정 · " + cc453One(v); if (v.pick === "B") return "B안 확정 · " + cc453One(v.b); return "A) " + cc453One(v) + " / B) " + cc453One(v.b) + " 중 택1" } if (k === "time" && v && (v.pt || v.amt)) return cc453One(v); return f.apply(this, arguments) } })(cc345Txt);
+/* 입력칸: 근무시간 · 요일에 급여 · B안 */
+function cc453Pay(a, v) { return '<select' + a("pt") + '><option value="">급여 그대로</option>' + ["최저시급"].concat(RR_PAYT).filter(function (x, i, A) { return x && A.indexOf(x) === i }).map(function (x) { return '<option' + (v.pt === x ? " selected" : "") + '>' + esc(x) + '</option>' }).join("") + '</select>' + (v.pt && v.pt !== "최저시급" ? ' <input inputmode="numeric"' + a("amt") + ' value="' + esc(v.amt ? won(v.amt) : "") + '" placeholder="금액" style="width:96px">원' : "") }
+cc345Inp = (function (f) { return function (k, v, key, r) { if (k !== "time") return f.apply(this, arguments); v = v || {}; var a = function (x) { return ' data-cc345="' + esc(key + "|" + x) + '"' };
+  var row = function (vv, ab, lab) { return '<div class="cc453r">' + (lab ? '<b class="cc453l">' + lab + '</b>' : '') + '주 <input inputmode="numeric"' + ab("days") + ' value="' + esc(vv.days || "") + '" style="width:42px">일 · 하루 <input inputmode="decimal"' + ab("hrs") + ' value="' + esc(vv.hrs || "") + '" style="width:48px">시간 <input' + ab("note") + ' value="' + esc(vv.note || "") + '" placeholder="시간대 (예: 10~15시)" style="width:130px"> ' + cc453Pay(ab, vv) + '</div>' };
+  var isGot = /\|got$/.test(key), hasB = cc453AB(v) || v._b;
+  if (isGot) return row(v, a, hasB ? "A" : "") + (hasB ? row(v.b || {}, function (x) { return a("b." + x) }, "B") : "");
+  return row(v, a, hasB ? "A" : "") + (hasB ? row(v.b || {}, function (x) { return a("b." + x) }, "B") + '<button type="button" class="linkbtn small" data-act="cc453-b" data-key="' + esc(key) + '" data-v="0">B안 빼기</button>' : '<button type="button" class="linkbtn small cc453add" data-act="cc453-b" data-key="' + esc(key) + '" data-v="1">+ 다른 조건도 함께 요청 (둘 중 택1)</button>') } })(cc345Inp);
+/* b.xxx 칸 저장 */
+cc345Set = (function (f) { return function (key, val) { var q = key.split("|"), last = q[q.length - 1]; if (last.indexOf("b.") !== 0) return f.apply(this, arguments);
+  var sub = last.slice(2), s = cc345Slot(q.slice(0, -1).concat(["x"]).join("|")); if (!s) return null; var fld = s.f;
+  if (fld === "got" && !s.o.got) s.o.got = JSON.parse(JSON.stringify(s.o.to || {})); s.o[fld] = Object.assign({}, s.o[fld] || {}); s.o[fld].b = Object.assign({}, s.o[fld].b || {});
+  if (sub === "amt" || sub === "days") val = String(val).replace(/[^\d.]/g, ""); s.o[fld].b[sub] = val; if (sub === "pt" && val === "최저시급") delete s.o[fld].b.amt; return { o: s.o, f: fld, sub: "b." + sub, t: s.t } } })(cc345Set);
+/* 결과 반영: A/B 고른 값 */
+cc345Val = (function (f) { return function (it) { var v = f.apply(this, arguments); if (it && it.k === "time" && cc453AB(it.to)) { var g = Object.assign({}, it.to, it.got || {}); g.b = Object.assign({}, it.to.b || {}, (it.got || {}).b || {}); g.pick = (it.got || {}).pick || ""; return (it.res === "협의완료" || it.res === "일부 협의") ? g : it.to } return v } })(cc345Val);
+cc345Put = (function (f) { return function (t, it) { if (!it || it.k !== "time") return f.apply(this, arguments); var v = cc345Val(it); if (!(it.res === "협의완료" || it.res === "일부 협의")) return f.apply(this, arguments);
+  var r = rcOf(t.rr); if (!r) return ""; var cn = (comp(r.company) || {}).name || "";
+  var set = function (fl, nv) { var ov = r[fl]; if (String(ov == null ? "" : ov) === String(nv == null ? "" : nv)) return; r[fl] = nv; logChange("recruit_requests", r.id, cn, (RR_LB && RR_LB[fl] || fl) + " (채용조건 조율)", ov == null ? "" : ov, nv, "내부") };
+  var put1 = function (x) { if (x.days) set("wk_days", +x.days); if (x.hrs) set("day_hours", String(x.hrs)); if (x.note) set("time_note", x.note); if (x.pt) set("pay_type", x.pt); if (x.pt === "최저시급") set("pay_amount", ""); else if (x.amt) set("pay_amount", +String(x.amt).replace(/[^\d]/g, "")) };
+  if (!cc453AB(v)) { put1(v); return cc345L("time") + " → " + cc345Txt("time", v) }
+  if (v.pick === "B") { put1(v.b); if (Array.isArray(r.wk_opts) && r.wk_opts.length > 1) { logChange("recruit_requests", r.id, cn, "선택형 근무 조건 (채용조건 조율)", "있음", "없음 (B안 확정)", "내부"); r.wk_opts = [] } return "근무시간·요일 → B안 확정 · " + cc453One(v.b) }
+  if (v.pick === "A") { put1(v); if (Array.isArray(r.wk_opts) && r.wk_opts.length > 1) { logChange("recruit_requests", r.id, cn, "선택형 근무 조건 (채용조건 조율)", "있음", "없음 (A안 확정)", "내부"); r.wk_opts = [] } return "근무시간·요일 → A안 확정 · " + cc453One(v) }
+  /* 둘 다 가능 → 선택형 근무 조건 */
+  put1(v); try { wo414Col() } catch (e) {} var b = v.b || {}, o1 = { wk_days: b.days ? +b.days : +r.wk_days || "", day_hours: b.hrs ? String(b.hrs) : String(r.day_hours || ""), time_note: b.note || "", n: 0 };
+  if (b.pt) o1.pay_type = b.pt; if (b.pt === "최저시급") o1.pay_amount = ""; else if (b.amt) o1.pay_amount = +String(b.amt).replace(/[^\d]/g, "");
+  var bw = JSON.stringify(r.wk_opts || []); r.wk_opts = [{ n: 0 }, o1]; logChange("recruit_requests", r.id, cn, "선택형 근무 조건 (채용조건 조율)", bw === "[]" ? "" : bw, "A) " + cc453One(v) + " / B) " + cc453One(b) + " 중 선택", "내부");
+  return "근무시간·요일 → 둘 다 가능 (선택형) · A) " + cc453One(v) + " / B) " + cc453One(b) } })(cc345Put);
+/* v414: B안에 급여 형태가 따로 있으면 그 형태로 */
+wo414R = (function (f) { return function (r, i) { var q = f.apply(this, arguments); var x = i && r && Array.isArray(r.wk_opts) ? r.wk_opts[i] : null; if (x && x.pay_type) { q.pay_type = x.pay_type; q.pay_amount = x.pay_type === "최저시급" ? "" : (x.pay_amount || "") } return q } })(wo414R);
+/* 카드 표 */
+function cc453ResBtns(key, it) { var ab = it.k === "time" && cc453AB(it.to);
+  var R = CC345_RES.map(function (x) { return '<button type="button" class="cc453rb' + (it.res === x ? " on" : "") + '" data-act="cc453-res" data-key="' + esc(key) + '" data-v="' + esc(x) + '">' + x + '</button>' }).join("");
+  var pick = ab && it.res === "협의완료" ? '<div class="cc453pk">' + [["A", "A안 확정"], ["B", "B안 확정"], ["", "둘 다 가능 (지원자가 선택)"]].map(function (p) { var cur = ((it.got || {}).pick || ""); return '<button type="button" class="cc453rb' + (cur === p[0] && it.got ? " on" : "") + '" data-act="cc453-pick" data-key="' + esc(key) + '" data-v="' + p[0] + '">' + p[1] + '</button>' }).join("") + '</div>' : "";
+  return (it.res ? "" : '<div class="cc453need">결과를 골라 주세요</div>') + '<div class="cc453rbs">' + R + '</div>' + pick }
+cc345CardHtml = (function (f) { return function (t) { var h = f.apply(this, arguments); if (typeof h !== "string") return h; try { var C = cc345Of(t), done = t.st === "완료";
+  h = h.replace('<th>요청 때</th><th>요청</th>', '<th colspan="2">바뀌는 조건</th>');
+  C.items.forEach(function (it, i) { var key = "t|" + t.id + "|" + i;
+    var re = new RegExp('<td class="small">' + escRe(esc(it.from || "")) + '</td><td class="small">' + escRe(esc(cc345Txt(it.k, it.to) || (it.extra ? "—" : ""))) + '</td><td class="small">' + escRe(esc((it.why || "") + (it.memo ? " · " + it.memo : ""))) + '</td>');
+    h = h.replace(re, '<td colspan="2" class="cc453chg' + (it.k === "time" && cc453AB(it.to) ? " ab" : "") + '">' + cc453Chg(it) + '</td><td class="cc453why"><div class="cc453wt">' + esc((it.why || "") + (it.memo ? " · " + it.memo : "")) + '</div>' + ((it.memo || "").length > 40 ? '<button type="button" class="linkbtn small" data-act="cc453-more">더 보기</button>' : "") + '</td>');
+    if (!it.applied && !done) { var sel = new RegExp('<select data-cc345="' + escRe(key) + '\\|res">[\\s\\S]*?</select>'); h = h.replace(sel, cc453ResBtns(key, it)) } });
+  var any = C.items.some(function (it) { return !it.applied && it.res });
+  h = h.replace('<button class="btn sm pri" data-act="cc345-apply"', '<button class="btn sm pri' + (any ? "" : " cc453off") + '" data-act="cc345-apply"' + (any ? "" : ' disabled title="결과를 고르면 반영할 수 있어요"'));
+  if (!any) h = h.replace(/(data-act="cc345-apply"[^>]*>결과 반영<\/button> <span class="small muted">)[^<]*/, "$1결과를 고르면 반영할 수 있어요");
+  h = h.replace(/<div class="cc345x"><span class="small muted">요청에 없던 변경<\/span> ([\s\S]*?)<\/div>/, function (m, inner) { return '<div class="cc345x' + (S.cc453x === t.id ? " open" : "") + '"><button type="button" class="linkbtn small cc453xo" data-act="cc453-x" data-id="' + esc(t.id) + '">+ 고객사가 다른 것도 바꿔 달래요</button><span class="cc453xl"> ' + inner + '</span></div>' });
+  } catch (e) { console.warn("[v453 조율 표]", e) } return h } })(cc345CardHtml);
+function cc453End(h, st) { if (st < 0) return -1; var re = /<\/?div\b/g, n = 0, m; re.lastIndex = st; while ((m = re.exec(h))) { if (m[0] === "<div") n++; else { n--; if (n === 0) { var c = h.indexOf(">", m.index); return c + 1 } } } return -1 }
+function cc453Chg(it) { var v = it.to || {}; if (it.k === "time" && cc453AB(v)) return '<div class="cc453ab"><span class="cc453fr">' + esc(it.from || "") + '</span> <span class="cc453ar">➜</span> <span class="small muted">둘 중 택1</span></div><div class="cc453ab"><b>A) ' + esc(cc453One(v)) + '</b></div><div class="cc453ab"><b>B) ' + esc(cc453One(v.b)) + '</b></div>';
+  return '<span class="cc453fr">' + esc(it.from || "") + '</span> <span class="cc453ar">➜</span> <b>' + esc(cc345Txt(it.k, it.to) || (it.extra ? "(운영 입력)" : "—")) + '</b>' }
+function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") }
+/* 카드 머리: 차례 색 · 지금 할 일 */
+tkCard = layer("tkCard", tkCard, 12951, "v453 채용조건 조율 가시성", function (p) { return function (t) { var h = p.apply(this, arguments); if (typeof h !== "string" || !t || t.kind !== "채용 조건" || !cc345Of(t)) return h; try {
+  var done = t.st === "완료", side = done ? "done" : (t.turn === "ops" ? "ops" : "rec"), col = CC453.c[side], who = typeof tk2Who === "function" ? tk2Who(t) : "", me = (st(S.me) || {}).part || "", mine = !done && ((side === "ops" && me === "운영파트") || (side === "rec" && me === "채용파트"));
+  var txt = done ? "조율이 끝났어요" : side === "ops" ? (mine ? (who ? who + "님 차례 · " : "") + "고객사에 물어보고 결과를 골라 주세요" : "운영파트 회신 대기 중" + (who ? " · " + who : "")) : (mine ? (who ? who + "님 차례 · " : "") + "결과를 확인하고 [완료]를 눌러 주세요" : "채용파트 확인 대기 중" + (who ? " · " + who : ""));
+  var steps = !done && mine ? (side === "ops" ? '<ol class="cc453st"><li>① 고객사에 물어보기</li><li>② 항목마다 결과 고르기</li><li>③ [결과 반영]</li></ol>' : '<ol class="cc453st"><li>① 반영된 조건 확인</li><li>② [완료]</li></ol>') : "";
+  var bar = '<div class="cc453now ' + side + (mine ? " mine" : "") + '"><span class="cc453ic">' + (done ? "✅" : mine ? "👉" : "⏳") + '</span><div class="grow"><b>' + esc(txt) + '</b>' + steps + '</div>' + (!done && mine && side === "ops" ? '<button type="button" class="btn sm cc453cp" data-act="tk-copy" data-id="' + esc(t.id) + '">📋 고객사 질문 문구 복사</button>' : "") + '</div>';
+  var e = cc453End(h, h.indexOf('<div class="v359bar')); if (e > 0) h = h.slice(0, e) + bar + h.slice(e); else { var i = h.indexOf('<div class="tk2b">'); if (i >= 0) { i += '<div class="tk2b">'.length; h = h.slice(0, i) + bar + h.slice(i) } }/* 단계 표시 바로 아래 */
+  h = h.replace(/^(\s*<div class="tkcard)([^"]*)"/, '$1$2 cc453 cc453-' + side + '" style="--cc453:' + col + '"');
+  } catch (e) { console.warn("[v453 카드]", e) } return h } });
+/* 동작 */
+regActs({
+  "cc453-b": function (D0) { var s = cc345Slot(D0.key + "|x"); if (!s) return true; var o = s.o[s.f] = Object.assign({}, s.o[s.f] || {}); if (D0.v === "1") { o._b = 1; o.b = o.b || {} } else { delete o._b; delete o.b } if (s.t) tkSave(); render(); return true },
+  "cc453-res": function (D0) { var s = cc345Set(D0.key + "|res", D0.v); if (!s) return true; if ((D0.v === "일부 협의" || D0.v === "협의완료") && !s.o.got) s.o.got = JSON.parse(JSON.stringify(s.o.to || {})); if (s.t) tkSave(); render(); return true },
+  "cc453-pick": function (D0) { var s = cc345Slot(D0.key + "|x"); if (!s) return true; if (!s.o.got) s.o.got = JSON.parse(JSON.stringify(s.o.to || {})); s.o.got = Object.assign({}, s.o.got, { pick: D0.v }); if (s.t) tkSave(); render(); return true },
+  "cc453-x": function (D0) { S.cc453x = S.cc453x === D0.id ? "" : D0.id; render(); return true },
+  "cc453-more": function (D0, el) { var b = (el || {}).closest ? el : document.activeElement; var c = b && b.closest && b.closest(".cc453why"); if (c) c.classList.toggle("open"); return true }
+});
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="cc453-more"]'); if (!b) return; var c = b.closest(".cc453why"); if (c) { c.classList.toggle("open"); b.textContent = c.classList.contains("open") ? "접기" : "더 보기" } ev.stopImmediatePropagation() }, true);
+/* 둘 다 가능인데 A/B 중 하나를 안 고르면 '둘 다'로 봄 · 확인 */
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest('[data-act="cc345-apply"]'); if (!b) return; if (b.disabled) { ev.stopImmediatePropagation(); ev.preventDefault(); toast("결과를 먼저 골라 주세요"); return }
+  var t = tkOf(b.dataset.id), C = cc345Of(t); if (!C) return; var miss = C.items.some(function (it) { return !it.applied && it.k === "time" && it.res === "협의완료" && cc453AB(it.to) && (!it.got || it.got.pick === undefined) }); if (miss) { ev.stopImmediatePropagation(); ev.preventDefault(); toast("근무시간·요일: [A안 확정] · [B안 확정] · [둘 다 가능] 중 하나를 골라 주세요") } }, true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
