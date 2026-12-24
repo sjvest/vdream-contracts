@@ -2838,6 +2838,13 @@ table.cd458tight .cd458l.l1{flex-wrap:wrap;white-space:normal}
 /* v460 대신 처리 · 최근 기록 */
 .tk460px{margin:6px 0 8px;padding:7px 12px;background:#fff8e6;border:1px solid #f0dca6;border-radius:8px;font-size:13px}
 .tk460last{margin-top:8px;border-top:1px dashed var(--line,#e3e6ee);padding-top:6px}.tk460lh{margin-bottom:4px}
+
+/* v461 계약 다름 */
+.cc461w{display:inline-flex}.b.cc461r{background:#fdecec;color:#c0262d;border:1px solid #f3b4b4;font-weight:600;cursor:pointer}
+.b.cc461g{background:#f1f2f5;color:#5b6170;border:1px solid #e1e3e8;cursor:pointer}.b.cc461k{background:#f6f6f6;color:#8a8f99;border:1px dashed #d6d8dd;cursor:pointer}
+input.cc461bad{border-color:#d9363e!important;box-shadow:0 0 0 2px #fbe0e0}input.cc461soft{border-color:#b8bcc6!important}
+.cc461h{display:block;color:#c0262d;font-size:11.5px;margin-top:3px}.cc461h.soft{color:#7a808c}.cc461fill{display:block;color:#2f6f4f;font-size:11.5px;margin-top:3px}
+.cc461l{margin:0;padding-left:18px;line-height:1.7}.cc461v{color:#c0262d;text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -20101,7 +20108,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v460";APP_VER_ON="12/24";APP_NOTE="면접 조율 담당 부재 중이면 같은 파트원이 대신 처리 · 면접 간격 5분~60분 (기간 안에서도 · 시간 직접 입력 · 메시지에서 간격 읽기) · 조율 카드 최근 기록 기본으로 · 자세히는 최근 것부터";
+APP_VER="v461";APP_VER_ON="12/24";APP_NOTE="합격자 계약이 다른 합격자 · 요청서와 다르면 빨갛게 (종료일 · 근무시간 · 협의됨이면 제외 · 시작일만 다르면 회색) · 저장할 때 확인 · 추가 합격자 종료일은 다른 합격자 값으로";
 
 /* ================================================================
    v208
@@ -35499,6 +35506,82 @@ document.addEventListener("change", function (ev) { var t = ev.target; if (t && 
 /* 고르기(선택 상자)로 처리해도 기록은 한 번 남김 */
 document.addEventListener("change", function (ev) { var s = ev.target, card = s && s.closest && s.closest(".tk428"); if (!card) return; var idEl = card.querySelector("[data-id]"), t = idEl && tkOf(idEl.dataset.id); if (!t || TK460_OK[t.id]) return; var P = tk460Proxy(t); if (!P) return;
   TK460_OK[t.id] = 1; tkMsg(t, "내부", "대신 처리 · " + (st(S.me).name || "") + " (" + ((st(P.w) || {}).name || "") + " 부재 · " + (P.a.type || "부재") + ")") }, true);
+
+/* ==========================================================
+   v461 합격자 계약이 다른 합격자 · 요청서와 다르면 표시
+     · 비교: 같은 요청(통합 전달이면 같은 그룹 · 같은 입사 기업) 최종 합격자 중 가장 많은 값 → 없으면 요청서 값
+     · 빨강: 종료일 다름 · 근무시간 다름([협의됨]이면 빼고 · 직무/레벨별 선택 조건(A/B)이 있으면 근무시간 비교 안 함)
+     · 회색: 시작일만 다름 (추가 합격자는 늦게 들어오는 일이 많아서)
+     · 표시: 후보 칸 4줄 · 계약 정보 창(한 명 · 한 번에) 칸 빨간 테두리 · 신규입사자 관리 목록
+     · 저장할 때 한 번 확인: [다른 합격자와 맞추기] / [이대로 저장 (사유)] → 사유 남기면 빨강 꺼짐 · 변경 이력
+     · 계약 정보 창 처음 열 때 종료일이 비어 있으면 다른 합격자 종료일로 채움 (12개월 계산은 아무도 없을 때만)
+   ========================================================== */
+function cc461Emp(c) { return c && c.hired ? (typeof c.hired === "string" ? emp(c.hired) : c.emp && emp(c.emp)) : null }
+function cc461Vals(c) { var ci = (c && c.ci) || {}, e = cc461Emp(c), t = e && typeof termsOf === "function" ? termsOf(e.id)[0] : null; return { cs: (t && t.start) || ci.cs || "", ce: (t && t.end) || ci.ce || "", wh: ci.wh || "" } }
+function cc461Multi(r) { return !!(r && Array.isArray(r.wk_opts) && r.wk_opts.length > 1) }
+function cc461Peers(r, c0, xid, i, ovr) { var L = [], A = null; try { var g = typeof td457G === "function" ? td457G(r.id) : ""; A = g ? rcOf(g) : null } catch (e) { }
+  var RS = A ? [A].concat(td455Kids(A)) : [r], co0 = A && typeof td455Co === "function" ? td455Co(c0, A) : "";
+  RS.forEach(function (q) { rrRounds(q.id).forEach(function (x) { (x.cands || []).forEach(function (c, j) { if (x.id === xid && j === +i) return; if (!c || c.final !== "합격") return; if (A && co0 && td455Co(c, A) !== co0) return;
+    var v = ovr && ovr[x.id + "|" + j] || cc461Vals(c); if (v.cs || v.ce || v.wh) L.push(v) }) }) }); return L }
+function cc461Mode(L, k, nf) { var n = {}, f = {}, b = "", bn = 0; L.forEach(function (o) { var v = o[k]; if (!v) return; var key = nf ? nf(v) : v; n[key] = (n[key] || 0) + 1; if (!f[key]) f[key] = v; if (n[key] > bn) { bn = n[key]; b = key } }); return b ? { k: b, v: f[b], n: bn, tot: L.length } : null }
+function cc461Diff(r, c, xid, i, over, ovr) { var v = Object.assign({}, over || cc461Vals(c)), ci0 = (c && c.ci) || {}; if (v.tbd != null ? v.tbd : ci0.tbd_ct) v.ce = ""; if (v.tbdw != null ? v.tbdw : ci0.tbd_wh) v.wh = ""; var P = cc461Peers(r, c, xid, i, ovr), R = [], G = [];
+  var me = cc461Mode(P, "ce"), ms = cc461Mode(P, "cs"), mw = cc461Mode(P, "wh", whNorm);
+  if (v.ce) { if (me && v.ce !== me.v) R.push({ k: "ce", l: "종료일", v: v.ce, ref: me.v, src: "다른 합격자" }); else if (!me && r.term_end && v.ce !== r.term_end) R.push({ k: "ce", l: "종료일", v: v.ce, ref: r.term_end, src: "요청서" }) }
+  if (v.wh && !cc461Multi(r) && !(typeof wishOk220 === "function" && wishOk220(c))) { var a = whNorm(v.wh); if (mw && a !== mw.k) R.push({ k: "wh", l: "근무시간", v: v.wh, ref: mw.v, src: "다른 합격자" }); else if (!mw) { var rq = typeof rrTimeRange === "function" ? rrTimeRange(r) : ""; if (rq && a !== whNorm(rq)) R.push({ k: "wh", l: "근무시간", v: v.wh, ref: rq, src: "요청서" }) } }
+  if (v.cs) { if (ms && v.cs !== ms.v) G.push({ k: "cs", l: "시작일", v: v.cs, ref: ms.v, src: "다른 합격자" }); else if (!ms && r.start_date && v.cs !== r.start_date && v.cs >= TODAY) G.push({ k: "cs", l: "시작일", v: v.cs, ref: r.start_date, src: "요청서" }) }
+  var sig = R.map(function (d) { return d.k + "=" + d.v + ">" + d.ref }).join(";"), ok = (c && c.ci && c.ci.dok461) || null;
+  return { R: R, G: G, sig: sig, ok: !!(R.length && ok && ok.sig === sig), why: ok && ok.sig === sig ? ok.why : "", me: me } }
+function cc461Fmt(d) { return d.k === "wh" ? d.ref : md(d.ref) }
+function cc461Badge(D, xid, i) { if (!D.R.length && !D.G.length) return "";
+  var tip = D.R.concat(D.G).map(function (d) { return d.l + " " + (d.k === "wh" ? d.v : d.v) + " · " + d.src + " " + d.ref }).join(" / "), at = ' data-act="ci-open" data-id="' + esc(xid) + '" data-i="' + i + '"';
+  if (D.ok) return '<button type="button" class="b sm cc461k"' + at + ' title="' + esc(tip + " · 확인함: " + D.why) + '">계약 다름 확인됨</button>';
+  if (D.R.length) { var d = D.R[0], t = D.R.length > 1 ? "계약 다름 (" + D.R.map(function (x) { return x.l }).join(" · ") + ")" : d.l + " 다름 · " + d.src + " " + (d.k === "ce" ? "~" : "") + cc461Fmt(d); return '<button type="button" class="b sm cc461r"' + at + ' title="' + esc(tip) + '">' + esc(t) + '</button>' }
+  var g = D.G[0]; return '<button type="button" class="b sm cc461g"' + at + ' title="' + esc(tip) + '">시작일만 다름 · ' + esc(g.src) + ' ' + esc(md(g.ref)) + '</button>' }
+/* ---------- 후보 칸 ---------- */
+function cc461Rows() { if (S.view !== "rreq" || !S.rrSel) return; [].forEach.call(document.querySelectorAll('aside.pnl select[data-cd$="|final"]'), function (s) { var q = s.dataset.cd.split("|"), x = (DB.rrr || []).find(function (y) { return y.id === q[0] }), c = x && x.cands[+q[1]], r = x && rcOf(x.req); var tr = s.closest("tr"); if (!tr) return;
+  [].forEach.call(tr.querySelectorAll(".cc461w"), function (n) { n.remove() }); if (!c || !r || c.final !== "합격") return; var h = cc461Badge(cc461Diff(r, c, x.id, +q[1]), x.id, +q[1]); if (!h) return;
+  var ni = tr.querySelector('input[data-cd$="|name"]'), td = ni && ni.closest("td"); if (!td) return; var l4 = td.querySelector(".cd458 .l4") || td; l4.insertAdjacentHTML("beforeend", '<span class="cc461w">' + h + '</span>'); l4.classList.remove("empty") }) }
+regAfter("v461 계약 다름 표시", function () { try { cc461Rows(); cc461Onb() } catch (e) { console.warn("[v461]", e) } });
+if (typeof sv3Tables === "function") sv3Tables = (function (f) { return function () { var r = f.apply(this, arguments); try { cc461Rows() } catch (e) { } return r } })(sv3Tables);
+/* ---------- 신규입사자 관리 목록 ---------- */
+function cc461EMap() { var M = {}; (DB.rrr || []).forEach(function (x) { (x.cands || []).forEach(function (c, j) { var e = cc461Emp(c); if (e) M[e.id] = { x: x, i: j, c: c } }) }); return M }
+function cc461Onb() { if (S.view !== "onb") return; var M = null; [].forEach.call(document.querySelectorAll('tr[data-act="onb-open"][data-e]'), function (tr) { if (tr.querySelector(".cc461w")) return; M = M || cc461EMap(); var o = M[tr.dataset.e]; if (!o) return; var r = rcOf(o.x.req); if (!r || o.c.final !== "합격") return;
+  var D = cc461Diff(r, o.c, o.x.id, o.i); if (!D.R.length && !D.G.length) return; var h = cc461Badge(D, o.x.id, o.i).replace(' data-act="ci-open"', ' data-act="cc461-go"'); var td = tr.children[0]; if (td) td.insertAdjacentHTML("beforeend", ' <span class="cc461w">' + h + '</span>') }) }
+regActs({ "cc461-go": function (d) { var x = (DB.rrr || []).find(function (y) { return y.id === d.id }); if (!x) return; go("rreq"); S.rrSel = x.req; S.rrPT = "cand"; render() } });
+/* ---------- 계약 정보 창 (한 명) ---------- */
+function cc461Mark(inp, d) { if (!inp) return; var f = inp.closest("label,td") || inp.parentNode, h = f.querySelector(".cc461h"); inp.classList.toggle("cc461bad", !!(d && d.red)); inp.classList.toggle("cc461soft", !!(d && !d.red));
+  if (!d) { if (h) h.remove(); return } if (!h) { h = document.createElement("small"); h.className = "cc461h"; f.appendChild(h) } h.classList.toggle("soft", !d.red); h.textContent = d.src + " " + (d.k === "wh" ? d.ref : md(d.ref)) + (d.red ? "" : " · 시작일만 달라요") }
+function cc461One() { var F = S.ciF; if (!F) return; var x = (DB.rrr || []).find(function (y) { return y.id === F.id }), c = x && x.cands[F.i], r = x && rcOf(x.req); if (!c || !r) return;
+  var g = function (k) { var e = document.getElementById("ci-" + k); return e ? String(e.value || "").trim() : "" }, tb = document.getElementById("ci-tbdct"), tw = document.getElementById("ci-tbdwh"), D = cc461Diff(r, c, x.id, F.i, { cs: g("cs"), ce: g("ce"), wh: g("wh"), tbd: tb ? tb.checked : null, tbdw: tw ? tw.checked : null });
+  ["cs", "ce", "wh"].forEach(function (k) { var d = D.R.find(function (y) { return y.k === k }) || D.G.find(function (y) { return y.k === k }); cc461Mark(document.getElementById("ci-" + k), d ? Object.assign({ red: D.R.indexOf(d) >= 0 && !D.ok }, d) : null) }); return D }
+ciOpen = (function (f) { return function (id, i) { var res = f.apply(this, arguments); try { var x = (DB.rrr || []).find(function (y) { return y.id === id }), c = x && x.cands[+i], r = x && rcOf(x.req), ce = document.getElementById("ci-ce");
+  if (c && r && ce && !(c.ci && (c.ci.ce || c.ci.tbd_ct))) { var P = cc461Peers(r, c, id, +i), m = cc461Mode(P, "ce"); if (m && ce.value !== m.v) { var was = ce.value; ce.value = m.v; ce.dataset.touched = "1"; var lb = ce.closest("label") || ce.parentNode; if (lb) lb.insertAdjacentHTML("beforeend", '<small class="cc461fill">다른 합격자와 같게 채웠어요' + (was ? " (기간 계산이면 ~" + esc(md(was)) + ")" : "") + '</small>') } }
+  cc461One() } catch (e) { console.warn("[v461 창]", e) } return res } })(ciOpen);
+document.addEventListener("input", function (ev) { var t = ev.target; if (!t || !t.id || !/^ci-(cs|ce|wh)$/.test(t.id)) return; setTimeout(cc461One, 0) }, true);
+document.addEventListener("change", function (ev) { var t = ev.target; if (!t || !t.id || !/^ci-(cs|ce|wh)$/.test(t.id)) return; setTimeout(cc461One, 0) }, true);
+function cc461Ask(L, onFix, onKeep) { var rows = L.map(function (o) { return '<li><b>' + esc(o.name) + '</b> · ' + o.D.R.map(function (d) { return esc(d.l) + ' <span class="cc461v">' + esc(d.k === "wh" ? d.v : md(d.v)) + '</span> → ' + esc(d.src) + ' <b>' + esc(d.k === "wh" ? d.ref : md(d.ref)) + '</b>' }).join(" · ") + '</li>' }).join("");
+  var ov = ovAsk("계약이 다른 합격자와 달라요", '<ul class="cc461l">' + rows + '</ul><p class="small muted" style="margin:8px 0 4px">일부러 다르게 계약한 거면 사유를 적고 [이대로 저장]을 눌러 주세요. 빨간 표시가 꺼지고 변경 이력에 남아요.</p><input id="cc461why" placeholder="사유 (예: 중간 입사라 종료일 다름)" style="width:100%">', [{ k: "x", l: "닫기" }, { k: "keep", l: "이대로 저장" }, { k: "fix", l: "다른 합격자와 맞추기", pri: 1 }], function (k) {
+    if (k === "fix") onFix(); else if (k === "keep") { var w = String((ov.querySelector("#cc461why") || {}).value || "").trim(); if (!w) { toast("이대로 저장하려면 사유를 적어 주세요"); return } onKeep(w) } });
+  setTimeout(function () { var d = ov.querySelector(".dlg"); if (d) d.style.width = "min(560px,calc(100vw - 32px))" }, 0); return ov }
+function cc461SetOk(xid, i, why) { var x = (DB.rrr || []).find(function (y) { return y.id === xid }), c = x && x.cands[i], r = x && rcOf(x.req); if (!c || !r) return; var D = cc461Diff(r, c, xid, i); if (!D.R.length) return;
+  cdPut(xid, i, function (cc) { cc.ci = Object.assign({}, cc.ci || {}, { dok461: { sig: D.sig, why: why, by: (st(S.me) || {}).name || "", at: stamp() } }) });
+  logChange("recruit_requests", r.id, (coR(r) || {}).name || "", "계약 다름 그대로 · " + (c.name || ""), D.R.map(function (d) { return d.l + " " + d.v }).join(" · "), why, "내부") }
+ciSave = (function (f) { return function () { var F = S.ciF, self = this, args = arguments; if (!F || S.cc461Pass) { S.cc461Pass = 0; return f.apply(self, args) } var D = cc461One(); if (!D || !D.R.length || D.ok) return f.apply(self, args);
+  var x = (DB.rrr || []).find(function (y) { return y.id === F.id }), c = x && x.cands[F.i], fid = F.id, fi = F.i;
+  cc461Ask([{ name: (c && c.name) || "", D: D }], function () { D.R.forEach(function (d) { var e = document.getElementById("ci-" + d.k); if (e) e.value = d.ref }); S.cc461Pass = 1; ciSave() },
+    function (w) { S.cc461Pass = 1; ciSave(); setTimeout(function () { cc461SetOk(fid, fi, w); schedulePersist(); render() }, 0) }) } })(ciSave);
+/* ---------- 계약 정보 한 번에 ---------- */
+function cc461Bulk() { var B = S.cib; if (!B) return []; var x = (DB.rrr || []).find(function (y) { return y.id === B.x }), r = x && rcOf(x.req); if (!x || !r) return []; var g = function (i, k) { var e = document.querySelector('[data-cib="' + i + '|' + k + '"]'); return e ? String(e.value || "").trim() : "" };
+  var ovr = {}, rows = [].map.call(document.querySelectorAll("[data-cibr]"), function (tr) { var i = +tr.dataset.cibr, v = { cs: g(i, "cs"), ce: g(i, "ce"), wh: g(i, "wh") }; ovr[x.id + "|" + i] = v; return { i: i, v: v } }), out = [];
+  rows.forEach(function (o) { var c = x.cands[o.i]; if (!c) return; var D = cc461Diff(r, c, x.id, o.i, o.v, ovr); ["cs", "ce", "wh"].forEach(function (k) { var d = D.R.find(function (y) { return y.k === k }) || D.G.find(function (y) { return y.k === k }); cc461Mark(document.querySelector('[data-cib="' + o.i + '|' + k + '"]'), d ? Object.assign({ red: D.R.indexOf(d) >= 0 && !D.ok }, d) : null) }); if (D.R.length && !D.ok) out.push({ i: o.i, name: c.name || "", D: D }) }); return out }
+cibOpen = (function (f) { return function (xid) { var res = f.apply(this, arguments); try { var x = (DB.rrr || []).find(function (y) { return y.id === xid }), r = x && rcOf(x.req); if (x && r) { var B = [].map.call(document.querySelectorAll("[data-cibr]"), function (tr) { return +tr.dataset.cibr }), have = B.filter(function (i) { return x.cands[i] && x.cands[i].ci && x.cands[i].ci.ce });
+  var P = cc461Peers(r, { final: "합격" }, xid, -1).concat(have.map(function (i) { return cc461Vals(x.cands[i]) })), m = cc461Mode(P, "ce"); if (m) B.forEach(function (i) { var c = x.cands[i]; if (c && c.ci && (c.ci.ce || c.ci.tbd_ct)) return; var e = document.querySelector('[data-cib="' + i + '|ce"]'); if (e && e.value !== m.v) { e.value = m.v; e.dataset.touched = "1"; e.title = "다른 합격자와 같게 채웠어요" } }) }
+  cc461Bulk() } catch (e) { console.warn("[v461 한 번에]", e) } return res } })(cibOpen);
+document.addEventListener("input", function (ev) { var t = ev.target; if (t && t.dataset && /\|(cs|ce|wh)$/.test(t.dataset.cib || "")) setTimeout(cc461Bulk, 0) }, true);
+document.addEventListener("change", function (ev) { var t = ev.target; if (t && t.dataset && /\|(cs|ce|wh)$/.test(t.dataset.cib || "")) setTimeout(cc461Bulk, 0) }, true);
+cibSave = (function (f) { return function () { var self = this, args = arguments; if (S.cc461Pass) { S.cc461Pass = 0; return f.apply(self, args) } var L = cc461Bulk(); if (!L.length) return f.apply(self, args); var xid = S.cib && S.cib.x;
+  cc461Ask(L, function () { L.forEach(function (o) { o.D.R.forEach(function (d) { var e = document.querySelector('[data-cib="' + o.i + '|' + d.k + '"]'); if (e) e.value = d.ref }) }); S.cc461Pass = 1; cibSave() },
+    function (w) { S.cc461Pass = 1; cibSave(); setTimeout(function () { L.forEach(function (o) { cc461SetOk(xid, o.i, w) }); schedulePersist(); render() }, 0) }) } })(cibSave);
 
 /* ============ 렌더 ============ */
 function renderMain(){
