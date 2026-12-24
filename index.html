@@ -2845,6 +2845,17 @@ table.cd458tight .cd458l.l1{flex-wrap:wrap;white-space:normal}
 input.cc461bad{border-color:#d9363e!important;box-shadow:0 0 0 2px #fbe0e0}input.cc461soft{border-color:#b8bcc6!important}
 .cc461h{display:block;color:#c0262d;font-size:11.5px;margin-top:3px}.cc461h.soft{color:#7a808c}.cc461fill{display:block;color:#2f6f4f;font-size:11.5px;margin-top:3px}
 .cc461l{margin:0;padding-left:18px;line-height:1.7}.cc461v{color:#c0262d;text-decoration:line-through}
+
+/* v462 후보 표 2줄 */
+table.tw462 tr.tw462a>td{border-bottom:0!important;padding-bottom:2px}
+table.tw462 tr.tw462b>td{padding-top:2px;padding-bottom:8px;vertical-align:middle}
+table.tw462 td.tw462c{white-space:nowrap}table.tw462 td.tw462c>*{margin-right:4px}
+table.tw462 .tw462nx{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+table.tw462 .tw462nx .cd455r,table.tw462 td.cd455r{position:static;box-shadow:none;background:transparent}
+table.tw462 thead .cd455r{position:static;box-shadow:none}
+.tw462hid{display:none!important}.tw462w{color:#8a8f99}
+table.tw462 tr.tw462hv>td{background:rgba(90,80,170,.035)}
+table.tw462 tr.tw462b>td:first-child{box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -20108,7 +20119,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v461";APP_VER_ON="12/24";APP_NOTE="합격자 계약이 다른 합격자 · 요청서와 다르면 빨갛게 (종료일 · 근무시간 · 협의됨이면 제외 · 시작일만 다르면 회색) · 저장할 때 확인 · 추가 합격자 종료일은 다른 합격자 값으로";
+APP_VER="v462";APP_VER_ON="12/24";APP_NOTE="후보 표 2줄 (1줄 진행 · 2줄 서류 준비 칩 + 다음 할 일) · 이력서 전달 · 중증확인서 · 안내 칸 합침 · 입사 등록은 왼쪽 체크로 · [⋯] 메뉴가 저절로 닫히던 문제";
 
 /* ================================================================
    v208
@@ -35582,6 +35593,62 @@ document.addEventListener("change", function (ev) { var t = ev.target; if (t && 
 cibSave = (function (f) { return function () { var self = this, args = arguments; if (S.cc461Pass) { S.cc461Pass = 0; return f.apply(self, args) } var L = cc461Bulk(); if (!L.length) return f.apply(self, args); var xid = S.cib && S.cib.x;
   cc461Ask(L, function () { L.forEach(function (o) { o.D.R.forEach(function (d) { var e = document.querySelector('[data-cib="' + o.i + '|' + d.k + '"]'); if (e) e.value = d.ref }) }); S.cc461Pass = 1; cibSave() },
     function (w) { S.cc461Pass = 1; cibSave(); setTimeout(function () { L.forEach(function (o) { cc461SetOk(xid, o.i, w) }); schedulePersist(); render() }, 0) }) } })(cibSave);
+
+/* ==========================================================
+   v462 후보 표 2줄 · [⋯] 메뉴 닫힘
+     ① 후보 한 명 = 줄 2개 (체크 · 후보자 칸은 세로 병합)
+        · 1줄: 직무 · 서류 · 면접 · 최종 (· 입사 기업 · 사유)
+        · 2줄: 직무 밑 = 이력서 전달 · 중증확인서 칩 / 그 오른쪽 = 다음 할 일 (✓안내 ✓계약 [지금 할 버튼] [⋯])
+        · 이력서 전달 · 중증확인서 · 안내 · 오른쪽 칸 없앰 · 오른쪽 '입사 등록' 체크는 왼쪽 체크로 합침
+        · 계약 정보 없으면 [계약 정보 넣기] 버튼 · 할 버튼이 없으면 '면접 결과 기다리는 중' 같은 회색 글
+     ② [⋯] 메뉴가 열려 있는 동안 배경 다시 그리기 미룸 (닫거나 10초 뒤) · 다시 그려도 열려 있던 메뉴 다시 열기
+        · 메뉴가 저절로 닫힌 직후 0.5초 동안 다른 버튼 눌림 막기
+   ========================================================== */
+var R462 = { open: 0, block: 0 };
+function tw462Wait(tr) { var v = function (k) { var s = tr.querySelector('select[data-cd$="|' + k + '"]'); return s ? s.value : "" }, d = v("doc"), iv = v("iv"), f = v("final"), bad = /불합격|취소|타사/;
+  if (bad.test(f) || bad.test(iv) || bad.test(d)) return "진행 끝"; if (f === "합격") return ""; if (iv && !/완료|합격|생략/.test(iv)) return "면접 결과 기다리는 중"; if (iv) return "최종 결과 기다리는 중"; if (!d || d === "지원완료") return "서류 결과 기다리는 중"; if (d === "보류") return "서류 보류"; return "면접 일정 잡는 중" }
+function tw462Table(tb) { if (tb.dataset.v462 || !tb.dataset.sv303) return;/* 중증확인서 칸 · 전달 칩이 만들어진 뒤에 */ var H = [].slice.call(tb.querySelectorAll("thead tr > *")); if (!H.length) return;
+  var ix = function (re) { return H.findIndex(function (h) { return re.test(h.textContent.trim()) }) }, iJob = ix(/^직무/), iSent = ix(/^이력서 전달/), iSev = ix(/^중증확인서/), iAn = ix(/^안내/), iLast = H.length - 1;
+  if (iJob < 0 || iSent < 0 || iAn < 0) return; tb.dataset.v462 = 1; tb.classList.add("tw462");
+  var drop = [iSent, iSev, iAn, iLast].filter(function (k, j, a) { return k >= 0 && a.indexOf(k) === j && k > iJob }).sort(function (a, b) { return b - a });
+  [].slice.call(tb.querySelectorAll("tbody > tr")).forEach(function (tr) { var C = [].slice.call(tr.children); if (C.length !== H.length || !tr.querySelector('[data-cd$="|name"]')) { if (C.length === 1 && C[0].colSpan > 1) C[0].colSpan = Math.max(1, C[0].colSpan - drop.length); return }
+    var sub = document.createElement("tr"); sub.className = tr.className + " tw462b"; tr.classList.add("tw462a");
+    var chips = document.createElement("td"); chips.className = "tw462c"; [iSent, iSev].forEach(function (k) { if (k < 0) return; while (C[k].firstChild) chips.appendChild(C[k].firstChild) });
+    var nx = document.createElement("td"); nx.className = "tw462n"; var box = document.createElement("div"); box.className = "tw462nx"; nx.appendChild(box); var mv = function (k) { if (k < 0 || !C[k]) return; while (C[k].firstChild) box.appendChild(C[k].firstChild) }; mv(iAn); if (iLast !== iAn) mv(iLast);
+    [].slice.call(box.childNodes).forEach(function (n) { if ((n.nodeType === 3 || (n.nodeType === 1 && !n.children.length && !/^(BUTTON|INPUT|SELECT|A)$/.test(n.tagName))) && /^[\s\-—·]*$/.test(n.textContent)) n.remove() });
+    /* 정리: 계약정보 입력됨 → ✓ 계약 · 입사 체크 숨김 · 계약 미입력이면 버튼 */
+    [].forEach.call(box.querySelectorAll(".b"), function (b) { if (/^계약정보 입력됨$/.test(b.textContent.trim())) { b.textContent = "✓ 계약"; b.title = "계약 정보 입력됨" } });
+    [].forEach.call(box.querySelectorAll("input.rrpick"), function (c) { c.classList.add("tw462hid"); c.tabIndex = -1 });
+    var sm = box.querySelector("details.cd455m > summary.cd458w"), fin = tr.querySelector('select[data-cd$="|final"]'), ci = box.querySelector('details.cd455m [data-act="ci-open"]');
+    if (sm) { sm.classList.remove("cd458w"); sm.textContent = "⋯"; sm.title = "더 보기" } if (sm && ci && fin && fin.value === "합격") { var nb = ci.cloneNode(true); nb.className = "btn xs pri tw462ci"; nb.textContent = "계약 정보 넣기"; box.appendChild(nb) }
+    var M = box.querySelector("details.cd455m"); if (M) box.appendChild(M);/* ⋯ 는 맨 끝 */
+    [].filter.call(box.querySelectorAll(".b"), function (b) { return !b.closest("details") }).reverse().forEach(function (b) { box.insertBefore(b, box.firstChild) });/* 칩은 앞으로 (순서 그대로) */
+    var act = [].some.call(box.querySelectorAll("button, a.btn"), function (b) { return !b.closest("details") && !b.classList.contains("b") }); var wt = act ? "" : tw462Wait(tr); if (wt) { box.insertAdjacentHTML("beforeend", '<span class="small muted tw462w">' + esc(wt) + '</span>'); if (M) box.appendChild(M) }
+    drop.forEach(function (k) { if (C[k]) C[k].remove() });
+    var jIdx = [].indexOf.call(tr.children, C[iJob]);
+    var right = [].filter.call(tr.children, function (c, k) { return k > jIdx && getComputedStyle(c).display !== "none" }).length; nx.colSpan = Math.max(1, right);
+    for (var k = 0; k < jIdx; k++) tr.children[k].rowSpan = (tr.children[k].rowSpan || 1) + 1;
+    [].forEach.call(tr.children, function (c) { c.classList.remove("cd455r") }); sub.appendChild(chips); sub.appendChild(nx); tr.after(sub) });
+  [].forEach.call(tb.querySelectorAll("thead .cd455r"), function (c) { c.classList.remove("cd455r") });
+  drop.forEach(function (k) { if (H[k]) H[k].remove() });
+  var bar = tb.parentNode && tb.parentNode.parentNode && tb.closest(".rrc443w") && tb.closest(".rrc443w").parentNode.querySelector(".rrpickbar .small"); if (bar) bar.textContent = "왼쪽에서 합격자 체크 후" }
+function tw462Run() { if (S.view !== "rreq" || !S.rrSel) return; [].forEach.call(document.querySelectorAll("aside.pnl .rrc443w table.rrc"), function (tb) { try { tw462Table(tb) } catch (e) { console.warn("[v462 표]", e) } }); tw462Reopen() }
+regAfter("v462 후보 표 2줄", tw462Run);
+if (typeof sv3Tables === "function") sv3Tables = (function (f) { return function () { var r = f.apply(this, arguments); try { tw462Run() } catch (e) { } return r } })(sv3Tables);
+/* 입사 등록은 왼쪽 체크로 */
+rrRegSel = (function (f) { return function (xid) { [].forEach.call(document.querySelectorAll("input.rrpick"), function (p) { var q = p.dataset.k.split("|"), k = document.querySelector('input.cdk[data-r="' + q[0] + '"][data-i="' + q[1] + '"]'); if (k) p.checked = k.checked }); return f.apply(this, arguments) } })(rrRegSel);
+/* 행에 마우스: 두 줄 같이 */
+document.addEventListener("mouseover", function (ev) { var tr = ev.target && ev.target.closest && ev.target.closest("table.tw462 tr.tw462a, table.tw462 tr.tw462b"); var o = document.querySelectorAll("tr.tw462hv"); [].forEach.call(o, function (x) { if (!tr || (x !== tr && x !== tr.nextElementSibling && x !== tr.previousElementSibling)) x.classList.remove("tw462hv") }); if (!tr) return; var a = tr.classList.contains("tw462a") ? tr : tr.previousElementSibling; if (a) { a.classList.add("tw462hv"); if (a.nextElementSibling) a.nextElementSibling.classList.add("tw462hv") } });
+
+/* ---------- ② [⋯] 메뉴 ---------- */
+function tw462Key(m) { var b = m.querySelector("[data-id][data-i]"); return b ? b.dataset.id + "|" + b.dataset.i : "" }
+document.addEventListener("toggle", function (ev) { var m = ev.target; if (!m || !m.classList || !m.classList.contains("cd455m")) return; if (m.open) { R462.open = Date.now(); R462.key = tw462Key(m) } else if (!document.querySelector("details.cd455m[open]")) { R462.open = 0; R462.key = ""; if (typeof D376 !== "undefined" && D376.pend) setTimeout(function () { try { flush376() } catch (e) { } }, 300) } }, true);
+function tw462Reopen() { if (!R462.want) return; var k = R462.want; R462.want = ""; var m = [].find.call(document.querySelectorAll("details.cd455m"), function (d) { return tw462Key(d) === k }); if (m) { m.open = true; R462.open = R462.open || Date.now(); R462.key = k } else R462.block = Date.now() }
+render = (function (p) { return function () { var op = document.querySelector("details.cd455m[open]"), u = typeof user376 === "function" ? user376() : true;
+  if (op && !u && R462.open && Date.now() - R462.open < 10000) { if (typeof D376 !== "undefined") D376.pend = true; return }/* 메뉴 열린 동안 미룸 */
+  if (op && !u) R462.want = tw462Key(op); var r = p.apply(this, arguments); try { if (R462.want) tw462Reopen() } catch (e) { } return r } })(render);
+setInterval(function () { if (R462.open && Date.now() - R462.open >= 10000 && typeof D376 !== "undefined" && D376.pend) { try { flush376() } catch (e) { } } }, 2000);
+document.addEventListener("click", function (ev) { if (!R462.block || Date.now() - R462.block > 500) return; var t = ev.target; if (t && t.closest && t.closest("details.cd455m")) return; R462.block = 0; ev.preventDefault(); ev.stopImmediatePropagation() }, true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
