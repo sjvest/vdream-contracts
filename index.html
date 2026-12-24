@@ -2856,6 +2856,13 @@ table.tw462 thead .cd455r{position:static;box-shadow:none}
 .tw462hid{display:none!important}.tw462w{color:#8a8f99}
 table.tw462 tr.tw462hv>td{background:rgba(90,80,170,.035)}
 table.tw462 tr.tw462b>td:first-child{box-shadow:none!important}
+
+/* v463 직무 + 입사 자리 칸 */
+table.rrc .jw463{display:flex;align-items:center;gap:4px;max-width:300px}
+table.rrc .jw463.two{width:300px}
+table.rrc .jw463 select.sv3job{flex:0 0 auto;min-width:70px!important;max-width:130px!important;text-overflow:ellipsis}
+table.rrc .jw463:not(.two) select.sv3job{max-width:180px!important}
+table.rrc .jw463 select.k327{flex:1 1 0;min-width:120px;max-width:none;width:auto;margin-top:0;display:block;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -20119,7 +20126,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v462";APP_VER_ON="12/24";APP_NOTE="후보 표 2줄 (1줄 진행 · 2줄 서류 준비 칩 + 다음 할 일) · 이력서 전달 · 중증확인서 · 안내 칸 합침 · 입사 등록은 왼쪽 체크로 · [⋯] 메뉴가 저절로 닫히던 문제";
+APP_VER="v463";APP_VER_ON="12/24";APP_NOTE="통합 전달로 묶인 요청 마감 판정 · 초과 표시 · 담당자 분석을 받는 곳 전달 기준으로 · 다시 그려도 펼친 더 보기 · 접는 칸 · 메뉴 유지 · 직무 + 입사 자리 칸 폭 일정 · 추천 · PF 배지 출처 줄로";
 
 /* ================================================================
    v208
@@ -35332,7 +35339,7 @@ function cd458Line(n) { if (n.nodeType === 3) return n.textContent.trim() ? 4 : 
   if (n.tagName === "INPUT" && a.cd && /\|(name|phone|jlv|job|jdet)$/.test(a.cd)) return n.type === "hidden" ? 0 : 1;
   if (n.tagName === "INPUT" && n.type === "hidden") return 0;
   if (c.contains("cdph") || c.contains("cdwish") || c.contains("wishdf") || c.contains("wishokbtn") || a.act === "wish-open" || a.act === "wish-ok") return 1;
-  if (c.contains("cdsrc") || (c.contains("bad") && /다른 요청 진행 중/.test(n.textContent))) return 2;
+  if (c.contains("cdsrc") || c.contains("b417bd") || c.contains("pfln") || c.contains("pf417d") || c.contains("pf417f") || /^(추천|PF)$/.test(n.textContent.trim()) || (c.contains("bad") && /다른 요청 진행 중/.test(n.textContent))) return 2;/* v463 추천 · PF 도 출처 줄 */
   if (c.contains("mvf244") || a.act === "mv-undo244" || c.contains("ln413")) return 3;
   return 4 }
 function cd458Td(td) { if (!td) return; var L = td.querySelector(":scope > .cd458"); if (!L) { L = document.createElement("div"); L.className = "cd458"; L.innerHTML = '<div class="cd458l l1"></div><div class="cd458l l2"></div><div class="cd458l l3"></div><div class="cd458l l4"></div>'; td.insertBefore(L, td.firstChild) }
@@ -35649,6 +35656,48 @@ render = (function (p) { return function () { var op = document.querySelector("d
   if (op && !u) R462.want = tw462Key(op); var r = p.apply(this, arguments); try { if (R462.want) tw462Reopen() } catch (e) { } return r } })(render);
 setInterval(function () { if (R462.open && Date.now() - R462.open >= 10000 && typeof D376 !== "undefined" && D376.pend) { try { flush376() } catch (e) { } } }, 2000);
 document.addEventListener("click", function (ev) { if (!R462.block || Date.now() - R462.block > 500) return; var t = ev.target; if (t && t.closest && t.closest("details.cd455m")) return; R462.block = 0; ev.preventDefault(); ev.stopImmediatePropagation() }, true);
+
+/* ==========================================================
+   v463
+     ① 통합 전달로 묶인 요청: 받는 곳에서 보낸 이력서 전달일을 자기 전달로 같이 셈
+        · 마감 판정(준수 · 미준수) · 목록 '초과 n일' · 담당자 분석(준수 · 첫 전달 리드타임) · 미전달 경고
+        · 저장 데이터는 그대로 · 계산만 (지난 건도 바로 다시 계산)
+     ② 펼친 상태 기억: 다시 그려도 [더 보기] · 접는 칸(details) · [⋯] 메뉴가 그대로
+        · 사용자가 그 안을 눌러서 다시 그릴 때(메뉴 안 버튼 · 접기)는 기억하지 않음
+     ③ 후보 표 직무 + 입사 자리 칸: 한 묶음 폭 고정(300px) · 직무는 글자만큼(최대 130px) · 남는 폭은 자리 칸
+     (v458 수정) 후보 칸 '추천' · 'PF' 배지를 출처 줄(2줄)로
+   ========================================================== */
+/* ---------- ① 통합 마감 판정 ---------- */
+function td463Pool(r) { try { var t = r && r.td455 && r.td455.to, A = t && rcOf(t); if (!A || A.id === r.id) return null;/* 완료된 뒤에도 (KPI) */ var L = []; rrRounds(A.id).forEach(function (x) { (x.cands || []).forEach(function (c) { if (c && c.sent) L.push(String(c.sent).slice(0, 10)) }) }); return L } catch (e) { return null } }
+rr349Sent = (function (f) { return function (r) { var L = f.apply(this, arguments), P = td463Pool(r); return P ? L.concat(P).sort() : L } })(rr349Sent);
+rrSent = (function (f) { return function (r) { if (f.apply(this, arguments)) return true; var P = td463Pool(r); return !!(P && P.length) } })(rrSent);
+rrDue = (function (f) { return function (r) { var h = f.apply(this, arguments); try { if (typeof h === "string" && /초과 \d+일/.test(h) && td463Pool(r) && typeof rr349Judge === "function" && rr349Judge(r) === "준수") h = h.replace(/\s*<span class="b sm bad">초과 \d+일<\/span>/, ' <span class="b sm ok" title="통합 전달 · 받는 곳에서 마감 전에 보냈어요">준수</span>') } catch (e) { } return h } })(rrDue);
+if (typeof a329Rows === "function") a329Rows = (function (f) { return function () { var R = f.apply(this, arguments); try { R.forEach(function (x) { var P = td463Pool(x.r); if (!P || !P.length) return;
+  var sent = (x.sent || []).concat(P).sort(), due = x.due, byDue = due ? sent.filter(function (d) { return d <= due }).length : 0, met = due && x.head ? byDue >= x.head : false;
+  x.sent = sent; x.first = sent[0] || ""; x.lead = sent[0] && x.req ? Math.max(0, Math.round((pd(sent[0]) - pd(x.req)) / 864e5)) : null; if (due && met) x.judge = "ok"; x.td463 = 1 }) } catch (e) { console.warn("[v463 분석]", e) } return R } })(a329Rows);
+
+/* ---------- ② 펼친 상태 기억 ---------- */
+var KP463 = /^(id|key|x|k|i|r|e|v)$/;
+function kp463Root(el) { var n = el.parentElement; while (n && n !== document.body) { if (n.attributes) for (var a = 0; a < n.attributes.length; a++) { var nm = n.attributes[a].name; if (/^data-/.test(nm) && KP463.test(nm.slice(5))) return n } if (n.id && n.id !== "modal") return n; n = n.parentElement } return document.body }
+function kp463Sig(n) { if (n === document.body) return "body"; if (n.id) return "#" + n.id; return [].map.call(n.attributes, function (a) { return /^data-/.test(a.name) && KP463.test(a.name.slice(5)) ? a.name + "=" + a.value : "" }).filter(Boolean).join("&") + "|" + n.tagName }
+function kp463Key(el, sel) { var root = kp463Root(el), L = [].slice.call(root.querySelectorAll(sel)), ix = L.indexOf(el); var lab = el.tagName === "DETAILS" ? ((el.querySelector(":scope > summary") || {}).textContent || "").replace(/\s+/g, " ").trim().slice(0, 24) : ""; return kp463Sig(root) + "::" + sel + "::" + ix + "::" + lab }
+var KP463_SEL = ["details", ".cc453why"];
+function kp463Snap() { var ev = window.event, tg = ev && ev.target && ev.target.nodeType === 1 ? ev.target : null, M = [];
+  [].forEach.call(document.querySelectorAll("details[open]"), function (d) { if (tg && d.contains(tg) && ev.type !== "keydown") return; M.push({ s: "details", k: kp463Key(d, "details") }) });
+  [].forEach.call(document.querySelectorAll(".cc453why.open"), function (d) { if (tg && d.contains(tg)) return; M.push({ s: ".cc453why", k: kp463Key(d, ".cc453why") }) }); return M }
+function kp463Put(M) { if (!M || !M.length) return; var want = {}; M.forEach(function (m) { (want[m.s] = want[m.s] || {})[m.k] = 1 });
+  Object.keys(want).forEach(function (sel) { [].forEach.call(document.querySelectorAll(sel), function (el) { if (!want[sel][kp463Key(el, sel)]) return; if (sel === "details") { if (!el.open) el.open = true } else { el.classList.add("open"); var b = el.querySelector('[data-act="cc453-more"]'); if (b) b.textContent = "접기" } }) }) }
+render = (function (p) { return function () { var M = null; try { M = kp463Snap() } catch (e) { } var r = p.apply(this, arguments); try { kp463Put(M) } catch (e) { console.warn("[v463 펼침]", e) } return r } })(render);
+
+/* ---------- ③ 직무 + 입사 자리 칸 폭 ---------- */
+var JW463 = { c: null };
+function jw463W(s) { var o = s.options[s.selectedIndex], t = o ? o.textContent : ""; var c = JW463.c || (JW463.c = document.createElement("canvas").getContext("2d")); var cs = getComputedStyle(s); c.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily; return Math.ceil(c.measureText(t).width) + 34 }
+function jw463Run() { if (S.view !== "rreq" || !S.rrSel) return; [].forEach.call(document.querySelectorAll("aside.pnl table.rrc select.sv3job"), function (j) { var td = j.closest("td"); if (!td) return; var w = td.querySelector(":scope > .jw463");
+  if (!w) { w = document.createElement("div"); w.className = "jw463"; td.insertBefore(w, j); w.appendChild(j) } var k = td.querySelector("select.k327"); if (k && k.parentNode !== w) w.appendChild(k);
+  w.classList.toggle("two", !!k); j.style.width = Math.min(k ? 130 : 180, Math.max(70, jw463W(j))) + "px"; j.title = (j.options[j.selectedIndex] || {}).textContent || ""; if (k) k.title = (k.options[k.selectedIndex] || {}).textContent || k.title }) }
+regAfter("v463 직무 · 자리 칸 폭", function () { try { jw463Run() } catch (e) { console.warn("[v463 폭]", e) } });
+render = (function (p) { return function () { var r = p.apply(this, arguments); try { jw463Run() } catch (e) { } return r } })(render);
+document.addEventListener("change", function (ev) { var t = ev.target; if (t && t.matches && t.matches("select.sv3job, select.k327")) setTimeout(function () { try { jw463Run() } catch (e) { } }, 0) }, true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
