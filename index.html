@@ -2834,6 +2834,10 @@ table.cd458tight .cd458l.l1{flex-wrap:wrap;white-space:normal}
 .nx459m{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:700;color:#5b4bb7;background:#efeafd;border-radius:6px;padding:0 6px;cursor:help}
 .nx459co{margin:6px 0 10px;padding:8px 10px;background:#f5f2ff;border:1px solid #ddd5fb;border-radius:8px}
 .nx459log{max-height:240px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:4px}
+
+/* v460 대신 처리 · 최근 기록 */
+.tk460px{margin:6px 0 8px;padding:7px 12px;background:#fff8e6;border:1px solid #f0dca6;border-radius:8px;font-size:13px}
+.tk460last{margin-top:8px;border-top:1px dashed var(--line,#e3e6ee);padding-top:6px}.tk460lh{margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -20097,7 +20101,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v459";APP_VER_ON="12/24";APP_NOTE="한 사람 = 한 자리 (이름 자리 + 고용건 정리 · 직무 줄 대체 · 추가 표시) · 채용조건 조율 칸 겹침 · 결과 \'다음 채용부터\' (기업에 저장 · 새 요청서 자동 · 출처 · 히스토리)";
+APP_VER="v460";APP_VER_ON="12/24";APP_NOTE="면접 조율 담당 부재 중이면 같은 파트원이 대신 처리 · 면접 간격 5분~60분 (기간 안에서도 · 시간 직접 입력 · 메시지에서 간격 읽기) · 조율 카드 최근 기록 기본으로 · 자세히는 최근 것부터";
 
 /* ================================================================
    v208
@@ -35443,6 +35447,58 @@ regAfter("v459 기업 다음 채용 조건 목록", function () { var ta = docum
   lab.insertAdjacentHTML("afterend", '<div class="nx459co"><div class="small"><b>📌 다음 채용부터 적용할 조건</b> <span class="muted">· 채용조건 조율에서 정한 값 · 새 채용 요청서에 자동으로 들어가요</span></div>' + L.slice().reverse().map(function (x) { var U = (x.used || []);
     return '<div class="nx459r' + (x.off ? " off" : "") + '"><b>' + esc(x.lab) + '</b> ' + esc(nx459Txt(x)) + ' <span class="small muted">' + esc(md(String(x.at).slice(0, 10))) + ' 조율 · ' + esc(x.by || "") + (x.off ? ' · 그만 씀' + (x.offWhy ? " (" + esc(x.offWhy) + ")" : "") : '') + '</span>' + (rcOf(x.rr) ? ' <button type="button" class="linkbtn small" data-act="nx459-open" data-id="' + esc(x.rr) + '">기록 보기 ↗</button>' : '') + (x.off ? '' : ' <button type="button" class="x" data-act="nx459-off" data-c="' + esc(c.id) + '" data-id="' + esc(x.id) + '" title="그만 쓰기" aria-label="그만 쓰기">×</button>') +
       (U.length ? '<div class="small muted">적용: ' + U.map(function (u) { var q = rcOf(u.rr); return esc(md(String(u.at).slice(0, 10))) + ' ' + esc(q ? rrJobsTxt(q) : "요청") + (u.undone ? ' (뺌)' : '') }).join(" · ") + '</div>' : '') + '</div>' }).join("") + '</div>') });
+
+/* ==========================================================
+   v460
+     ① 면접 조율: 담당자가 부재 중(지금 시각에 걸린 부재 등록)이면 같은 파트원 누구나 대신 처리
+        · 카드: '○○ 님 부재 중 (연차 ~12/25) · 대무 ○○ · 같은 파트원이 대신 처리할 수 있어요' · 내 차례처럼 보이고 내 할 일에도 뜸
+        · 처음 누를 때 한 번 묻기 → 기록 '대신 처리 · 누가 (○○ 부재)' (원래 담당에게 알림) · 차례 · 담당은 그대로
+     ② 면접 일시 간격: 5 · 10 · 15 · 20 · 30 · 60분 · '기간 안에서'도 간격 + 시간 직접 입력(5분 단위)
+        · 고객사 메시지에 '30분 내외 · 30분 정도 · 1인 20분'이 있으면 간격을 미리 골라 둠
+        · 채용파트 시각 고르기 목록도 그 간격 (예전 기간은 10분 그대로)
+     ③ 조율 카드 기록: 접힌 상태에서도 가장 최근 기록 1개 · [자세히]는 최근 것부터
+   ========================================================== */
+/* ---------- ① 부재 중 대신 처리 ---------- */
+function tk460Abs(sid) { if (!sid) return null; var n = new Date(); return (DB.absences || []).find(function (a) { return a.staff === sid && (typeof absOk !== "function" || absOk(a)) && new Date(a.start) <= n && n <= new Date(a.end) }) || null }
+function tk460Proxy(t) { if (!t || t.st === "완료" || t.st === "취소" || !S.me) return null; var w = typeof tkWho === "function" ? tkWho(t) : ""; if (!w || w === S.me || String(w).indexOf(":") >= 0) return null; var a = tk460Abs(w); if (!a) return null;
+  var me = st(S.me) || {}, who = st(w) || {}; if (!me.part || me.part !== who.part) { if (!(a.tmp && a.tmp === S.me)) return null } return { w: w, a: a } }
+function tk460Txt(P) { var a = P.a, s = st(P.w) || {}, bk = a.tmp ? (st(a.tmp) || {}).name : ""; return esc(s.name || "") + " 님 부재 중 (" + esc(a.type || "부재") + " ~" + esc(md(String(a.end || "").slice(0, 10))) + (String(a.end || "").length > 10 && String(a.end).slice(11, 16) !== "23:59" ? " " + esc(String(a.end).slice(11, 16)) : "") + ")" + (bk ? " · 대무 " + esc(bk) : "") }
+tk427Mine = (function (f) { return function (t) { return f.apply(this, arguments) || !!tk460Proxy(t) } })(tk427Mine);
+tk428Can = (function (f) { return function (t) { return f.apply(this, arguments) || !!tk460Proxy(t) } })(tk428Can);
+var TK460_OK = {};
+tk428Card = (function (f) { return function (t, old) { var h = f.apply(this, arguments); try { if (typeof h !== "string") return h; var P = tk460Proxy(t);
+  if (P) { var ban = '<div class="tk460px">👤 ' + tk460Txt(P) + ' · <b>같은 파트원이 대신 처리할 수 있어요</b></div>'; var k = h.indexOf('<div class="tk428b">'); if (k >= 0) h = h.slice(0, k + 20) + ban + h.slice(k + 20); h = h.replace('<span class="b sm tk427me">내 차례</span>', '<span class="b sm tk427me">대신 처리 가능</span>') }
+  /* ③ 최근 기록 1개 */
+  var D = (S.tk428D || {})[t.id], open = typeof tk2Open === "function" ? tk2Open(t) : true; if (!D && open && /<\/div><\/div>$/.test(h)) { var M = (t.msgs || []).filter(function (m) { return m.who !== "자동" }); if (M.length) { var m = M[M.length - 1], pt = m.by && typeof tk2Part === "function" ? tk2Part(m.by) : "";
+    var row = '<div class="tk2m ' + (m.who === "고객사" ? "co" : m.who === "후보자" ? "pe" : "in") + '"><span class="tk2mw">' + esc(typeof tk2WhoLab === "function" ? tk2WhoLab(m.who) : m.who) + '</span><span class="tk2mt">' + esc(m.text || "") + '</span><span class="tk2mb">' + esc((pt ? "(" + pt.replace("파트", "") + ") " : "") + (m.by || "") + " · " + String(m.at || "").slice(5, 16)) + '</span></div>';
+    h = h.replace(/<\/div><\/div>$/, '<div class="tk460last"><div class="tk460lh small muted">최근 기록' + (M.length > 1 ? ' · <button type="button" class="linkbtn small" data-act="tk428-det" data-id="' + esc(t.id) + '">이전 기록 ' + (M.length - 1) + '개 보기</button>' : '') + '</div><div class="tk2th">' + row + '</div></div></div></div>') } } } catch (e) { console.warn("[v460 카드]", e) } return h } })(tk428Card);
+/* [자세히] 기록은 최근 것부터 */
+regAfter("v460 기록 최근 것부터", function () { [].forEach.call(document.querySelectorAll(".tk428det .tk2th"), function (th) { if (th.dataset.v460) return; th.dataset.v460 = 1; var L = [].slice.call(th.children); if (L.length > 1) L.reverse().forEach(function (c) { th.appendChild(c) }) }) });
+/* 처음 누를 때 한 번 묻기 */
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest(".tk428 [data-act]"); if (!b) return; var a = b.dataset.act; if (/^(tk2-tog|tk428-det|tk-copy|tk428-more)$/.test(a)) return;
+  var card = b.closest(".tk428"), idEl = card && card.querySelector("[data-id]"), t = idEl && tkOf(idEl.dataset.id); if (!t) return; var P = tk460Proxy(t); if (!P || TK460_OK[t.id]) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); var nm = (st(P.w) || {}).name || "";
+  ovAsk("대신 처리할까요?", '<p style="margin:0">' + tk460Txt(P) + '이에요.<br>대신 처리하면 기록에 남고 ' + esc(nm) + ' 님에게 알림이 가요. 차례 · 담당은 바뀌지 않아요.</p>', [{ k: "x", l: "닫기" }, { k: "go", l: "대신 처리", pri: 1 }], function (k) { if (k !== "go") return; TK460_OK[t.id] = 1;
+    tkMsg(t, "내부", "대신 처리 · " + (st(S.me).name || "") + " (" + nm + " 부재 · " + (P.a.type || "부재") + ")"); tkSave(); setTimeout(function () { b.click() }, 30) }) }, true);
+
+/* ---------- ② 면접 간격 ---------- */
+TK438_PER = [5, 10, 15, 20, 30, 60];
+IV7_RG.cu = ["09:00", "18:00", "직접"];
+function tk460Per(txt) { var m = /(?:1인(?:당)?\s*)(\d{1,3})\s*분/.exec(txt || "") || /(\d{1,3})\s*분\s*(?:내외|정도|간격|씩|이내|가량)/.exec(txt || ""); var n = m && +m[1]; return n && n >= 5 && n <= 120 ? n : 0 }
+tk438Html = (function (f) { return function (sc) { var h = f.apply(this, arguments); try { var g = tk438G(sc); if (g.m !== "per") return h; var inp = function (k, lab) { return '<input type="time" step="300" data-tk438="' + esc(sc) + '|' + k + '" value="' + esc(g[k] || "") + '" aria-label="' + lab + '">' };
+  var ps = '<select data-tk438="' + esc(sc) + '|per" data-nosbx aria-label="간격">' + TK438_PER.map(function (p) { return '<option value="' + p + '"' + (+g.per === p ? " selected" : "") + '>' + p + '분 간격</option>' }).join("") + '</select>';
+  h = h.replace('<option value="pm"' + (g.rg === "pm" ? " selected" : "") + '>오후 (13~18시)</option></select>', '<option value="pm"' + (g.rg === "pm" ? " selected" : "") + '>오후 (13~18시)</option><option value="cu"' + (g.rg === "cu" ? " selected" : "") + '>직접 입력</option></select>' + (g.rg === "cu" ? inp("t", "시작 시각") + '<span class="small">~</span>' + inp("t2", "끝 시각") : "") + ps) } catch (e) { } return h } })(tk438Html);
+tk438Make = (function (f) { return function (sc) { var g = tk438G(sc); if (g.m !== "per") return f.apply(this, arguments); if (!g.d) return { err: "날짜를 넣어 주세요" };
+  var rg = g.rg === "cu" ? [g.t || "", g.t2 || "", ""] : (IV7_RG[g.rg] || IV7_RG.all); if (g.rg === "cu") { var a = tk438Min(rg[0]), b = tk438Min(rg[1]); if (a == null || b == null || b <= a) return { err: "시작 · 끝 시각을 넣어 주세요" }; rg[2] = rg[0] + "~" + rg[1] }
+  var per = +g.per || 10, e = g.d2 && g.d2 >= g.d ? g.d2 : g.d, L = []; for (var d = g.d, k = 0; d <= e && k < 14; d = addD(d, 1), k++) L.push({ d: d, wd: "", k: "range", t: rg[0], t2: rg[1], cap: 99, step: per });
+  return { L: L, lab: tk3Wd(g.d) + (e !== g.d ? "~" + tk3Wd(e) : "") + " " + rg[2] + " 중 " + per + "분 간격 (채용파트가 후보와 정함)" } } })(tk438Make);
+tk427Loose = (function (f) { return function (s) { var o = f.apply(this, arguments); try { if (!o || !s || !s.step || +s.step === 10) return o; var st0 = +s.step, a = iv7Min(o.L[0]), b = iv7Min(o.L[o.L.length - 1]); if (a == null || b == null) return o; var L = []; for (var v = a; v + st0 <= b || v === a; v += st0) { L.push(iv7HM(v)); if (v + st0 > b) break } o.L = L } catch (e) { } return o } })(tk427Loose);
+/* 메시지에서 간격 읽기 (새로 만들 때 · 직접 고르기 전까지) */
+tkNewForm = (function (p) { return function () { try { var F = S.tkNew; if (F && F.kind === "면접 일정" && F.text) { var g = tk438G("new"), n = tk460Per(F.text); if (n && !g.perMan && g.perTxt !== F.text) { g.per = TK438_PER.indexOf(n) >= 0 ? n : n; g.perTxt = F.text; g.perAuto = n } } } catch (e) { } return p.apply(this, arguments) } })(tkNewForm);
+document.addEventListener("change", function (ev) { var t = ev.target; if (t && t.dataset && /\|per$/.test(t.dataset.tk438 || "") && /^new\|/.test(t.dataset.tk438)) { var g = tk438G("new"); g.perMan = 1 } }, true);
+/* 고르기(선택 상자)로 처리해도 기록은 한 번 남김 */
+document.addEventListener("change", function (ev) { var s = ev.target, card = s && s.closest && s.closest(".tk428"); if (!card) return; var idEl = card.querySelector("[data-id]"), t = idEl && tkOf(idEl.dataset.id); if (!t || TK460_OK[t.id]) return; var P = tk460Proxy(t); if (!P) return;
+  TK460_OK[t.id] = 1; tkMsg(t, "내부", "대신 처리 · " + (st(S.me).name || "") + " (" + ((st(P.w) || {}).name || "") + " 부재 · " + (P.a.type || "부재") + ")") }, true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
