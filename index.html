@@ -2904,6 +2904,12 @@ tr.hl467>td{background:#fff6cf!important;transition:background .4s}
 .rc470.weak{background:#fff8e6;border-color:#f2dca5}
 .rc470 b{color:var(--ink,#1d1b2e)}
 .rc470{flex:1 1 100%;width:100%;box-sizing:border-box}
+/* v471 */
+.kv .rp267,.rp267{white-space:normal;max-width:100%;height:auto;text-align:left;overflow-wrap:anywhere;line-height:1.4}
+.ct471q{padding:6px 10px;margin:4px 0;border-radius:8px;background:#faf9fe;border:1px solid var(--line,#e4e2ee);font-size:13px}
+/* v472 무기계약 */
+.pm472{display:inline-flex;align-items:center;gap:4px;margin-left:6px;white-space:nowrap}
+.pm472on input[type=date]{background:#f4f3f8;color:#9a97ad}
 </style>
 </head>
 <body>
@@ -4020,7 +4026,7 @@ function fillTpl(text,a,c,docs){
   rep("{{BANK}}",c.pay_bank?"("+esc(c.pay_bank)+")":"");
   if(a.flip){rep("{{START_DATE}}",fmtK(a.flip,"dot"));rep("{{START_DATE_FULL}}",fmtK(a.flip,"day"))}
   if(a.cs){rep("{{START_DATE_kr}}",fmtK(a.cs,"kr"));rep("{{CONTRACT_START}}",fmtK(a.cs,"kr"))}else rep("{{CONTRACT_START}}","추후 안내 예정");
-  rep("{{CONTRACT_END}}",a.ce?fmtK(a.ce,"kr"):"추후 안내 예정");
+  rep("{{CONTRACT_END}}",a.ce?fmtK(a.ce,"kr"):(typeof perm472==="function"&&perm472(a)?"기간의 정함 없음 (무기계약)":"추후 안내 예정"))/* v472 */;
   rep("{{Duedate}}",fmtK(tm,"day"));rep("{{START_MONTH}}",fmtK(TODAY,"month"));
   if(docs&&docs.length)rep("{{DOC_LIST}}",docListHtml(docs));
   return r;
@@ -4065,7 +4071,7 @@ function inLinkTag(a){
 function linkIntake(a){
   if(a.emp&&emp(a.emp))return true;
   var miss=[];if(!a.birth)miss.push("생년월일");if(normPhone(a.phone).length<9)miss.push("연락처");if(!a.cid||!comp(a.cid))miss.push("기업");
-  if(!a.cs||!a.ce)miss.push("계약시작 · 계약종료");else if(a.ce<=a.cs)miss.push("계약기간 확인");
+  if(!a.cs||(!a.ce&&!(typeof perm472==="function"&&perm472(a))))miss.push("계약시작 · 계약종료");else if(a.ce&&a.ce<=a.cs)miss.push("계약기간 확인");/* v472 무기계약 */
   if(miss.length){a.link_note=miss.join(", ")+" 입력 후 수정 · 저장하면 연결됩니다";return false}
   var ex=workerByKey(a.phone,a.birth,String(a.name).trim());
   if(ex&&ex.name!==String(a.name).trim()){a.link_note="연락처 · 생년월일이 같은 근로자의 이름이 다릅니다("+ex.name+"). 확인 후 수정해 주세요";return false}
@@ -9880,12 +9886,12 @@ function ciOpen(id,i){var R=rdRead(id);if(R){R.x.cands=R.C}var x=DB.rrr.find(fun
   setTimeout(function(){var e=$("#ci-phone");if(e)e.focus()},0)}
 function ciSave(){var F=S.ciF;if(!F)return;var x=DB.rrr.find(function(y){return y.id===F.id}),c=x&&x.cands&&x.cands[F.i],r=x&&rcOf(x.req);if(!c)return;var g=function(k){return(($("#ci-"+k)||{}).value||"").trim()};
   var ci=Object.assign({},c.ci||{},{phone:g("phone"),birth:g("birth"),email:g("email"),wh:g("wh"),cs:g("cs"),ce:g("ce"),flip:g("flip")});
-  if(normPhone(ci.phone).length<9){toast("연락처를 확인해 주세요");return}if(!ci.birth){toast("생년월일을 입력해 주세요 (같은 사람 확인 기준)");return}if(!EMAIL_RE.test(ci.email)){toast("이메일을 확인해 주세요 (입구서 메일을 받을 주소)");return}if(!ci.cs||!ci.ce||ci.ce<=ci.cs){toast("계약기간을 확인해 주세요");return}
+  if(normPhone(ci.phone).length<9){toast("연락처를 확인해 주세요");return}if(!ci.birth){toast("생년월일을 입력해 주세요 (같은 사람 확인 기준)");return}if(!EMAIL_RE.test(ci.email)){toast("이메일을 확인해 주세요 (입구서 메일을 받을 주소)");return}var pm472=!!(document.getElementById("ci-perm")||{}).checked;ci.perm=pm472;if(pm472)ci.ce="";if(!ci.cs||(!pm472&&(!ci.ce||ci.ce<=ci.cs))){toast("계약기간을 확인해 주세요");return}/* v472 무기계약(만료일 없음) */
   x.cands=x.cands.slice();x.cands[F.i]=Object.assign({},c,{ci:ci});logChange("recruit_requests",r.id,(coR(r)||{}).name||"","합격자 계약 정보",ciOk(c.ci)?"수정":"",c.name+" · "+ci.cs+"~"+ci.ce,"내부");
   S.ciF=null;$("#modal").innerHTML="";toast("계약 정보를 저장했어요 · 입구서 발송에서 불러올 수 있어요");render()}
 /* 직접 등록에도 계약 정보 채우기 */
 var _rrHire34;rrHire=layer("rrHire",rrHire,3021,"v34 채용 합격자 계약 02",function(p){_rrHire34=p;return function(rid,i){var x=DB.rrr.find(function(y){return y.id===rid}),c=x&&x.cands&&x.cands[+i],ci=c&&c.ci;_rrHire34(rid,i);
-  if(ci&&S.onbRows&&S.onbRows[0]){var o=S.onbRows[0];if(ci.phone)o.phone=ci.phone;if(ci.birth)o.birth=ci.birth;if(ci.cs){o.cs=ci.cs;o.vs=ci.flip||ci.cs}if(ci.ce)o.ce=ci.ce;render()}}});
+  if(ci&&S.onbRows&&S.onbRows[0]){var o=S.onbRows[0];if(ci.phone)o.phone=ci.phone;if(ci.birth)o.birth=ci.birth;if(ci.cs){o.cs=ci.cs;o.vs=ci.flip||ci.cs}if(ci.ce)o.ce=ci.ce;if(ci.perm){o.ce="";o.perm=true}/* v472 무기계약 */render()}}});
 
 /* ---- 입구서: 채용 합격자 불러오기 ---- */
 function rrLoadable(){var L=[];DB.rrr.forEach(function(x){var r=rcOf(x.req);if(!r)return;(x.cands||[]).forEach(function(c,i){if(c.final!=="합격")return;if(c.hired)return;if(DB.intake.some(function(a){return a.rrr===x.id&&+a.rri===i}))return;L.push({x:x,r:r,c:c,i:i,ok:ciOk(c.ci)})})});return L}
@@ -10303,7 +10309,7 @@ ciOpen=layer("ciOpen",ciOpen,4826,"v37 합격자 계약 정보 1 (정리)",funct
   setTimeout(function(){var e=$("#ci-cs");if(e)e.focus()},0)}});
 ciSave=layer("ciSave",ciSave,11676,"v37 합격자 계약 정보 1 (정리)",function(p){return function(){var F=S.ciF;if(!F)return;var x=DB.rrr.find(function(y){return y.id===F.id}),c=x&&x.cands&&x.cands[F.i],r=x&&rcOf(x.req);if(!c)return;var g=function(k){return(($("#ci-"+k)||{}).value||"").trim()};
   var ci=Object.assign({},c.ci||{},{wh:g("wh"),cs:g("cs"),ce:g("ce"),flip:g("flip")||g("cs")});
-  if(!ci.cs||!ci.ce||ci.ce<=ci.cs){toast("계약기간을 확인해 주세요");return}
+  var pm472=!!(document.getElementById("ci-perm")||{}).checked;ci.perm=pm472;if(pm472)ci.ce="";if(!ci.cs||(!pm472&&(!ci.ce||ci.ce<=ci.cs))){toast("계약기간을 확인해 주세요");return}/* v472 무기계약(만료일 없음) */
   x.cands=x.cands.slice();x.cands[F.i]=Object.assign({},c,{ci:ci});logChange("recruit_requests",r.id,(coR(r)||{}).name||"","합격자 계약 정보",ciOk(c.ci)?"수정":"",(c.name||"")+" · "+ci.cs+"~"+ci.ce+(ci.wh?" · "+ci.wh:""),"내부");
   S.ciF=null;$("#modal").innerHTML="";toast("계약 정보를 저장했어요 · 채용파트가 입구서로 불러올 수 있어요");render()}});
 
@@ -10316,7 +10322,7 @@ var _rrLoadOk37;rrLoadOk=layer("rrLoadOk",rrLoadOk,3331,"v37 합격자 계약 �
 var TPL_NEED=[["{{CEO}}","대표자",function(c){return c.ceo}],["{{MANAGER}}","메일 담당자 표기",function(c){return c.mail_manager}]];
 function inReady(a){var G=[],c=comp(a.cid),P=[],K=[],C=[];
   if(!String(a.name||"").trim())P.push("이름");if(normPhone(a.phone||"").length<9)P.push("연락처");if(!a.birth)P.push("생년월일");if(!EMAIL_RE.test(a.email||""))P.push("이메일");
-  if(!a.cs)K.push("계약시작일");if(!a.ce)K.push("계약종료일");if(a.cs&&a.ce&&a.ce<=a.cs)K.push("계약기간 확인");if(!a.flip)K.push("브이워크 시작일");
+  if(!a.cs)K.push("계약시작일");if(!a.ce&&!(typeof perm472==="function"&&perm472(a)))K.push("계약종료일")/* v472 */;if(a.cs&&a.ce&&a.ce<=a.cs)K.push("계약기간 확인");if(!a.flip)K.push("브이워크 시작일");
   if(!c)C.push("기업 없음");else{var T=c.mail_tpl?tplByCode(c.mail_tpl):null;
     if(!c.mail_tpl)C.push("메일 템플릿 미지정");else if(!T)C.push("메일 템플릿 '"+c.mail_tpl+"' 없음");
     if(!c.doc_group)C.push("서류그룹 미지정");else if(!grpDocs(c.doc_group).length)C.push("서류그룹 '"+c.doc_group+"'에 서류 없음");
@@ -10336,7 +10342,7 @@ var _inAskSend37;inAskSend=layer("inAskSend",inAskSend,3331,"v37 합격자 계�
         신규입사자 관리: 입구서 미발송 뱃지
    ================================================================ */
 S.regNo=S.regNo||{};
-function inRegMiss(a){var m=[];if(!a.birth)m.push("생년월일");if(normPhone(a.phone||"").length<9)m.push("연락처");if(!a.cid||!comp(a.cid))m.push("기업");if(!a.cs||!a.ce)m.push("계약기간");else if(a.ce<=a.cs)m.push("계약기간 확인");return m}
+function inRegMiss(a){var m=[];if(!a.birth)m.push("생년월일");if(normPhone(a.phone||"").length<9)m.push("연락처");if(!a.cid||!comp(a.cid))m.push("기업");if(!a.cs||(!a.ce&&!(typeof perm472==="function"&&perm472(a))))m.push("계약기간");else if(a.ce&&a.ce<=a.cs)m.push("계약기간 확인");/* v472 */return m}
 function inRegAsk(ids){var L=(ids||[]).map(inA).filter(function(a){return a&&!a.emp&&!a.completed&&!S.regNo[a.id]});if(!L.length)return;S.regAsk=L.map(function(a){return a.id});
   var ok=L.filter(function(a){return!inRegMiss(a).length});
   $("#modal").innerHTML='<div class="ov"><div class="dlg" role="dialog" aria-modal="true" aria-label="신규입사자 등록" style="width:min(560px,calc(100vw - 32px))"><div class="ph"><div><div class="k">입구서 발송</div><h2>신규입사자 관리에도 바로 등록할까요?</h2></div><button class="close" data-act="reg-no" aria-label="닫기">×</button></div>'+
@@ -10512,7 +10518,7 @@ function ncOpen(wid){var w=wk(wid);if(!w)return;S.ncF={w:wid,m:12,flipT:false};v
 function ncSync(){var F=S.ncF;if(!F)return;var cs=($("#nc-cs")||{}).value||"",fl=$("#nc-flip"),ce=$("#nc-ce"),d=$("#nc-fdiff");if(fl&&!F.flipT)fl.value=cs;if(ce&&F.m&&cs)ce.value=ciEnd(cs,F.m);if(d&&fl)d.textContent=fl.value&&cs&&fl.value!==cs?"계약시작일과 달라요":"계약시작일과 같게 자동"}
 function ncRead(){var g=function(k){return(($("#nc-"+k)||{}).value||"").trim()};var c=compByLab(g("c"));return{c:c,ht:g("ht")||"신규",job:g("job"),repl:g("repl"),cs:g("cs"),ce:g("ce"),flip:g("flip")||g("cs"),src:g("src")||"내부"}}
 function ncNext(){var F=S.ncF,w=F&&wk(F.w);if(!w)return;var V=ncRead();
-  if(!V.c){toast("기업을 목록에서 골라 주세요");return}if(!V.cs||!V.ce||V.ce<=V.cs){toast("계약기간을 확인해 주세요");return}
+  if(!V.c){toast("기업을 목록에서 골라 주세요");return}V.perm=!!(document.getElementById("nc-perm")||{}).checked;if(V.perm)V.ce="";if(!V.cs||(!V.perm&&(!V.ce||V.ce<=V.cs))){toast("계약기간을 확인해 주세요");return}/* v472 무기계약 */
   F.V=V;var es=empsOfW(w.id).filter(function(e){return!e.cancelled&&(!e.end_date||e.end_date>=addD(V.cs,-1))}),ov=[],xs=[];
   es.forEach(function(e){var end=effEnd(e);if(!end||end>=V.cs)ov.push(e);var x=xOf(e.id);if(x&&!x.decision&&e.company!==V.c.id&&(!x.corp||x.corp==="미정"))xs.push(e)});
   var old=V.cs<addD(TODAY,-365),dup=es.some(function(e){var t=termsOf(e.id)[0];return e.company===V.c.id&&t&&t.start===V.cs});
@@ -10980,7 +10986,7 @@ var RR_TABS=["채용 할 일","운영 대기","채용 예정","보류","전체"]
 vRreq=layer("vRreq",vRreq,4471,"v58 채용 요청 목록 00 (정리)",function(p){return function(){RR_DONE=null;var tab=S.rrTab;if(RR_TABS.indexOf(tab)<0&&tab!=="완료")tab=S.rrTab="채용 할 일";S.rrPick=S.rrPick||{};var q=(S.qw||"").trim();
   var base=(S.rrNoCoF?rrNoCo():DB.rr).filter(function(r){return qcOK(r.company)&&rrScope(r)&&(!S.rrKind||rr332Has(r,S.rrKind)/* v332 */)&&(!S.rrJob||(r.jobs||[]).some(function(j){return j.job===S.rrJob}))&&(!S.rrWt||r.work_type===S.rrWt)&&(!q||rrCands(r.id).some(function(c){return cdQMatch(c,q)}))}),cnt={},stale=0;
   base.forEach(function(r){var t=rrTabOf(r);cnt[t]=(cnt[t]||0)+1;if(t!=="완료"&&t!=="보류"&&dAgo(rrLastAct(r))>=30)stale++});cnt["전체"]=base.filter(function(r){var t=rrTabOf(r);return t!=="완료"&&t!=="보류"/* v391 */}).length;
-  var rows=base.filter(function(r){var t=rrTabOf(r);if(q)return true;if(tab==="완료"){var dk=S.rrDoneK||"";/* v391 보류도 완료 조회 안 (기간과 상관없이 지금 보류 전부) */if(t==="보류")return dk===""||dk==="보류";if(t!=="완료"||dk==="보류")return false;if(dk==="취소"&&r.status!=="취소")return false;if(dk==="완료"&&r.status==="취소")return false;return drKeep(DR_T.rreq,r)}if(S.rrStale&&!(dAgo(rrLastAct(r))>=30))return false;return tab==="전체"?t!=="완료"&&t!=="보류":t===tab});
+  var rows=base.filter(function(r){var t=rrTabOf(r);/* v471 검색해도 지금 탭 안에서만 (다른 탭 건수는 위 안내 줄에) */if(tab==="완료"){var dk=S.rrDoneK||"";/* v391 보류도 완료 조회 안 (기간과 상관없이 지금 보류 전부) */if(t==="보류")return dk===""||dk==="보류";if(t!=="완료"||dk==="보류")return false;if(dk==="취소"&&r.status!=="취소")return false;if(dk==="완료"&&r.status==="취소")return false;return drKeep(DR_T.rreq,r)}if(S.rrStale&&!(dAgo(rrLastAct(r))>=30))return false;return tab==="전체"?t!=="완료"&&t!=="보류":t===tab});
   var cols=[{k:"sel",h:"",t:"none",al:"c"},{k:"c",h:"기업",t:"text",f:function(r){return(coR(r)||{}).name||rrSheetName(r)}},{k:"rq",h:"요청일",t:"date",v:function(r){return r.requested||""}},{k:"du",h:"마감일",t:"date",v:function(r){return r.due_date||""}},{k:"st",h:"입사예정일",t:"text",f:function(r){return r.start_date||rrStart(r)||""}},
     {k:"j",h:"직무 · 인원",t:"text",f:rrJobsTxt},{k:"cd",h:"조건",t:"text",f:function(r){return r.work_type||""}},{k:"pg",h:"진행",t:"text",al:"c",f:function(r){return tab==="완료"?r.status:rrStage(r)}},{k:"cn",h:"현황",t:"none",al:"c"},{k:"nx",h:"다음 할 일",t:"none"},{k:"la",h:"최근 진행",t:"num",al:"c",v:function(r){return dAgo(rrLastAct(r))}},{k:"m",h:"담당",t:"text",f:function(r){return st(rrRecruiter(r)).name||"미배정"}}];
   var pk=Object.keys(S.rrPick).filter(function(id){return S.rrPick[id]&&rcOf(id)});
@@ -13935,8 +13941,8 @@ commHtml=function(w){var E=commEvents(w),f=S.commF||"",L=E.filter(function(x){re
 /* ---------- 창 안에서 연 다른 창은 맨 위로 ---------- */
 var ZBUMP=null;
 function zSnap(){var o={};[].forEach.call(document.querySelectorAll("aside.pnl"),function(el){try{o[zKey(el)]=((el.querySelector(".ph")||el).textContent||"").slice(0,160)}catch(e){}});return o}
-document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-act]");if(!b||!b.closest("aside.pnl"))return;if(/(^|-)open$|-go$|^go-|^todo-open$|^fu-open$|^wr-open$|^req-open$|^att-open$/.test(b.dataset.act||""))ZBUMP=zSnap()},true);
-var _render137;render=layer("render",render,6371,"v137 소통 히스토리 기록 01",function(p){_render137=p;return function(){var r=_render137.apply(this,arguments);if(ZBUMP){var P=ZBUMP;ZBUMP=null;try{[].forEach.call(document.querySelectorAll("aside.pnl"),function(el){var k=zKey(el),h=((el.querySelector(".ph")||el).textContent||"").slice(0,160);if(P[k]!==h)ZK[k]=++ZN});zOrder()}catch(e){console.warn(e)}}return r}});
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-act]");if(!b||!b.closest("aside.pnl"))return;if(/(^|-)open$|-go$|^go-|^todo-open$|^fu-open$|^wr-open$|^req-open$|^att-open$/.test(b.dataset.act||"")){ZBUMP=zSnap();ZBUMP.__src=zKey(b.closest("aside.pnl"))}},true);/* v471 누른 버튼이 있던 창은 올리지 않음 */
+var _render137;render=layer("render",render,6371,"v137 소통 히스토리 기록 01",function(p){_render137=p;return function(){var r=_render137.apply(this,arguments);if(ZBUMP){var P=ZBUMP;ZBUMP=null;try{[].forEach.call(document.querySelectorAll("aside.pnl"),function(el){var k=zKey(el),h=((el.querySelector(".ph")||el).textContent||"").slice(0,160);if(P[k]!==h&&k!==P.__src)ZK[k]=++ZN});zOrder();if(typeof bd466Run==="function")bd466Run()/* v471 순서가 바뀐 뒤 뒤 창 어둡게 다시 */}/* v471 예전엔 버튼을 누른 창도 제목 줄이 바뀌면 같이 올라가 새로 연 창이 뒤에 깔렸음 */catch(e){console.warn(e)}}return r}});
 APP_NOTE="소통 히스토리 한 줄 · 재직 기업 표시 · 연 창 맨 위 · 기업 특이요청사항 줄바꿈";
 /* 겹쳐 연 창(ovp)은 CSS에서 z-index가 고정(!important)돼 있어 순서가 안 바뀌던 문제 → 순서 값을 우선 적용 */
 var _zOrder137;zOrder=layer("zOrder",zOrder,6381,"v137 소통 히스토리 기록 02",function(p){_zOrder137=p;return function(){_zOrder137();[].forEach.call(document.querySelectorAll("aside.pnl.ovp"),function(el){var z=el.style.zIndex;if(z&&el.style.getPropertyPriority("z-index")!=="important")el.style.setProperty("z-index",z,"important")})}});
@@ -20181,7 +20187,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v470";APP_VER_ON="12/24";APP_NOTE="대체 건 입사 희망일 · 마감일 추천(충족일 · 기업 입사 방식 · 회신 기간 · 담당 마감) · 처음 읽기 확인 조회 한꺼번에";
+APP_VER="v472";APP_VER_ON="12/25";APP_NOTE="무기계약 첫 계약 만료일 없이 · 계약 점검 무기계약으로 바꾸기 · 재판정 거부는 입력됨 · 안 보는 탭 실시간 끊기";
 
 /* ================================================================
    v208
@@ -20297,7 +20303,7 @@ document.addEventListener("click",function(ev){var a=ev.target.closest&&ev.targe
 
 /* ④ 검색 중 안내 */
 regAfter("v210 검색 안내",function(){if(S.view!=="rreq")return;var q=String(S.qw||"").trim(),bx=document.querySelector('#main .box[data-tk="rreq"]');if(!q||!bx||document.querySelector(".rrqhint"))return;
-  var n=bx.querySelectorAll('tbody tr[data-act="rr-open"]').length;bx.insertAdjacentHTML("beforebegin",'<div class="rrqhint">후보자 <b>'+esc(q)+'</b> 검색 결과 · 모든 탭(완료 · 보류 포함) '+n+'건 · 검색어를 지우면 탭별로 돌아가요</div>')});
+  var n=bx.querySelectorAll('tbody tr[data-act="rr-open"]').length,oth=typeof rr471Other==="function"?rr471Other(q):"";bx.insertAdjacentHTML("beforebegin",'<div class="rrqhint">후보자 <b>'+esc(q)+'</b> 검색 결과 · 이 탭 '+n+'건'+(oth?' · 다른 탭에도 있어요: '+oth:"")+'</div>')});/* v471 지금 탭 안에서만 · 다른 탭은 [이동] */
 
 /* ================================================================
    v212 조율 요청 (v211 화면을 단순하게 다시 만듦 · DB 칸 · 값은 그대로)
@@ -35932,7 +35938,7 @@ affCreate = (function (p) { return function () { var N = S.coNew466, n0 = DB.com
 function bd466Layers() { return [].slice.call(document.querySelectorAll("aside.pnl, #modal .ov, .holov")).filter(function (e) { return e.getClientRects().length && getComputedStyle(e).display !== "none" }).map(function (e) { return { e: e, z: +getComputedStyle(e).zIndex || 0 } }).sort(function (a, b) { return a.z - b.z }) }
 function bd466Close(el) { var c = el.querySelector('.ph button.close, .ph [data-act="close"], .ph [data-act="wm-close"], .ph [data-act="cm-close"], [data-h="x"], button.close'); if (c) c.click() }
 var BG466 = /(^| )(pnl-bg|ov2|ov3|ovbg|bd466|ov|holov)( |$)/;
-function bd466Dimmed(el, others) { var r = el.getBoundingClientRect(), P = [[r.left + 8, r.top + r.height / 2], [r.right - 8, r.top + r.height / 2], [r.left + r.width / 2, r.bottom - 8], [r.left + r.width / 2, r.top + 8]];
+function bd466Dimmed(el, others) { var r = el.getBoundingClientRect(), P = [[r.left + 8, r.top + r.height / 2], [r.right - 8, r.top + r.height / 2], [r.left + r.width / 2, r.bottom - 8], [r.left + r.width / 2, r.top + 8], [r.left + 8, r.top + 8], [r.right - 8, r.top + 8], [r.left + 8, r.bottom - 8], [r.right - 8, r.bottom - 8]];/* v471 네 귀퉁이도 봄 (위 창이 가운데를 덮고 귀퉁이가 보일 때 안 어두워지던 것) */
   for (var i = 0; i < P.length; i++) { var x = P[i][0], y = P[i][1]; if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue; if (others.some(function (o) { var q = o.getBoundingClientRect(); return x >= q.left && x <= q.right && y >= q.top && y <= q.bottom })) continue;
     var t = document.elementFromPoint(x, y); if (!t) continue; if (el.contains(t)) return false; return BG466.test(String(t.className || "")) } return true }
 function bd466Run() { [].forEach.call(document.querySelectorAll(".bd466"), function (x) { x.remove() }); [].forEach.call(document.querySelectorAll("aside.dim466"), function (x) { x.classList.remove("dim466") }); var L = bd466Layers(); if (!L.length) return;
@@ -36280,6 +36286,99 @@ loadAll = (function (p) { return function () { if (!LIVE || typeof sb === "undef
   var fin = function () { PB470.on = false; PB470.map = {}; try { var K = Object.keys(PB470.seen); if (K.length) localStorage.setItem(PB470.key, JSON.stringify(K)) } catch (e) { } try { console.info("[v470] 처음 읽기 " + (Date.now() - t0) + "ms · 확인 " + Object.keys(PB470.seen).length + "개") } catch (e) { } };
   var r; try { r = p.apply(this, arguments) } catch (e) { fin(); throw e } return Promise.resolve(r).then(function (x) { fin(); return x }, function (e) { fin(); throw e }) } })(loadAll); regMark("loadAll", "v470 처음 읽기 빠르게", "확인 조회 한꺼번에");
 
+/* ==========================================================
+   v471 (업무흐름도 C 계약 수정 ↔ 계약만료 연장 · 창 순서 · 검색)
+     ① 연장 계약 두 번 막기: 계약만료 최종 결정 '연장'이 같은 시작일 차수가 있으면 그 차수를 씀 (0371 saveDecision 고침)
+        · 이미 생긴 같은 기간 차수: 근로자 DB › 계약 점검의 '기간 겹침' 줄에 [같은 계약 합치기] (앞 차수 남김 · 뒤 차수 지움 · 뒤 차수들 번호 당김)
+     ② 계약 기간 공백 막기
+        · 계약 정보 창에서 만료일을 바꾸면: 다음 차수 시작일 · 계약만료 '연장 시작일'이 예전 만료일 다음 날이면 같이 바꿀지 물음
+        · 계약만료 최종 결정 '연장' 저장할 때: 지금 계약 끝 → 연장 시작 사이가 비거나 겹치면 확인 창 [맞추기] [그대로]
+     ③ 나중에 연 창이 항상 맨 위: 창 안 버튼으로 연 창보다 버튼을 누른 창이 다시 올라가던 것 (v137 순서 장치 고침)
+     ④ 채용 요청 후보자 검색: 지금 탭 안에서만 · 다른 탭에도 있으면 '다른 탭에도 있어요: 완료 2 [보기]' (0107 · 0256 고침)
+   ========================================================== */
+/* ---------- ② 계약 정보 창에서 만료일 바꿈 ---------- */
+ceSave = (function (p) { return function () { var C = S.ce, eid = C && C.eid, T0 = eid ? termsOf(eid).map(function (t) { return { id: t.id, seq: +t.seq, start: t.start, end: t.end } }) : [];
+  var r = p.apply(this, arguments);
+  try { if (eid && !S.ce) { var T1 = termsOf(eid), x = xOf(eid), Q = [];
+      T0.forEach(function (o) { var t = T1.find(function (y) { return y.id === o.id }); if (!t || !o.end || !t.end || o.end === t.end) return; var want = addD(t.end, 1), was = addD(o.end, 1);
+        var nx = T1.find(function (y) { return +y.seq === +t.seq + 1 }); if (nx && nx.start === was && nx.start !== want) Q.push({ k: "term", t: nx, from: nx.start, to: want, lab: nx.seq + "차 시작일" });
+        else if (!nx && x && x.ext_start === was && !x.decision) Q.push({ k: "ext", x: x, from: x.ext_start, to: want, lab: "계약만료 연장 시작일" }) });
+      if (Q.length) setTimeout(function () { ct471Ask(eid, Q) }, 60) } } catch (e) { console.warn("[v471 기간]", e) }
+  return r } })(ceSave); regMark("ceSave", "v471 계약 기간 공백", "저장 뒤 확인");
+function ct471Ask(eid, Q) { var e = emp(eid), w = wk(e.worker) || {};
+  ovAsk("이어지는 날짜도 바꿀까요?", '<p class="u-mb8">만료일을 바꿔서 다음 계약과 날짜가 벌어져요.</p>' + Q.map(function (q) { return '<div class="ct471q"><b>' + esc(q.lab) + '</b> ' + esc(md(q.from)) + ' → <b>' + esc(md(q.to)) + '</b></div>' }).join("") + '<p class="small muted u-mt8">그대로 두면 그 사이 계약이 비어요.</p>',
+    [{ k: "x", l: "그대로 두기" }, { k: "ok", l: "같이 바꾸기", pri: 1 }], function (k) { if (k !== "ok") return;
+      Q.forEach(function (q) { if (q.k === "term") { q.t.start = q.to; logChange("workers", w.id, w.name || "", "계약 정보 · " + q.t.seq + "차 계약시작일", q.from, q.to, "내부") } else { q.x.ext_start = q.to; logChange("workers", w.id, w.name || "", "계약만료 연장 시작일", q.from, q.to, "내부") } });
+      if (typeof schedulePersist === "function") schedulePersist(); toast("이어지는 날짜를 맞췄어요"); render() }, 460) }
+/* ---------- ② 최종 결정 '연장' 저장할 때 ---------- */
+var G471 = false;
+saveDecision = (function (p) { return function (eid) { var self = this, a = arguments; if (G471) return p.apply(self, a); try { var x = xOf(eid), dec = x && finalOf(x);
+    if (dec === "연장" && x.ext_start) { var ps = x.ext_start, bt = termsOf(eid).filter(function (y) { return y.start < ps }).pop();
+      if (bt && bt.end && ps !== addD(bt.end, 1)) { var n = dd(bt.end, ps) - 1, txt = n > 0 ? n + "일 비어요" : (-n) + "일 겹쳐요", fix = addD(bt.end, 1);
+        ovAsk("연장 시작일 확인", '<p class="u-mb8"><b>' + bt.seq + '차</b> ' + esc(md(bt.end)) + ' 끝 → 연장 ' + esc(md(ps)) + ' 시작 · <b>' + txt + '</b></p><p class="small muted u-m0">연장 끝나는 날은 그대로예요 (' + esc(x.ext_end ? md(x.ext_end) : "기간대로") + ')</p>',
+          [{ k: "x", l: "취소" }, { k: "keep", l: "그대로 저장" }, { k: "fix", l: md(fix) + " 시작으로 맞추기", pri: 1 }], function (k) { if (k === "x") return; if (k === "fix") { var w = wk(emp(eid).worker) || {}; logChange("workers", w.id, w.name || "", "계약만료 연장 시작일", ps, fix, "내부"); x.ext_start = fix } G471 = true; try { p.apply(self, a) } finally { G471 = false } }, 480); return } } } catch (e) { console.warn("[v471 연장]", e) }
+  return p.apply(self, a) } })(saveDecision); regMark("saveDecision", "v471 연장 시작일 확인", "저장 전 확인");
+/* ---------- ① 같은 기간 차수 합치기 ---------- */
+function ct471Dup(eid) { var T = termsOf(eid), out = []; T.forEach(function (t, i) { for (var j = 0; j < i; j++) { var a = T[j]; if (a.start === t.start && (a.end || "") === (t.end || "")) { out.push({ keep: a, drop: t }); return } } }); return out }
+regAfter("v471 같은 계약 합치기 버튼", function () { if (S.view !== "wk") return; [].forEach.call(document.querySelectorAll('#main tr [data-act="ce-open"][data-e]'), function (b) { var tr = b.closest("tr"); if (!tr || tr.querySelector('[data-act="ct471-merge"]')) return; var D = ct471Dup(b.dataset.e); if (!D.length) return;
+  b.insertAdjacentHTML("beforebegin", '<button class="btn xs pri" data-act="ct471-merge" data-e="' + esc(b.dataset.e) + '" title="같은 기간 차수를 하나로 (' + D.map(function (d) { return d.drop.seq + "차 → " + d.keep.seq + "차" }).join(", ") + ')">같은 계약 합치기</button> ') }) });
+regActs({ "ct471-merge": function (D0) { var eid = D0.e, D = ct471Dup(eid); if (!D.length) return; var e = emp(eid), w = wk(e.worker) || {};
+  ovAsk("같은 계약 합치기", '<p class="u-mb8">기간이 똑같은 차수가 있어요.</p>' + D.map(function (d) { return '<div class="ct471q"><b>' + d.drop.seq + '차</b>를 지우고 <b>' + d.keep.seq + '차</b>만 남겨요 · ' + esc(d.keep.start) + ' ~ ' + esc(d.keep.end || "무기") + '</div>' }).join("") + '<p class="small muted u-mt8">서류(연장 근로계약서 등)는 같은 기간이라 남는 차수에 그대로 이어져요 · 뒤 차수 번호는 하나씩 당겨져요 · 변경 이력에 남아요</p>',
+    [{ k: "x", l: "취소" }, { k: "ok", l: "합치기", pri: 1 }], function (k) { if (k !== "ok") return; var x = xOf(eid);
+      D.slice().sort(function (a, b) { return +b.drop.seq - +a.drop.seq }).forEach(function (d) { var s0 = +d.drop.seq; DB.terms = DB.terms.filter(function (y) { return y !== d.drop }); termsOf(eid).forEach(function (y) { if (+y.seq > s0) y.seq = +y.seq - 1 }); if (x && +x.newSeq === s0) x.newSeq = +d.keep.seq; else if (x && +x.newSeq > s0) x.newSeq = +x.newSeq - 1;
+        logChange("workers", w.id, w.name || "", "계약 정보 · 같은 계약 합침", s0 + "차 " + d.drop.start + " ~ " + (d.drop.end || "무기"), d.keep.seq + "차로 합침", "내부") });
+      if (typeof schedulePersist === "function") schedulePersist(); toast("같은 계약을 하나로 합쳤어요"); render() }, 480) } });
+/* ---------- ③ 나중에 연 창이 맨 위: 기존 v137 순서 장치를 고침 (0158 대 — 누른 버튼이 있던 창은 올리지 않음) ---------- */
+/* ---------- ④ 검색: 다른 탭 건수 (0256 안내 줄에서 부름) ---------- */
+function rr471Other(q) { var cur = S.rrTab, C = {}; (DB.rr || []).forEach(function (r) { if (!qcOK(r.company) || !rrScope(r)) return; if (!rrCands(r.id).some(function (c) { return cdQMatch(c, q) })) return; var t = rrTabOf(r); if (t === cur || (cur === "전체" && t !== "완료" && t !== "보류")) return; C[t] = (C[t] || 0) + 1 });
+  return Object.keys(C).map(function (t) { var v = t === "보류" ? "완료" : t; return '<button type="button" class="linkbtn" data-act="rr-tab" data-v="' + esc(v) + '">' + esc(t) + ' ' + C[t] + '</button>' }).join(" · ") }
+/* ③-2 가장 나중에 연 창(ZK 가 가장 큰 창)은 다른 창보다 무조건 위 (추천인재 상세처럼 따로 높은 층을 쓰는 창 위에서 열어도) */
+var ZH471 = {};
+zOrder = layer("zOrder", zOrder, 12900, "v471 나중에 연 창 맨 위", function (p) { return function () { var c0 = Object.assign({}, ZK), r = p.apply(this, arguments), now = Date.now(), re = false;
+  /* 다시 그리느라 잠깐 빠졌다 붙은 창은 원래 순서 그대로 (예전엔 '새로 연 창'으로 세어져 맨 위로 올라감 · 추천인재 상세 등) */
+  try { Object.keys(c0).forEach(function (k) { if (!(k in ZK)) ZH471[k] = { v: c0[k], t: now } }); Object.keys(ZK).forEach(function (k) { if (!(k in c0) && ZH471[k] && now - ZH471[k].t < 2000) { ZK[k] = ZH471[k].v; delete ZH471[k]; re = true } }); if (re) p.apply(this, arguments) } catch (e) { }
+  try { var L = [].slice.call(document.querySelectorAll("aside.pnl")).filter(function (a) { var q = a.getBoundingClientRect(); return q.width > 0 && q.height > 0 }); if (L.length < 2) return r;/* 보이는 창만 */ var top = null, tk = -1;
+  L.forEach(function (el) { var k = ZK[zKey(el)] || 0; if (k > tk) { tk = k; top = el } }); if (!top) return r; var mo = 0; L.forEach(function (el) { if (el !== top) mo = Math.max(mo, +getComputedStyle(el).zIndex || 0) });
+  var z = +getComputedStyle(top).zIndex || 0; if (z <= mo) { top.style.setProperty("z-index", String(mo + 2), "important"); var bg = top.previousElementSibling; if (bg && /(^| )(ov2|ov3|ovbg)( |$)/.test(bg.className)) bg.style.setProperty("z-index", String(mo + 1), "important"); if (typeof bd466Run === "function") setTimeout(function () { try { bd466Run() } catch (e) { } }, 0) } } catch (e) { } return r } });
+
+/* ==========================================================
+   v472
+     ① 무기계약(정규직) 첫 계약: 만료일 없이 등록
+        · 합격자 계약 정보 창 · 신규입사 직접 등록 줄 · 근로자 창 [+ 새 계약 추가]에 '무기계약 (만료일 없음)' 체크
+        · 체크하면 계약종료일 칸을 비우고 잠금 · 고용 건 1차 만료일 = 빈칸(무기)
+        · 합격자 계약 정보에서 무기로 넣은 사람은 입구서 · 입사 등록에서도 만료일 없이 통과 · 메일 계약종료 = '기간의 정함 없음 (무기계약)'
+          (입구서 메일 작업기(Apps Script)가 따로 채우는 칸은 빈칸 → '추후 안내 예정'으로 나갈 수 있음)
+        · 계약 점검 '무기 의심 날짜' 줄에 [무기계약으로 바꾸기] (예: 2100-12-31 → 만료일 없음)
+     ② 장애 재판정: 결과가 '거부'로 시작하면(거부-중증제출 등 재판정일이 원래 없음) 입력된 것으로 봄 (입력 필요에서 빠짐)
+     ③ 실시간 연결: 탭을 10분 넘게 안 보면 끊음 · 다시 보면 연결하고 바뀐 줄만 받아 따라잡음 (연결 수 정점 줄이기)
+   ========================================================== */
+/* ① 입구서 ↔ 합격자 계약 정보 */
+function perm472(a) { if (!a) return false; if (a.perm) return true; var x = a.rrr && (DB.rrr || []).find(function (y) { return y.id === a.rrr }), c = x && (x.cands || [])[+a.rri]; return !!(c && c.ci && c.ci.perm) }
+function pm472Box(inp, id, on, tip) { if (!inp || document.getElementById(id)) return; var l = document.createElement("label"); l.className = "ckl small pm472"; l.title = tip || "기간의 정함이 없는 계약(정규직) · 만료일을 비워요"; l.innerHTML = '<input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + '> 무기계약 (만료일 없음)'; var host = inp.closest(".f") || inp.parentElement; (host.querySelector(".cichips") || inp).insertAdjacentElement("afterend", l); pm472Lock(inp, on) }
+function pm472Lock(inp, on) { if (!inp) return; if (on) { inp.dataset.pm472 = inp.value || inp.dataset.pm472 || ""; inp.value = ""; inp.disabled = true; inp.placeholder = "무기"; inp.closest(".f") && inp.closest(".f").classList.add("pm472on") } else { inp.disabled = false; if (!inp.value && inp.dataset.pm472) inp.value = inp.dataset.pm472; inp.closest(".f") && inp.closest(".f").classList.remove("pm472on") } }
+ciOpen = regOut(ciOpen, "v472 무기계약", function (res, id, i) { try { var x = (DB.rrr || []).find(function (y) { return y.id === id }), c = x && x.cands[+i]; pm472Box(document.getElementById("ci-ce"), "ci-perm", !!(c && c.ci && c.ci.perm)) } catch (e) { } return res }, "ciOpen");
+regAfter("v472 무기계약 칸", function () { pm472Box(document.getElementById("nc-ce"), "nc-perm", false);
+  [].forEach.call(document.querySelectorAll('input[data-or$=":ce"]'), function (inp) { var i = +inp.dataset.or.split(":")[0], r = S.onbRows && S.onbRows[i]; if (!r || inp.parentElement.querySelector(".pm472")) return; var l = document.createElement("label"); l.className = "ckl small pm472"; l.innerHTML = '<input type="checkbox" data-pm472r="' + i + '"' + (r.perm ? " checked" : "") + '> 무기'; inp.insertAdjacentElement("afterend", l); if (r.perm) { inp.value = ""; inp.disabled = true; inp.placeholder = "무기" } }) });
+document.addEventListener("change", function (ev) { var t = ev.target; if (!t || t.type !== "checkbox") return;
+  if (t.id === "ci-perm") { pm472Lock(document.getElementById("ci-ce"), t.checked); if (t.checked) { if (S.ciF) S.ciF.m = 0; [].forEach.call(document.querySelectorAll('[data-act="ci-term"].on'), function (b) { b.classList.remove("on") }) } } else if (t.id === "nc-perm") pm472Lock(document.getElementById("nc-ce"), t.checked);
+  else if (t.dataset && "pm472r" in t.dataset) { var r = S.onbRows && S.onbRows[+t.dataset.pm472r]; if (!r) return; r.perm = t.checked; if (t.checked) { r._ce472 = r.ce; r.ce = "" } else if (!r.ce && r._ce472) r.ce = r._ce472; var inp = document.querySelector('input[data-or="' + t.dataset.pm472r + ':ce"]'); if (inp) { inp.disabled = t.checked; inp.value = r.ce || ""; inp.placeholder = t.checked ? "무기" : "" } } }, true);
+/* 계약 점검: 무기 의심 날짜 → 무기계약으로 */
+regAfter("v472 무기계약으로 바꾸기", function () { if (S.view !== "wk") return; [].forEach.call(document.querySelectorAll('#main tr [data-act="ce-open"][data-e]'), function (b) { var tr = b.closest("tr"); if (!tr || tr.querySelector('[data-act="pm472-fix"]')) return; if (!/무기 의심 날짜/.test(tr.textContent)) return;
+  b.insertAdjacentHTML("beforebegin", '<button class="btn xs pri" data-act="pm472-fix" data-e="' + esc(b.dataset.e) + '" title="만료일을 비워 무기계약(기간의 정함 없음)으로">무기계약으로 바꾸기</button> ') }) });
+regActs({ "pm472-fix": function (D0) { var e = emp(D0.e); if (!e) return; var T = termsOf(e.id), t = T[T.length - 1]; if (!t || !t.end) return; var w = wk(e.worker) || {};
+  ovAsk("무기계약으로 바꾸기", '<p class="u-mb8"><b>' + t.seq + '차</b> 만료일 ' + esc(t.end) + ' → <b>만료일 없음 (무기계약)</b></p><p class="small muted u-m0">변경 이력에 남아요 · 다시 바꾸려면 [계약 정보 수정]</p>', [{ k: "x", l: "취소" }, { k: "ok", l: "바꾸기", pri: 1 }], function (k) { if (k !== "ok") return; var was = t.end; t.end = ""; if (+t.seq > 1) t.type = "무기계약";
+    logChange("workers", w.id, w.name || "", "계약 정보 · " + t.seq + "차 무기계약 전환 (만료일 정리)", was, "만료일 없음", "내부"); if (typeof schedulePersist === "function") schedulePersist(); toast("무기계약으로 바꿨어요"); render() }, 440) } });
+
+/* ② 재판정: 거부 결과는 입력됨 */
+needMiss239 = (function (p) { return function (e) { var M = p.apply(this, arguments); try { var i = M.indexOf("recheck"); if (i >= 0) { var z = disOf(e.id); if (z && /^거부/.test(String(z.result || ""))) M.splice(i, 1) } } catch (er) { } return M } })(needMiss239); regMark("needMiss239", "v472 재판정 거부", "결과 고침");
+
+/* ③ 안 보는 탭은 실시간 연결 끊기 */
+var RT472 = { t: null, off: false };
+function rt472Off() { if (!LIVE || !document.hidden || !RT.ch) return; try { var ch = RT.ch; RT.ch = null; RT.sub = false; RT472.off = true; if (sb.removeChannel) sb.removeChannel(ch); else if (ch.unsubscribe) ch.unsubscribe(); try { if (sb.realtime && sb.realtime.disconnect && !(sb.getChannels && sb.getChannels().length)) sb.realtime.disconnect() } catch (e) { } console.info("[v472] 안 보는 탭 · 실시간 끊음") } catch (e) { console.warn("[v472 끊기]", e) } }
+function rt472On() { if (!RT472.off) return; RT472.off = false; try { rtStart(); var go = function () { if (typeof syncNow === "function") syncNow(true, true).then(function (ok) { if (ok) render(); else maybeReload(true) }, function () { maybeReload(true) }); else maybeReload(true) }; setTimeout(go, 300); console.info("[v472] 다시 보는 탭 · 실시간 다시 연결 · 바뀐 줄 받기") } catch (e) { console.warn("[v472 다시]", e) } }
+document.addEventListener("visibilitychange", function () { clearTimeout(RT472.t); if (document.hidden) RT472.t = setTimeout(rt472Off, 10 * 60 * 1000); else rt472On() });
+rtStart = (function (p) { return function () { if (RT472.off && document.hidden) return; return p.apply(this, arguments) } })(rtStart); regMark("rtStart", "v472 안 보는 탭", "숨은 동안 다시 붙지 않음");
+
 /* ============ 렌더 ============ */
 function renderMain(){
   var v=S.view,h;
@@ -36366,13 +36465,13 @@ function saveDecision(eid){
   var talV=arguments[1]||null;
   var e=emp(eid),t=curTerm(eid),w=wk(e.worker);
   x.decision=dec;
-  if(dec==="연장"){term392(eid,t.seq+1,{start:x.ext_start||addD(t.end,1),end:x.ext_end||extEnd(t.end,+(x.period)||12),type:"연장"});x.newSeq=t.seq+1}/* v392 같은 차수가 있으면 고침 */
+  if(dec==="연장"){var ps471=x.ext_start||addD(t.end,1),sm471=termsOf(eid).find(function(y){return +y.seq>1&&y.start===ps471});/* v471 같은 시작일 차수가 이미 있으면(계약 정보에서 먼저 넣은 연장) 그 차수를 씀 · 예전엔 지금 차수+1 을 또 만들어 2차 · 3차가 같은 기간으로 겹쳤음 */if(sm471){Object.assign(sm471,{end:x.ext_end||sm471.end||extEnd(addD(ps471,-1),+(x.period)||12),type:"연장"});x.newSeq=sm471.seq}else{term392(eid,t.seq+1,{start:ps471,end:x.ext_end||extEnd(t.end,+(x.period)||12),type:"연장"});x.newSeq=t.seq+1}}/* v392 같은 차수가 있으면 고침 */
   else if(dec==="무기계약 전환"){term392(eid,t.seq+1,{start:addD(t.end,1),end:"",type:"무기계약"});x.newSeq=t.seq+1}
   else{e.end_type="계약만료";e.end_date=t.end;
     xdPicked(eid).forEach(function(d){DB.xdocs.push({id:nid(),emp:eid,name:d[0],requester:d[1],requested:TODAY,due:addD(t.end,setting("xdoc").offset),status:"요청됨",done:"",link:"",note:""})})}
   if(dec==="종료"&&talV)talAdd(Object.assign({worker:e.worker,emp:eid,origin:"계약만료 종료"},talV,{source:talV.source||"담당자 추천"}));
   logChange("workers",w.id,w.name,"계약만료 최종 결정","",dec+(dec==="연장"?" "+extLabel(x):"")+" (고객사 "+x.corp+(x.corp==="종료"?"":" · 근로자 "+wishOf(x))+")","내부");
-  afterAction("exp:"+eid,dec==="연장"?(t.seq+1)+"차 계약을 만들었습니다":dec==="종료"?"계약만료 종료 예정 · 퇴사 서류 2건 생성":"무기계약으로 전환했습니다");
+  afterAction("exp:"+eid,dec==="연장"?(x.newSeq||t.seq+1)+"차 계약을 "+(x.newSeq&&x.newSeq<=t.seq?"맞췄습니다":"만들었습니다")/* v471 */:dec==="종료"?"계약만료 종료 예정 · 퇴사 서류 2건 생성":"무기계약으로 전환했습니다");
 }
 function docStep(el,id,i){
   var c=DB.casedocs.find(function(x){return x.id===id}),root=el.closest(".ps")||document;
@@ -36478,7 +36577,7 @@ document.addEventListener("click",function(ev){
       if(!r.birth){toast(r._i+"행: 생년월일을 입력해 주세요 (같은 사람 확인 기준)");return}
       if(normPhone(r.phone).length<9){toast(r._i+"행: 본인 연락처를 입력해 주세요 (같은 사람 확인 기준)");return}
       if(!r.cid){toast(r._i+"행: 기업을 목록에서 선택해 주세요");return}
-      if(!r.cs||!r.ce||r.ce<=r.cs){toast(r._i+"행: 계약기간을 확인해 주세요");return}}
+      if(!r.cs||(!r.perm&&(!r.ce||r.ce<=r.cs))){toast(r._i+"행: 계약기간을 확인해 주세요");return}/* v472 무기계약 줄 */}
     var G={};rows.forEach(function(r){var k=onbKey(r);(G[k]=G[k]||[]).push(r)});
     for(var gk in G){var ex0=workerByKey(G[gk][0].phone,G[gk][0].birth,G[gk][0].name),names=G[gk].map(function(r){return r.name.trim()}).concat(ex0?[ex0.name]:[]);if(names.some(function(n){return n!==names[0]})){toast("연락처 "+G[gk][0].phone+" · "+G[gk][0].birth+": 이름이 서로 다릅니다 ("+names.filter(function(v,i,a){return a.indexOf(v)===i}).join(", ")+"). 확인 후 다시 등록해 주세요");return}}
     var people=0,linked=0,cnt=0,nodoc={};
