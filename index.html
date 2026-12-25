@@ -2997,6 +2997,15 @@ button.on .dlv,.seg button.on .dlv,.on>.dlv{color:inherit!important}
 .f.full.jdbox{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:4px}
 .f.full.jdbox>span{text-align:left}
 .v476rules{max-height:60vh;overflow:auto}
+/* v477 긴 글자 · 정리 필요 탭 */
+#main td.rp267td .rp267{white-space:nowrap}
+#main td.rp267td{min-width:150px}
+#main table tbody td > .linkbtn[data-act="go-c"]{display:inline-block;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+#main td.rrtl .clamp2{max-width:460px}
+#main td.rrtl .clamp2>div:first-child{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:220px}
+.tabs.uf477 button.on,.tabs.uf477 .on{box-shadow:none!important;border-bottom-color:transparent!important;color:var(--ink-2)!important}
+.tabs .uf477n{align-self:center;margin-left:8px}
+.nm477{font-weight:600}
 </style>
 </head>
 <body>
@@ -20274,7 +20283,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v476";APP_VER_ON="12/25";APP_NOTE="규칙 보기는 작은 창(쓰던 요청서 그대로) · 창 안 추천인재는 위에 열기 · 고른 장애정도 글자 · 추천인재 직무 상세 겹침 · 반쪽 상자";
+APP_VER="v477";APP_VER_ON="12/25";APP_NOTE="담당자 업무 기록 저장(수급 답글 · 장애 정보 확인 · 요청 분리 등) · 같이 쓰는 기록 합쳐서 저장 · 인재 삭제(연결 못 찾으면 삭제 · 이미 종료 안내) · 긴 기업명 · 직무 말줄임";
 
 /* ================================================================
    v208
@@ -32216,7 +32225,7 @@ cc345Apply = function (t) { var C = cc345Of(t), r = t && rcOf(t.rr), snap = [];
         if (sent) toast("수급 요청 스레드에 바뀐 조건을 달았어요") } } } catch (e) { console.warn("[v403 조건 변경 답글]", e) }
   return out }; regMark("cc345Apply", "v403 단가표 카드 레벨 수급답글", "예전 방식으로 감쌈");
 /* 수급 요청 줄 배지 */
-regAfter("v403 수급 요청 배지", function () { try { var D = appSet("sq403", null) || {}; if (!Object.keys(D).length) return;
+regAfter("v403 수급 요청 배지", function () { try { var D = sq403D();/* v477 요청마다 한 칸 */ if (!Object.keys(D).length) return;
   [].forEach.call(document.querySelectorAll('[data-act="sq-open"][data-id]'), function (el) { var d = D[el.dataset.id]; if (!d || el.querySelector(".sq403b")) return; var B = "";
     Object.keys(d.ho || {}).sort().forEach(function (s) { B += '<span class="b sm ok sq403b" title="이 차수 이력서를 운영파트에 전달했어요">이력서 전달 ' + s + '차 ' + esc(md(d.ho[s])) + '</span>' });
     if ((d.cc || []).length) B += '<span class="b sm warn sq403b" title="수급 요청 뒤 채용조건 조율로 조건이 바뀌었어요 · 최신 조건은 요청서 기준">조건 변경 ' + d.cc.length + '회</span>';
@@ -36737,6 +36746,107 @@ window.addEventListener("click", function (ev) { var c = ev.target && ev.target.
   var n = [].filter.call(document.querySelectorAll("aside.pnl"), function (x) { return x.getBoundingClientRect().width > 40 }).length; if (n < 2) return;
   ev.preventDefault(); ev.stopImmediatePropagation(); keys.forEach(function (k) { S[k] = null }); if (m.dataset.v === "req") S.reqGroup = false; render() }, true);
 
+/* ================================================================
+   v477 담당자 저장 막힘 · 인재 삭제 · 긴 글자
+   ① 수급 요청 답글 상태(sq403): 한 칸(모두 같이 덮어씀) → 요청마다 'sq403:<수급 요청 id>' · 예전 한 칸 기록도 같이 읽음
+   ② 여럿이 같이 쓰는 업무 기록(app_settings): 저장 직전 서버 값을 다시 받아 합침 (내가 안 고친 곳 = 서버 값)
+      · 담당자 저장 허용(SQL v477 정책)과 짝 · 설정 저장은 그대로 관리자만
+   ③ 설정 저장이 막히면 '관리자만 바꿀 수 있어요'로 알림 (예전: app_settings · value → 0줄 수정)
+   ④ 인재 삭제: 연결된 입사 기록으로 근로자를 찾을 수 있으면 근로자 연결 · 이름 되살림 (근로 이력이 있으니 종료만)
+      · 근로자를 찾을 수 없으면(입사 기록이 없어짐 · 근로자 지워짐) 그냥 삭제 가능
+      · 기관 소속(기관 추천) 인재는 발굴파트가 발굴페이지에서만 지움 → 여기서는 '인재 풀에서만 빼기'(종료)만
+      · 이미 종료된 기록이면 [인재 풀에서만 빼기] 대신 '이미 빠져 있어요' · 실제로 바꾼 게 없으면 '뺐어요' 안내 안 띄움
+   ⑤ 인재 풀 '정리 필요'만 보기: 탭(대기 · 진행 중)과 상관없이 모든 상태가 나오는 걸 탭에 표시
+   ⑤-2 추천인재 창 상태 칩: 종료된 기록이 '대기'로 보이던 것 → '종료'
+   ⑥ 긴 글자: 계약만료 기업명 말줄임 · '대체 채용 진행 중' 칩 한 줄 · 채용 요청 직무 · 조건 폭 제한(2줄)
+   ================================================================ */
+
+/* ---------- ① 수급 답글 상태: 요청마다 한 칸 ---------- */
+function sq477Ids() { var o = {}; (DB.appset || []).forEach(function (x) { if (x && /^sq403:/.test(x.key) && x.value && typeof x.value === "object") o[x.key.slice(6)] = x.value }); return o }
+sq403D = function () { var v = appSet("sq403", null), D = v && typeof v === "object" ? JSON.parse(JSON.stringify(v)) : {}, P = sq477Ids();
+  Object.keys(P).forEach(function (id) { var a = D[id] || {}, b = JSON.parse(JSON.stringify(P[id])); /* 새 칸이 우선 · 차수 · 조건 변경 기록은 합침 */
+    var ho = Object.assign({}, a.ho || {}, b.ho || {}), cc = (a.cc || []).slice(); (b.cc || []).forEach(function (c) { if (!cc.some(function (x) { return x.tag === c.tag })) cc.push(c) });
+    D[id] = Object.assign({}, a, b, { ho: ho, cc: cc }) }); return D };
+sq403Put = function (fn) { var B = sq403D(), D = JSON.parse(JSON.stringify(B)); fn(D);
+  Object.keys(D).forEach(function (id) { if (JSON.stringify(D[id]) === JSON.stringify(B[id])) return; appSetPut("sq403:" + id, D[id]) });
+  try { if (LIVE && READY) schedulePersist() } catch (e) {} };
+
+/* ---------- ② 같이 쓰는 업무 기록: 저장 직전 서버 값과 합침 ---------- */
+var MG477 = /^(sq403|oc446ok|du286_no|tal_nolink|th_no|in_pins|rtodos|rec_rej)$|^(sq403|dis444|rr327|repl325|rr309_merge|sev303):|^rm444:done:/;
+var MG477N = { n: 0 };
+function mg477J(v) { return JSON.stringify(v === undefined ? null : v) }
+function mg477K(x) { return x && typeof x === "object" && x.id != null ? "id:" + x.id : "v:" + mg477J(x) }
+function mg477(b, l, v) { var jb = mg477J(b), jl = mg477J(l), jv = mg477J(v); if (jl === jb) return v; if (jv === jb || jv === jl) return l;
+  var arr = function (x) { return Array.isArray(x) }, obj = function (x) { return x && typeof x === "object" && !Array.isArray(x) };
+  if (arr(l) && arr(v)) { var B = arr(b) ? b : [], mb = {}, ml = {}, out = [], seen = {};
+    B.forEach(function (x) { mb[mg477K(x)] = x }); l.forEach(function (x) { ml[mg477K(x)] = x });
+    v.forEach(function (x) { var k = mg477K(x); if (seen[k]) return; if (k in ml) { var lx = ml[k]; out.push(k in mb && mg477J(lx) === mg477J(mb[k]) ? x : lx); seen[k] = 1; return }
+      if (k in mb && mg477J(mb[k]) === mg477J(x)) return;/* 내가 지움 */ out.push(x); seen[k] = 1 });
+    l.forEach(function (x) { var k = mg477K(x); if (seen[k]) return; if (k in mb && mg477J(mb[k]) === mg477J(x)) return;/* 다른 사람이 지움 · 나는 안 고침 */ out.push(x); seen[k] = 1 });
+    return out }
+  if (obj(l) && obj(v)) { var b2 = obj(b) ? b : {}, o = {}, K = {}; [b2, l, v].forEach(function (x) { Object.keys(x).forEach(function (k) { K[k] = 1 }) });
+    Object.keys(K).forEach(function (k) { var r = (k in l) || (k in v) ? mg477(b2[k], l[k], v[k]) : undefined;
+      if (!(k in l) && (k in b2) && mg477J(v[k]) === mg477J(b2[k])) r = undefined;/* 내가 지움 */
+      if (!(k in v) && (k in b2) && mg477J(l[k]) === mg477J(b2[k])) r = undefined;/* 다른 사람이 지움 */
+      if (r !== undefined) o[k] = r }); return o }
+  return l }
+cd387Pre = (function (p) { return function (d, pk, u, res) {
+  if (!d || d.k !== "appset" || !u || !u[1] || !("value" in u[1]) || !MG477.test(String(u[0])) || typeof sb === "undefined" || !sb) return p.apply(this, arguments);
+  return res(sb.from(d.t).select("value").eq(pk, u[0])).then(function (r) { if (!r || r.error || !Array.isArray(r.data) || !r.data.length) return;
+    var V = r.data[0].value; if (typeof V === "string") { try { V = JSON.parse(V) } catch (e) {} }
+    var B = (JSON.parse((SNAP[d.k] || {})[u[0]] || "{}")).value; if (mg477J(V) === mg477J(B)) return;
+    var M = mg477(B, u[1].value, V); if (mg477J(M) === mg477J(u[1].value)) return; u[1].value = M;
+    var x = (DB.appset || []).find(function (y) { return y.key === u[0] }); if (x) x.value = JSON.parse(JSON.stringify(M)); MG477N.n++;
+    try { console.info("[v477 공용 기록 합쳐서 저장]", u[0]) } catch (e) {} }, function () {}) } })(cd387Pre);
+
+/* ---------- ③ 설정 저장 막힘 알림 ---------- */
+/* SAVE_TNAME 은 연결 계층(뒤 파일)에서 만들어짐 → 쓸 때 넣음 */
+saveFailHandle = (function (p) { return function (F) { try { if (SAVE_TNAME && !SAVE_TNAME.app_settings) SAVE_TNAME.app_settings = "설정" } catch (e) {} (F || []).forEach(function (f) { if (f && f.d && f.d.t === "app_settings" && f.e && (f.kind === "perm" || String(f.e.code) === "42501")) f.e = Object.assign({}, f.e, { as477: 1 }) }); return p.apply(this, arguments) } })(saveFailHandle);
+saveErrText = (function (p) { return function (e) { if (e && e.as477) return "관리자만 바꿀 수 있어요"; return p.apply(this, arguments) } })(saveErrText);
+
+/* ---------- ④ 인재 삭제 ---------- */
+function tal477W(t) { if (!t) return null; var w = t.worker && wk(t.worker); if (w) return w;
+  var E = [t.hire_emp, t.emp].map(function (id) { return id && emp(id) }).filter(function (e) { return e && e.worker && wk(e.worker) }); return E.length ? wk(E[0].worker) : null }
+function tal477HireOk(id) { var e = id && emp(id); return !!(e && !e.cancelled && e.worker && wk(e.worker)) }
+/* 근로자 연결이 끊긴 추천인재: 연결된 입사 기록의 근로자로 되살림 (같은 사람 판단이 아니라 기록 자체) */
+var TAL477 = { L: null, n: 0 };
+regBefore("v477 추천인재 근로자 연결 되살림", function () { var L = DB.talent || []; if (TAL477.L === L && TAL477.c === L.length) return; TAL477.L = L; TAL477.c = L.length;
+  if (LIVE && !READY) { TAL477.L = null; return }
+  var n = 0; L.forEach(function (t) { if (!t || (t.worker && wk(t.worker))) return; var w = tal477W(t); if (!w) return; var b = t.worker || "";
+    t.worker = w.id; n++; try { logChange("talent_picks", t.id, w.name || "", "근로자 연결 되살림 (입사 기록 기준)", b ? "끊김" : "없음", w.name || "", "내부") } catch (e) {} });
+  if (n) { TAL477.n += n; try { if (LIVE && READY) schedulePersist() } catch (e) {} } });
+REG().act["pt279-del"] = function () { var P = u255Pair(), t = P.t, p = P.p; if (!t && !p) return; if (!pt279Can(t, p)) { toast("관리자 · 채용파트 · 처음 등록한 사람만 지울 수 있어요"); return }
+  var W = tal477W(t) || (p && p.worker && wk(p.worker)) || null;
+  var nm = (p && p.name) || (t && t.name) || (W && W.name) || "", org = (t && t.src_org) || (p && p.src_org), o = org && typeof oOf === "function" && oOf(org);
+  var blk = (t && tal477HireOk(t.hire_emp)) || (p && tal477HireOk(p.hired_emp)); S.pt279w = "";
+  var ended = (!t || t.status === "종료") && (!p || p.status === "기타"), done = (blk || o) && ended;/* 기관 소속 = 발굴파트가 발굴페이지에서만 지움 */
+  var what = t && p ? "추천인재 · 포트폴리오 기록 2개" : t ? "추천인재 기록" : "포트폴리오 기록";
+  var body = '<p style="margin:0 0 8px"><b>' + esc(nm || "이름 없음") + '</b> · ' + what + (o ? ' · <b>' + esc(o.short || o.name || "") + '</b> 기관 추천 인재예요' : "") + '</p>' +
+    (o ? '<p class="small" style="color:var(--bad);margin:0 0 8px">기관 소속 인재는 발굴파트가 발굴페이지에서만 지울 수 있어요' + (done ? ' · 이미 인재 풀에서 빠져 있어요 (종료)' : ' · 여기서는 \'인재 풀에서만 빼기\'(종료)만 할 수 있어요 · 기록은 기관 창 · 발굴페이지에 남아요') + '</p>'
+      : done ? '<p class="small" style="margin:0 0 8px">이미 인재 풀에서 빠져 있어요 (종료) · 입사 기록과 연결돼 있어 지울 수 없어요 · 후보 추천에도 나오지 않아요</p>'
+      : blk ? '<p class="small" style="color:var(--bad);margin:0 0 8px">입사 기록과 연결돼 있어 지울 수 없어요 · \'인재 풀에서만 빼기\'로 종료만 할 수 있어요</p>'
+      : '<p class="small muted" style="margin:0 0 8px">' + (!W && t && (t.hire_emp || t.emp || t.worker) ? '연결된 근로자 · 입사 기록을 찾을 수 없어 지울 수 있어요 · ' : '') + '연결된 채용 요청 후보 · 기관 추천 · 수급 요청 연결도 같이 정리돼요 · 기록은 변경 이력에 남아요</p>') +
+    (done ? "" : '<label class="f"><span>사유 *</span><input data-pt279why placeholder="예: 테스트 기록 · 중복 등록 · 본인이 원하지 않음" style="width:100%"></label>');
+  var B = done ? [{ k: "x", l: "닫기", pri: true }] : (blk || o) ? [{ k: "out", l: "인재 풀에서만 빼기", pri: true }, { k: "x", l: "취소" }] : [{ k: "del", l: "삭제", pri: true }, { k: "x", l: "취소" }];
+  ovAsk("인재 삭제", body, B, function (k) { if (k === "x") return; var why = String(S.pt279w || "").trim(); S.pt279w = ""; if (!why) { toast("사유를 적어 주세요 · 다시 눌러 주세요"); return }
+    if (k === "out") { var ch = (t && t.status !== "종료") || (p && p.status !== "기타"); pt279Out(t, p, why); toast(ch ? "인재 풀에서 뺐어요 (종료) · 기록은 남아요" : "이미 인재 풀에서 빠져 있어요"); render(); return }
+    if (o) { toast("기관 소속 인재는 발굴페이지에서 발굴파트만 지울 수 있어요"); return }
+    var n = 0; if (t) talDel(t, why); if (p) n += pt279PfDel(p, why); S.uniPair = null; S.talSel = null; S.pfSel = null; toast((nm || "이름 없는") + " 기록을 지웠어요" + (n ? " · 연결 " + n + "건 정리" : "")); render() }) };
+/* 이름이 비면 창 제목에 '이름 없음' */
+regAfter("v477 인재 창 이름 없음", function () { [].forEach.call(document.querySelectorAll("aside.pnl.u255 > .ph h2, aside.pnl[aria-label='추천인재 상세'] > .ph h2"), function (h) { if (h.textContent.trim() || h.querySelector(".nm477")) return; h.innerHTML = '<span class="nm477 muted">이름 없음</span>' }) });
+
+/* ---------- ⑤ 정리 필요만 보기: 탭 상관없음 표시 ---------- */
+regAfter("v477 정리 필요 탭 표시", function () { if (S.view !== "talent") return; var m = document.getElementById("main"); if (!m) return; var t = m.querySelector(".unifix238 ~ .tabs, .unifix238 + .tabs") || (m.querySelector(".unifix238") && m.querySelector(".tabs")); if (!t) return;
+  t.classList.toggle("uf477", !!S.uniFix238); var x = t.querySelector(".uf477n"); if (S.uniFix238 && !x) t.insertAdjacentHTML("beforeend", '<span class="uf477n small muted">정리 필요는 탭과 상관없이 모든 상태(대기 · 진행 중 · 종료)를 보여 줘요</span>'); if (!S.uniFix238 && x) x.remove() });
+/* 추천인재 상태 칩: '종료'가 '대기'로 보이던 것 */
+talStBadge = (function (p) { return function (t) { if (t && t.status === "종료") return '<span class="b" title="' + esc([t.close_type, t.close_reason].filter(Boolean).join(" · ") || "종료") + '">종료</span>'; return p.apply(this, arguments) } })(talStBadge);
+/* 기관 소속 인재: 다른 삭제 입구(추천인재 상세 [삭제] · 포트폴리오 [삭제])도 막음 → 발굴파트가 발굴페이지에서만 */
+function org477(x) { var id = x && x.src_org; return !!(id && typeof oOf === "function" && oOf(id)) }
+var ORG477_MSG = "기관 소속 인재는 발굴파트가 발굴페이지에서만 지울 수 있어요 · 여기서는 '인재 풀에서만 빼기'(종료)만 돼요";
+if (typeof talDelAsk === "function") talDelAsk = (function (p) { return function (t) { if (org477(t)) { toast(ORG477_MSG); return } return p.apply(this, arguments) } })(talDelAsk);
+document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="pf-del"]'); if (!b) return; var p = typeof pfOf === "function" && pfOf(b.dataset.id); if (!org477(p)) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); toast(ORG477_MSG) }, true);
+
 /* ============ 렌더 ============ */
 function renderMain(){
   var v=S.view,h;
@@ -37385,7 +37495,7 @@ function saveFailHandle(F){var msgs=[];
       if(i>=0){var o=L[i];nm=o.name||o.cname||o.title||o.label||"";if(f.kind==="ins"){if(d.k==="logs"||d.ins){/* 기록은 버리지 않고 두 번 다시 안 보냄 */snapSet0(d.k,id,JSON.stringify(toRow(d,o)))}else L.splice(i,1)}else if(old)Object.assign(o,fromRow(d,JSON.parse(old)))}
       else if((f.kind==="del"||f.kind==="perm")&&old){L.push(fromRow(d,JSON.parse(old)))}
       saveErrLog(d.t,id,f.cols,f.e,f.kind,nm)});
-    msgs.push((SAVE_TNAME[d.t]||d.t)+(f.cols.length?" · "+f.cols.slice(0,3).join(", "):"")+" → "+saveErrText(f.e))});
+    msgs.push((SAVE_TNAME[d.t]||d.t)+(f.cols.length&&d.t!=="app_settings"/* v477 설정은 칸 이름 대신 안내만 */?" · "+f.cols.slice(0,3).join(", "):"")+" → "+saveErrText(f.e))});
   var u=msgs.filter(function(x,i){return msgs.indexOf(x)===i});
   toastLong("저장 안 됨 · 되돌렸어요: "+u.slice(0,2).join(" / ")+(u.length>2?" 외 "+(u.length-2)+"건":"")+" · 설정 › 데이터 정리 › 오류 기록");/* v302 메뉴 위치 문구 */
   try{render()}catch(e){}}
