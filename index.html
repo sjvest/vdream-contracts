@@ -2990,6 +2990,13 @@ button.rh474st:hover,.rh474ex:hover{filter:brightness(.96);box-shadow:0 0 0 2px 
 .pnl>.progbox.mm475on{border:1.5px solid #DCD6F3!important}
 .pnl>.mm475on details{max-height:min(320px,40vh);overflow:auto}
 .pnl>.tk475{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin:8px 12px 0;padding:8px 12px;border-radius:10px;background:#F1EEFC;border:1px solid #D6CEF6;font-size:13px}
+/* v476 깊이 점검 고침 */
+button.on .dlv,.seg button.on .dlv,.on>.dlv{color:inherit!important}
+.pnl>.ps.tdel{grid-column:1/-1}
+.fg>.u255morebtn{grid-column:1/-1}
+.f.full.jdbox{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:4px}
+.f.full.jdbox>span{text-align:left}
+.v476rules{max-height:60vh;overflow:auto}
 </style>
 </head>
 <body>
@@ -20267,7 +20274,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v475";APP_VER_ON="12/25";APP_NOTE="채용 요청 창: 메모 큰 칩(새 메모 강조) · 내 차례 조율 띠 · 머리 조건 칩 · 요약 줄 정리";
+APP_VER="v476";APP_VER_ON="12/25";APP_NOTE="규칙 보기는 작은 창(쓰던 요청서 그대로) · 창 안 추천인재는 위에 열기 · 고른 장애정도 글자 · 추천인재 직무 상세 겹침 · 반쪽 상자";
 
 /* ================================================================
    v208
@@ -33080,7 +33087,7 @@ ovHtml = regOut(ovHtml, "v417 인재창 겹쳐열기 포폴파일", function (h,
 var _ovClear417 = ovClear; ovClear = function () { if (B417 && (S.pfSel || S.tal417)) { S.pfSel = null; S.pfF = null; S.tal417 = null; var b = B417; B417 = null; S.rrSel = b.rr; S.rrPT = b.pt; return } S.tal417 = null; return _ovClear417.apply(this, arguments) }; regMark("ovClear", "v417 인재창 겹쳐열기 포폴파일", "예전 방식으로 감쌈");
 go = (function (p) { return function () { B417 = null; S.tal417 = null; return p.apply(this, arguments) } })(go); regMark("go", "v417 인재창 겹쳐열기 포폴파일");
 /* 겹친 추천인재 창의 × (talPanel 의 닫기) → 채용 요청으로 */
-document.addEventListener("click", function (ev) { if (!S.tal417) return; var b = ev.target && ev.target.closest && ev.target.closest('button.close,[data-act="tal-close"]'); if (!b || !b.closest("aside.ovp, .ovp")) return; ev.stopImmediatePropagation(); ev.preventDefault(); b417Back() }, true);
+document.addEventListener("click", function (ev) { if (!S.tal417) return; var b = ev.target && ev.target.closest && ev.target.closest('button.close,[data-act="tal-close"]'); if (!b || !b.closest("aside.ovp, .ovp")) return; var pa476 = b.closest("aside"), k476 = pa476 && pa476.querySelector(".ph .k"); if (pa476 && !/인재 풀/.test(pa476.getAttribute("aria-label") || "") && !/인재 풀|추천인재/.test(k476 ? k476.textContent : "")) return;/* v476 위에 겹친 다른 창(포트폴리오 등)의 × 는 그 창만 닫기 (인재 창까지 같이 닫히던 것) */ ev.stopImmediatePropagation(); ev.preventDefault(); b417Back() }, true);
 document.addEventListener("click", function (ev) { if (!S.pfSel || !B417) return; var b = ev.target && ev.target.closest && ev.target.closest("button.close"); if (!b || !b.closest("aside.ovp, .ovp")) return; ev.stopImmediatePropagation(); ev.preventDefault(); b417Back() }, true);
 /* ② 📎 파일 */
 function pf417Files(p) { return ((p && p.files) || []).filter(function (f) { return f && f.url }) }
@@ -36691,6 +36698,44 @@ regActs({ "mm475": function (D0) { var id = D0.id || S.rrSel, k = D0.k; MM475.op
   if (MM475.open) setTimeout(function () { var el = document.querySelector("aside.pnl > ." + (k === "note" ? "notebox2" : "progbox") + ".mm475on"); if (!el) return; var t = el.querySelector(k === "note" ? "[data-note-in]" : "[data-memo-in]"); if (t && !el.querySelector(".mrow")) t.focus({ preventScroll: true })/* 기록이 없을 때만 바로 쓰기 칸에 커서 */ }, 60); return true } });
 /* 다른 채용 요청으로 넘어가면 펼친 메모는 접음 */
 regBefore("v475 메모 펼침 초기화", function () { if (MM475.open && MM475.open.id !== S.rrSel) MM475.open = null });
+
+/* ==========================================================
+   v476 3단계 깊이 점검에서 찾은 것
+     ① 새 채용 요청 [규칙 보기]: 설정 메뉴로 가며 쓰던 요청서가 사라지던 것 → 배정 규칙을 작은 창으로 위에 띄움 (요청서 그대로)
+     ② 수급 요청 → 기관 → [추천] 등 창 안의 추천인재 열기: 인재 풀 메뉴로 이동하던 것 → 추천인재 창을 위에 띄움
+     ③ 고른 단추 안 장애정도 글자(초록 · 주황)가 보라 바탕에 묻히던 것 → 흰 글자
+     ④ 추천인재 창: 아래 '직무 상세 *' 칸이 위 칸과 겹쳐 두 번 나오던 것 → 아래 칸 뺌 (이미 있는 추천인재) · 새로 등록할 때 칸은 왼쪽 정렬
+     ⑤ 추천인재 창 [추천인재 삭제] 상자 전체 폭 · 인재 등록 [더 입력하기] 전체 폭
+   ========================================================== */
+/* ① 배정 규칙 작은 창 */
+regActs({ "v355-rules": function () { var h = ""; try { h = typeof v354Html === "function" ? v354Html() : "" } catch (e) { console.warn("[v476 규칙]", e) }
+  ovAsk("채용 담당 배정 규칙", '<p class="small muted u-mb8">채용 담당을 비워 두고 등록하면 아래 규칙대로 정해져요 · 쓰던 요청서는 그대로 있어요</p><div class="v476rules">' + (h || '<p class="small muted">규칙을 불러오지 못했어요 · 설정 › 업무 분장 › 채용 담당 배정에서 볼 수 있어요</p>') + '</div>',
+    [{ k: "go", l: "설정에서 고치기 ↗" }, { k: "x", l: "닫기", pri: 1 }], function (k) { if (k !== "go") return; var goSet = function () { S.rrSel = null; S.rrF = null; go("duty"); S.dutyTab = "assign"; render() }; if (S.rrSel === "new" && S.rrF) askConfirm("설정으로 갈까요?", "쓰던 채용 요청서는 저장되지 않고 사라져요", "설정으로 가기", goSet); else goSet() }, 820); return true } });
+/* ② 창 안 추천인재 열기 */
+Object.assign(OV466, { "rc-tal": function (d) { if (!d.id || !(DB.talent || []).some(function (t) { return t.id === d.id })) return false; S.tal417 = d.id } });
+/* ④ 이미 있는 추천인재 창: 아래 겹치는 '직무 상세' 칸 빼기 */
+regAfter("v476 직무 상세 겹침", function () { [].forEach.call(document.querySelectorAll("aside.pnl"), function (a) { if (!a.querySelector(".ps.wide.jdbox [data-jd]")) return; [].forEach.call(a.querySelectorAll(".f.full.jdbox"), function (x) { if (x.querySelector("[data-jdnew]")) x.remove() }) }) });
+/* ⑥ 새 채용 요청 '구분' 줄: [헤드헌팅으로 바꾸기]가 줄 칸 밖(왼쪽 제목 칸 아래)으로 떨어져 글자가 꺾이던 것 → 값 칸 안으로 */
+regAfter("v476 헤드헌팅 바꾸기 자리", function () { [].forEach.call(document.querySelectorAll('[data-act="r381-hh"]'), function (b) { var row = b.parentElement; if (!row || getComputedStyle(row).display !== "grid") return; var cell = [].filter.call(row.children, function (c) { return c !== b && !c.matches('[data-act="r381-keep"], .b.sm.warn') }).pop(); if (!cell || cell === b) return;
+  var mv = [b].concat([].filter.call(row.children, function (c) { return c.matches('[data-act="r381-keep"], .b.sm.warn') })); mv.forEach(function (x) { cell.appendChild(document.createTextNode(" ")); cell.appendChild(x) }) }) });
+/* ⑦ Esc: 창이 여러 개 겹쳐 있으면 맨 위 창 하나만 닫기 (위에 띄운 창 · 인재 창이 한꺼번에 닫히던 것)
+     · 그 창의 [×]를 누른 것과 같게 (저장 안 한 변경 확인도 그대로) · 창이 하나뿐이면 예전 그대로 */
+window.addEventListener("keydown", function (ev) { if (ev.key !== "Escape" || ev.defaultPrevented) return;
+  if ($("#modal").innerHTML || document.querySelector(".holov") || S.pop || S.combo || (typeof RH474 !== "undefined" && RH474)) return;
+  if (typeof B417 !== "undefined" && B417 && (S.pfSel || S.tal417)) return;
+  var t = ev.target; if (t && t.closest && t.closest("details[open] > summary, .rh474p, [role=listbox]")) return;
+  var L = [].filter.call(document.querySelectorAll("aside.pnl"), function (a) { var r = a.getBoundingClientRect(); return r.width > 40 && r.height > 30 }); if (L.length < 2) return;
+  var z = function (e) { var v = 0, x = e; while (x && x !== document.body) { var n = parseInt(getComputedStyle(x).zIndex); if (!isNaN(n)) v = Math.max(v, n); x = x.parentElement } return v };
+  var top = L.reduce(function (a, b) { return z(b) >= z(a) ? b : a }); var c = top.querySelector(":scope > .ph .close, :scope > .ph [data-act$='close']"); if (!c) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); c.click() }, true);
+/* ⑧ 위에 띄운 창(지금 화면 위에 연 창)의 [×]: 그 창만 닫기 (밑에 있던 할 일 창까지 같이 닫히던 것)
+     · 저장 안 한 변경이 있는 창은 예전 그대로 (확인 창) */
+var OVX476 = { att: ["attSel", "attF"], wreq: ["wreqSel", "wreqF"], req: ["reqSel"], rreq: ["rrSel", "rrF", "rrEdit"], pf: ["pfSel", "pfF", "pfW"], talent: ["tal417"], onb: ["onbSel"], comp: ["compSel", "coNew466"], oreq: ["orSel"], osupq: ["sqSel"] };
+window.addEventListener("click", function (ev) { var c = ev.target && ev.target.closest && ev.target.closest('.ph .close[data-act="close"]'); if (!c) return; var a = c.closest("aside.pnl"); if (!a) return;
+  var m = a.querySelector('.ovbar [data-act="ov-menu"]'), keys = m && OVX476[m.dataset.v]; if (!keys) return;
+  if (a.classList.contains("isdirty") || a.querySelector(".dirty:not([hidden])")) return;
+  var n = [].filter.call(document.querySelectorAll("aside.pnl"), function (x) { return x.getBoundingClientRect().width > 40 }).length; if (n < 2) return;
+  ev.preventDefault(); ev.stopImmediatePropagation(); keys.forEach(function (k) { S[k] = null }); if (m.dataset.v === "req") S.reqGroup = false; render() }, true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
