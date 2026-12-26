@@ -3089,6 +3089,8 @@ body.fx480off *{transition:none!important}body.fx480off .ld480::before{animation
 .pfx.vmode select.live480i,.pfx.vmode .live480i select,.pfx.vmode input.live480i:not([type=checkbox]):not([type=radio]),.pfx.vmode .live480i input:not([type=checkbox]):not([type=radio]){background:#fff!important;border-color:var(--line)!important}
 .fxov480{position:fixed;inset:0;background:rgba(20,18,40,.38);display:grid;place-items:center;padding:16px}
 .fxsh480{overflow:hidden;box-sizing:border-box}
+/* v482 노트북 폭(1460 이하)에서 위쪽 줄이 두 줄로 넘어가던 것 */
+@media (max-width:1460px){body:not(.mob) .top{gap:8px 10px;padding:10px 14px}body:not(.mob) .top .spec-tg{font-size:0;gap:4px}body:not(.mob) .top .spec-tg::after{content:"규칙";font-size:12px}body:not(.mob) .top .who{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body:not(.mob) .top .tbtn{padding-left:10px;padding-right:10px}}
 </style>
 </head>
 <body>
@@ -20366,7 +20368,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v481";APP_VER_ON="12/25";APP_NOTE="탭으로 연 창 겹침 · 화면 효과(메뉴 이동 · 탭 바꾸기) · 속도(할 일 · 알림 · 상태 색 다시 계산 줄임)";
+APP_VER="v482";APP_VER_ON="12/25";APP_NOTE="새 버전 [지금 적용] 막힘 · 속도(두 번 그리기 · 계산 보관) · 계약만료 창 연장 가능성 · 메뉴 클릭 효과";
 
 /* ================================================================
    v208
@@ -37294,16 +37296,22 @@ function pf480Label(el) { if (!el || !el.closest) return "?"; var a = el.closest
   var n = el.closest("#nav [data-v]"); if (n) return "메뉴 " + n.dataset.v; var b = el.closest("button,a,tr,label,input,select"); return b ? b.tagName.toLowerCase() + (b.className ? "." + String(b.className).split(" ")[0] : "") : el.tagName.toLowerCase() }
 function pf480Start(ev) { if (!PF480.on && PF480.on !== undefined) return; var t = ev.target; if (ev.type === "keydown" && !/^(Enter|Escape)$/.test(ev.key)) return; if (ev.type === "click" && t && t.closest && t.closest("input[type=text],input[type=search],textarea")) return;
   var F = PF480.cur; if (F && F.user && pf480Now() - F.t0 < 50) return;
-  PF480.cur = { t0: pf480Now(), user: true, label: (ev.type === "change" ? "바꾸기 " : ev.type === "keydown" ? ev.key + " " : "") + pf480Label(t), view: S.view, renders: 0, rms: 0, first: 0, steps: {}, ev: ev.type };
+  var now0 = pf480Now(), ts = ev.timeStamp && ev.timeStamp > 0 && ev.timeStamp <= now0 + 5 && now0 - ev.timeStamp < 10000 ? ev.timeStamp : now0;/* v482 누른 순간부터 (앞선 일로 기다린 시간 포함) */
+  PF480.cur = { t0: ts, h0: now0, user: true, label: (ev.type === "change" ? "바꾸기 " : ev.type === "keydown" ? ev.key + " " : "") + pf480Label(t), view: S.view, renders: 0, rms: 0, first: 0, steps: {}, ev: ev.type };
   pf480Arm() }
-function pf480Arm() { var F = PF480.cur; if (!F) return; clearTimeout(F.tm); F.tm = setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { if (PF480.cur === F) pf480End(F) }) }) }, 0) }
-function pf480End(F) { PF480.cur = null; var tot = pf480Now() - F.t0; if (!F.user && !F.renders) return;
+function pf480Arm() { var F = PF480.cur; if (!F) return; clearTimeout(F.tm); F.tm = setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { if (PF480.cur !== F) return; F.paint = pf480Now(); PF480.cur = null; pf480Settle(F, 0) }) }) }, 0) }
+/* v482 그린 뒤에도 화면이 멈춰 있던 시간(긴 작업)까지 · 150ms 동안 긴 작업이 없으면 끝 */
+var LT480 = [], TK480 = [];
+try { new PerformanceObserver(function (l) { l.getEntries().forEach(function (e) { LT480.push({ s: e.startTime, d: e.duration }); if (LT480.length > 300) LT480.shift() }) }).observe({ type: "longtask", buffered: true }) } catch (e) {}
+function pf480Settle(F, n) { setTimeout(function () { var end = F.paint; LT480.forEach(function (e) { if (e.s + e.d > F.t0 && e.s + e.d > end) end = e.s + e.d }); var quiet = pf480Now() - end;
+  if (quiet < 150 && n < 20) { pf480Settle(F, n + 1); return } F.busyEnd = end; F.after = Math.max(0, end - F.paint); F.tasks = TK480.filter(function (t) { return t.s >= F.t0 - 5 && t.s <= end + 5 });/* 누른 뒤 ~ 한가해질 때까지 따로 돈 작업 */ pf480End(F) }, 160) }
+function pf480End(F) { if (PF480.cur === F) PF480.cur = null; var tot = (F.busyEnd || pf480Now()) - F.t0; if (!F.user && !F.renders) return;
   var key = F.user ? F.label : "(자동 다시 그리기)";
   if (F.user) { var A = PF480.acts[key] || (PF480.acts[key] = { n: 0, tot: 0, max: 0, view: {} }); A.n++; A.tot += tot; if (tot > A.max) A.max = tot; A.view[S.view] = 1 } else { PF480.auto.n++; PF480.auto.tot += F.rms; if (F.rms > PF480.auto.max) PF480.auto.max = F.rms }
   var ms = F.user ? tot : F.rms; if (ms < PF480.th) return;
   var top = Object.keys(F.steps).map(function (k) { return [k, F.steps[k]] }).filter(function (x) { return x[1] >= 8 }).sort(function (a, b) { return b[1] - a[1] }).slice(0, 4);
   var s = function (v) { return (v / 1000).toFixed(2) };
-  var line = (F.user ? "[느림] " + F.label : "[느림·자동] 다시 그리기") + " · 화면 " + (F.view && F.view !== S.view ? F.view + "→" + S.view : S.view) + " · " + (F.user ? "전체 " + s(tot) + "초 (처리 " + s(F.first ? F.first - F.t0 : tot) + " · 그리기 " + s(F.rms) + " · " + F.renders + "번)" : s(F.rms) + "초") + (top.length ? " · 느린 곳: " + top.map(function (x) { return x[0] + " " + s(x[1]) }).join(" / ") : "");
+  var line = (F.user ? "[느림] " + F.label : "[느림·자동] 다시 그리기") + " · 화면 " + (F.view && F.view !== S.view ? F.view + "→" + S.view : S.view) + " · " + (F.user ? "전체 " + s(tot) + "초 (" + (F.h0 - F.t0 >= 30 ? "기다림 " + s(F.h0 - F.t0) + " · " : "") + "처리 " + s(F.first ? F.first - F.h0 : (F.paint || pf480Now()) - F.h0) + " · 그리기 " + s(F.rms) + " · " + F.renders + "번" + (F.after >= 30 ? " · 그린 뒤 " + s(F.after) : "") + ")" : s(F.rms) + "초") + (top.length ? " · 느린 곳: " + top.map(function (x) { return x[0] + " " + s(x[1]) }).join(" / ") : "") + (F.tasks && F.tasks.length ? " · 따로 돈 작업: " + F.tasks.sort(function (a, b) { return b.d - a.d }).slice(0, 3).map(function (t) { return t.n + " " + s(t.d) }).join(" / ") : "");
   PF480.slow.push({ at: new Date().toTimeString().slice(0, 8), line: line, ms: Math.round(ms) }); if (PF480.slow.length > 200) PF480.slow.shift();
   try { console.log("%c" + line, "color:" + (ms >= 600 ? "#C2410C" : "#6D28D9")) } catch (e) {} }
 ["click", "change", "keydown"].forEach(function (k) { window.addEventListener(k, pf480Start, true) });
@@ -37344,10 +37352,12 @@ try { window.vwPerf = vwPerf; window.vwPerfReset = vwPerfReset } catch (e) {}
    ⑥ 알림 › 공유 알림 [열기]: 조율 알림 → 그 채용 요청의 조율 · 수급 요청 · 계약카운트 알림 → 그 채용 요청 (예전: 늘 기업 정보)
    ================================================================ */
 /* ---------- ④ 누르는 순간 메뉴 탭 상태 ---------- */
-function tb479PreOk() { var p = TB479.pre; if (!p || p.act !== TB479.act || Date.now() - p.t > 2500) return null; return p }
+function tb479PreOk() { var p = TB479.pre; if (!p || p.act !== TB479.act || Date.now() - p.t > 2500) return null; if (p.shallow) { var o = {}; Object.keys(p.snap).forEach(function (k) { if (tb479Skip(k)) return; try { o[k] = tb479Cl(p.snap[k]) } catch (e) {} }); p.snap = o; p.shallow = 0 } return p }
+/* v482 클릭마다 화면 상태 전체를 깊게 복사하던 것 → 얕은 복사만 (깊은 복사는 기록 탭을 만들 때만) */
 window.addEventListener("click", function (ev) { if (!tb479On()) return; var c = tb479Cur(); if (c && c.rk !== "menu") { TB479.pre = null; return }
-  var e = ev.target; if (e && e.closest && e.closest("#tb479,.tb479pop,#tb479lim")) return;
-  try { TB479.pre = { act: TB479.act, snap: tb479Snap(), tbl: tb479Cl(TBL), sy: window.scrollY, t: Date.now() } } catch (x) { TB479.pre = null } }, true);
+  var e = ev.target; if (e && e.closest && e.closest("#tb479,.tb479pop,#tb479lim")) return; var pf = typeof pf480Now === "function" ? pf480Now() : 0;
+  try { TB479.pre = { act: TB479.act, snap: Object.assign({}, S), tbl: tb479Cl(TBL), sy: window.scrollY, t: Date.now(), shallow: 1 } } catch (x) { TB479.pre = null }
+  if (pf && typeof pf480Step === "function") pf480Step("v480 탭 · 누르기 직전 기억 (클릭)", pf480Now() - pf) }, true);
 /* 필터 자동 기억은 1번 탭에서만 */
 savePrefs = (function (p) { return function () { if (tb479On() && TB479.act !== "menu") return; return p.apply(this, arguments) } })(savePrefs);
 
@@ -37523,10 +37533,8 @@ regAfter("v480 효과", function () { if (!fx480On()) return; var user = fx480Us
   if (tabSw && user) { var full = document.querySelector("aside.tb479full"); var tg = full ? [full] : (m ? [].filter.call(m.children, function (c) { return c.id !== "tb479" && !c.matches("aside.pnl") }).slice(0, 6) : []); tg.forEach(function (el) { fxA(el, [{ opacity: 0 }, { opacity: 1 }], 1) }) }
   /* 1 메뉴 이동 */
   else if (viewSw && user && m) { [].filter.call(m.children, function (c) { return c.id !== "tb479" && !c.matches("aside.pnl") }).slice(0, 6).forEach(function (el) { fxA(el, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 1.4) }) }
-  /* 2 사이드바 표시 */
-  var nb = document.querySelector("#nav .navi.on"); if (nb && FX480.nav && FX480.navV !== nb.dataset.v && user) { var r1 = FX480.nav, r2 = nb.getBoundingClientRect(); if (Math.abs(r1.top - r2.top) > 2 && Math.abs(r1.top - r2.top) < window.innerHeight) {
-      var g = document.createElement("div"); g.className = "fxnav480"; g.style.cssText = "position:fixed;left:" + r2.left + "px;top:" + r2.top + "px;width:" + r2.width + "px;height:" + r2.height + "px"; document.body.appendChild(g);
-      var an = fxA(g, [{ transform: "translateY(" + (r1.top - r2.top) + "px)", opacity: .55 }, { transform: "none", opacity: 0 }], 1.5); if (an) fx480Done(an, function () { g.remove() }); else g.remove() } }
+  /* 2 사이드바 표시 (v482 A안: 새 메뉴 칸의 색이 제자리에서 0.15초 동안 채워짐 · 따라오는 잔상 없음) */
+  var nb = document.querySelector("#nav .navi.on"); if (nb && FX480.navV && FX480.navV !== nb.dataset.v && user) { var cs = getComputedStyle(nb), bg = cs.backgroundColor, m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(bg), soft = m ? "rgba(" + m[1] + "," + m[2] + "," + m[3] + ",0.14)" : "rgba(88,76,157,0.12)"; fxA(nb, [{ backgroundColor: soft, color: bg }, { backgroundColor: bg, color: cs.color }], 0.75, { easing: "ease-out" }) }/* 메뉴 묶음 색(보라 · 주황 · 초록) 그대로 옅게 → 진하게 */
   /* 4 · 5 창 · 상세 패널 열고 닫기 */
   if (!tabSw) { var O = fx480Ovs(), P = FX480.ov || {}, opened = Object.keys(O).filter(function (k) { return !P[k] }), closed = Object.keys(P).filter(function (k) { return !O[k] });
     var swap = opened.length && closed.length; /* 같은 창 안에서 내용만 바뀜 (이전 · 다음 등) → 효과 없음 */
@@ -37609,7 +37617,7 @@ function fx480Err(m) { var a = document.activeElement, f = a && a.matches && a.m
 
 /* 17 지우기 → [되돌리기] (5초 동안 서버에 안 보냄) */
 var UD480 = { pre: null, hold: 0, rm: null, tm: 0 };
-window.addEventListener("click", function (ev) { if (!fx480On() || (ev.target.closest && ev.target.closest("#ud480"))) return; try { var o = {}; TB.forEach(function (d) { if (d.ro || !Array.isArray(DB[d.k]) || d.k === "logs") return; o[d.k] = DB[d.k].slice() }); UD480.pre = { t: Date.now(), a: o, dq: typeof DIRECT_Q !== "undefined" && DIRECT_Q ? DIRECT_Q.length : 0 } } catch (e) { UD480.pre = null } }, true);
+window.addEventListener("click", function (ev) { if (!fx480On() || (ev.target.closest && ev.target.closest("#ud480"))) return; var pf0 = typeof pf480Now === "function" ? pf480Now() : 0; try { var o = {}; TB.forEach(function (d) { if (d.ro || !Array.isArray(DB[d.k]) || d.k === "logs") return; o[d.k] = DB[d.k].slice() }); UD480.pre = { t: Date.now(), a: o, dq: typeof DIRECT_Q !== "undefined" && DIRECT_Q ? DIRECT_Q.length : 0 } } catch (e) { UD480.pre = null } if (pf0 && typeof pf480Step === "function") pf480Step("v480 되돌리기 준비 (클릭)", pf480Now() - pf0) }, true);
 regAfter("v480 효과 · 지운 기록 되돌리기", function () { var p = UD480.pre; if (!p || Date.now() - p.t > 700 || (typeof SYNC !== "undefined" && SYNC && SYNC.run)) return; var rm = [], n = 0;/* 누른 바로 뒤에 빠진 줄만 (다른 사람이 지운 줄이 실시간으로 빠진 것은 아님) */
   Object.keys(p.a).forEach(function (k) { var A = p.a[k], B = DB[k]; if (!Array.isArray(B) || B.length >= A.length) return; var ids = {}; B.forEach(function (x) { if (x && x.id != null) ids[x.id] = 1 }); A.forEach(function (x, i) { if (x && x.id != null && !ids[x.id]) { rm.push({ k: k, i: i, row: x }); n++ } }) });
   if (!n) return; UD480.pre = null; if (n > 50 || (typeof DIRECT_Q !== "undefined" && DIRECT_Q && DIRECT_Q.length > p.dq)) return;
@@ -37655,20 +37663,24 @@ loadAll = (function (p) { return function () { var r = p.apply(this, arguments);
 if (typeof idx === "function") idx = (function (p) { return function () { dv481Bump(); return p.apply(this, arguments) } })(idx);
 
 /* ---------- 할 일 계산: 읽은 화면 상태까지 같으면 다시 씀 ---------- */
-var BT481 = { v: null, deps: null, at: 0, res: null, hit: 0, miss: 0 };
-function bt481Same() { if (!BT481.res || BT481.v !== dv481() || Date.now() - BT481.at > 20000) return false; var D = BT481.deps; for (var k in D) { var cur; try { cur = JSON.stringify(S[k]) } catch (e) { return false } if (cur !== D[k]) return false } return true }
+var BT481 = { list: [], res: null, hit: 0, miss: 0 };
+function bt481J(v) { if (v === undefined || v === null || v === false || v === "" || v === 0) return "∅"; try { return JSON.stringify(v) } catch (e) { return String(Math.random()) } }/* v482 없음 · false · 빈 값은 같게 (S.tdHoldV 가 undefined ↔ false 로 오가며 매번 새로 계산하던 것) */
+function bt481Ok(e) { if (!e || !e.res) return false; if (e.v !== dv481()) { BT481.why = "데이터"; return false } if (Date.now() - e.at > 20000) { BT481.why = "20초"; return false } var D = e.deps; for (var k in D) { if (bt481J(S[k]) !== D[k]) { BT481.why = "S." + k; return false } } return true }
+/* v482 보관본을 4개까지 (계산 중에 잠깐 상태를 바꿔 다시 부르는 곳이 있어 하나만 두면 번갈아 새로 계산하던 것) */
+function bt481Same() { var L = BT481.list || []; for (var i = 0; i < L.length; i++) if (bt481Ok(L[i])) { BT481.res = L[i].res; return true } return false }
 buildTodos = (function (p) { return function () { if (arguments.length || typeof Proxy === "undefined") return p.apply(this, arguments);
   if (bt481Same()) { BT481.hit++; return BT481.res.slice() }
   var v = dv481(), S0 = S, rd = {}; S = new Proxy(S0, { get: function (t, k) { if (typeof k === "string" && !(k in rd)) rd[k] = 1; return t[k] } });
   var res; try { res = p.apply(this, arguments) } finally { S = S0 }
   ["me", "role", "scope", "mgr", "absMode", "deputy"].forEach(function (k) { rd[k] = 1 }); Object.keys(S0).forEach(function (k) { if (/^(td|todo|tp|tc|my)/.test(k)) rd[k] = 1 });/* 기본으로 보는 상태 (안쪽 계산이 미리 저장돼 있어 못 읽은 경우 대비) */
-  var D = {}; Object.keys(rd).forEach(function (k) { try { D[k] = JSON.stringify(S0[k]) } catch (e) { D[k] = Math.random() } });
-  BT481 = { v: v, deps: D, at: Date.now(), res: res, hit: BT481.hit, miss: BT481.miss + 1 }; return Array.isArray(res) ? res.slice() : res } })(buildTodos);
+  var D = {}; Object.keys(rd).forEach(function (k) { D[k] = bt481J(S0[k]) });
+  var W = BT481.whys || {}; if (BT481.why) W[BT481.why] = (W[BT481.why] || 0) + 1; var L = (BT481.list || []).filter(function (e) { return e.v === v }); L.unshift({ v: v, deps: D, at: Date.now(), res: res }); if (L.length > 4) L.length = 4;
+  BT481 = { list: L, res: res, hit: BT481.hit, miss: BT481.miss + 1, whys: W, why: null }; return Array.isArray(res) ? res.slice() : res } })(buildTodos);
 
 /* ---------- 알림 확인: 잠깐 뒤에 · 데이터 그대로면 20초에 한 번 ---------- */
 var NS481 = { v: null, at: 0, me: null, q: 0 };
 if (typeof nScan === "function") nScan = (function (p) { return function (quiet) { if (arguments.length > 1 && arguments[1] === "now481") return p.call(this, quiet);
-  var v = dv481() + "|" + (typeof NOTI !== "undefined" ? NOTI.srv : ""); if (NS481.v === v && NS481.me === S.me && Date.now() - NS481.at < 20000) return; if (NS481.q) return;
+  var v = dv481() + "|" + (typeof NOTI !== "undefined" ? NOTI.srv : ""); if (NS481.v === v && NS481.me === S.me && Date.now() - NS481.at < 20000) return; if (NS481.q) return; var idle = Date.now() - (typeof FX480 !== "undefined" ? FX480.ut : 0); if (idle < 1000) { clearTimeout(NS481.w); NS481.w = setTimeout(function () { nScan(quiet) }, 1050 - idle); return }/* v482 누른 직후 1초는 알림 확인을 미룸 */
   var self = this; NS481.q = (window.requestIdleCallback || function (f) { return setTimeout(f, 60) })(function () { NS481.q = 0; NS481.v = dv481() + "|" + (typeof NOTI !== "undefined" ? NOTI.srv : ""); NS481.me = S.me; NS481.at = Date.now(); try { p.call(self, quiet); if (typeof nBell === "function") nBell(); if (typeof NOTI !== "undefined" && NOTI.drw && typeof nPaint === "function") nPaint() } catch (e) {} }, { timeout: 400 }) } })(nScan);
 
 if (typeof nSave === "function") nSave = (function (p) { return function () { NS481.v = null; return p.apply(this, arguments) } })(nSave);/* 알림 설정을 바꾸면 바로 다시 확인 */
@@ -37701,6 +37713,88 @@ setTimeout(function () { try {
     if (typeof candTidy === "function") candTidy = pf480Wrap("(안쪽) candTidy", candTidy);
     if (typeof fillLateN === "function") fillLateN = pf480Wrap("(안쪽) fillLateN", fillLateN);
   } catch (e) {} }, 0);
+
+/* ================================================================
+   v482 ① 새 버전 [지금 적용]이 '이유 문구만 계속' 뜨던 것
+     · 원인: 채용 요청 창 · 탭처럼 보기만 해도 '작성 중'으로 잡혀 막힘 · 저장 대기가 안 풀리면 끝없이 기다림
+     · 이제: 창 · 탭 · 쓰던 내용(화면 상태의 글 · 목록까지)을 새로고침 뒤 그대로 되살리니 열린 창 · 작성 중은 막지 않음
+       - 입력 중인 칸은 적용 직전에 칸에서 나가게 해서(blur) 쓰던 글을 먼저 담음
+       - 저장 대기면 먼저 저장하고 끝나면 바로 적용 · 10초 넘게 안 되면 '저장이 안 되고 있어요' + 이유
+       - 막는 것은 '확인 창이 떠 있을 때'(무엇을 고를지 사람이 정해야 함) 와 '불러오는 중' 뿐 · 막히면 무엇 때문인지 띠 · 콘솔에
+       - 10초 넘게 막혀 있으면 [그래도 지금 적용]
+   ================================================================ */
+var VUP482 = { since: 0, why: "", saveAt: 0 };
+function vup482Modal() { var m = $("#modal"); if (!m || !m.innerHTML.trim()) return ""; var d = m.querySelector(".dlg") || m; var t = d.getAttribute("aria-label") || ((d.querySelector("h2,h3") || {}).textContent || "").trim(); return t.slice(0, 30) || "창" }
+function vup482Block() { if (LIVE && !READY) return "불러오는 중이에요";
+  if (LIVE && (persisting || pending || dirty)) { if (!VUP482.saveAt) VUP482.saveAt = Date.now(); try { if (!persisting && typeof persist === "function") persist() } catch (e) {}
+    if (Date.now() - VUP482.saveAt > 10000) return "저장이 안 되고 있어요" + (typeof SAVEST !== "undefined" && SAVEST ? " (" + String(SAVEST).slice(0, 40) + ")" : "") + " · 저장되면 바로 적용돼요"; return "저장 중이에요 · 끝나면 바로 적용돼요" }
+  VUP482.saveAt = 0; var md = vup482Modal(); if (md) return "열린 창: " + md + " · 닫으면 바로 적용돼요"; return "" }
+vupSafe = function () { return !vup482Block() };
+vupWhy = function () { return vup482Block() || "곧 적용돼요" };
+/* 쓰던 내용까지 담기: 화면 상태의 글 · 목록(작은 것) */
+vupState = (function (p) { return function () { var u = p.apply(this, arguments), O = {}, tot = 0; Object.keys(S).forEach(function (k) { var v = S[k]; if (v === null || typeof v !== "object" || /^_/.test(k)) return; try { var j = JSON.stringify(v); if (j && j.length < 200000 && tot + j.length < 2000000) { O[k] = JSON.parse(j); tot += j.length } } catch (e) {} }); u.SO = O; return u } })(vupState);
+vupRestore = (function (p) { return function () { try { var st = VUP_UI; if (st && st.ui && st.ui.SO) { st.ui.S = st.ui.S || {}; Object.keys(st.ui.SO).forEach(function (k) { if (k !== "me" && k !== "role") st.ui.S[k] = st.ui.SO[k] }) } } catch (e) {} return p.apply(this, arguments) } })(vupRestore);
+vupApply = (function (p) { return function () { var a = document.activeElement, self = this, args = arguments; if (a && a !== document.body && a.blur) { try { a.dispatchEvent(new Event("change", { bubbles: true })) } catch (e) {} a.blur() } setTimeout(function () { p.apply(self, args) }, 60) } })(vupApply);
+/* 막혀 있으면 이유 · 10초 넘으면 [그래도 지금 적용] */
+vupTry = (function (p) { return function (force) { var r = p.apply(this, arguments); try { if (VUP.ready && VUP.force && !VUP.going) { var w = vup482Block(); if (w) { if (!VUP482.since) VUP482.since = Date.now(); if (w !== VUP482.why) { VUP482.why = w; console.info("[v482] 새 버전 적용 대기: " + w) }
+        var t = document.querySelector("#vupbar .vupw"); if (t) t.textContent = " · " + w; var bar = document.getElementById("vupbar");
+        if (bar && Date.now() - VUP482.since > 10000 && !(LIVE && (persisting || pending || dirty))/* 저장 안 된 내용이 있으면 [그래도]는 안 보임 (내용이 날아가지 않게) */ && !bar.querySelector('[data-act="vup-force482"]')) bar.insertAdjacentHTML("beforeend", '<button class="btn xs" data-act="vup-force482" title="열린 창은 닫고, 쓰던 내용은 담아서 적용해요">그래도 지금 적용</button>') } else VUP482.since = 0 } } catch (e) {} return r } })(vupTry);
+regActs({ "vup-force482": function () { if (LIVE && (persisting || pending || dirty)) { toast("저장이 끝나야 적용할 수 있어요"); return true } try { var m = $("#modal"); if (m) m.innerHTML = "" } catch (e) {} if (typeof vupApply === "function") vupApply(); return true } });
+
+/* ================================================================
+   v482 속도 ③ (v481 콘솔 기록을 보고)
+   · 콘솔 기록: 그린 뒤 따로 도는 작업(예약 작업 · 잠깐 뒤 작업)도 15ms 넘으면 이름@줄 로 남김
+   · 두 번 그리기 → 한 번: 알림 · 조율 [열기](noti-go · tk-go), 영업 채용 요청 바로가기(s-rrlist), 화면 바꾸기(navmode)
+     - 메뉴로 옮기며 한 번, 기록을 열며 또 한 번 그리던 것 → 앞의 것은 건너뛰고 마지막 한 번만
+   · 같은 데이터면 지난 결과: 계약만료 계산(x290Rows · expRows) · 충족입사 목록(fillRows) · 인재 풀 목록(uniRows)
+     - 데이터 번호(DVER481) + 표 필터 + 그 계산이 읽은 화면 상태(S)가 같을 때만
+   ================================================================ */
+/* ---------- 그린 뒤 작업 이름 ---------- */
+(function () { var ST = window.setTimeout, RI = window.requestIdleCallback;
+  function nm(fn, err) { var n = fn && fn.name ? fn.name : ""; var ln = ""; try { var L = String(err && err.stack || "").split("\n"); for (var i = 1; i < L.length; i++) { if (/v482b|pf480|setTimeout|requestIdleCallback/.test(L[i])) continue; var m = /:(\d+):\d+\)?\s*$/.exec(L[i]); if (m) { ln = "@" + m[1]; break } } } catch (e) {} return (n || "익명") + ln }
+  function wrap(fn, err) { if (typeof fn !== "function") return fn; return function () { var t = pf480Now(); try { return fn.apply(this, arguments) } finally { var d = pf480Now() - t; if (d >= 15) { TK480.push({ s: t, d: d, n: nm(fn, err) }); if (TK480.length > 300) TK480.shift() } } } }
+  window.setTimeout = function (fn, ms) { var a = [].slice.call(arguments); a[0] = wrap(fn, new Error()); return ST.apply(window, a) };
+  if (RI) window.requestIdleCallback = function (fn, o) { return RI.call(window, wrap(fn, new Error()), o) } })();
+
+/* ---------- 두 번 그리기 → 한 번 ---------- */
+var RB482 = { arm: false, pend: false, n: 0 }, RB482L = /^(noti-go|tk-go|s-rrlist|navmode)$/;
+function rb482Flush() { if (!RB482.arm) return; RB482.arm = false; if (RB482.pend) { RB482.pend = false; render() } }
+window.addEventListener("click", function (ev) { var a = ev.target && ev.target.closest && ev.target.closest("[data-act]"); if (!a || !RB482L.test(a.dataset.act)) return; RB482.arm = true; RB482.pend = false; RB482.skipped = false; setTimeout(rb482Flush, 0) }, true);
+window.addEventListener("click", function () { rb482Flush() }, false);/* 모든 처리가 끝난 뒤 (맨 바깥) */
+render = (function (p) { return function () { if (RB482.arm && !RB482.skipped) { RB482.skipped = true; RB482.pend = true; RB482.n++; return } RB482.pend = false; return p.apply(this, arguments) } })(render);
+
+/* ---------- 같은 데이터면 지난 결과 ---------- */
+function tbl482() { try { if (typeof RC !== "undefined" && RC) { if (RC.__tbl482 == null) RC.__tbl482 = JSON.stringify(TBL); return RC.__tbl482 } return JSON.stringify(TBL) } catch (e) { return String(Math.random()) } }
+var MM482 = {};
+function memo482(nm, fn) { var C = { v: null, m: {} }; MM482[nm] = { hit: 0, miss: 0 }; return function () { if (typeof Proxy === "undefined") return fn.apply(this, arguments); var key; try { key = JSON.stringify([].slice.call(arguments)) } catch (e) { return fn.apply(this, arguments) }
+  var v = dv481() + "|" + tbl482(); if (C.v !== v) C = { v: v, m: {} }; var e = C.m[key], st = MM482[nm];
+  if (e) { var same = true; for (var k in e.d) { if (bt481J(S[k]) !== e.d[k]) { same = false; break } } if (same) { st.hit++; return Array.isArray(e.r) ? e.r.slice() : e.r } }
+  st.miss++; var S0 = S, rd = {}; S = new Proxy(S0, { get: function (t, k) { if (typeof k === "string") rd[k] = 1; return t[k] } }); var r; try { r = fn.apply(this, arguments) } finally { S = S0 }
+  var D = {}; Object.keys(rd).forEach(function (k) { D[k] = bt481J(S0[k]) }); C.m[key] = { r: r, d: D }; return Array.isArray(r) ? r.slice() : r } }
+/* 보관한 결과를 다시 쓸 때도 위에서 화면 상태를 하나씩 읽으며 비교하므로, 바깥 계산(할 일 등)의 기억에도 그대로 남음 */
+if (typeof x290Rows === "function") x290Rows = memo482("x290Rows", x290Rows);
+if (typeof expRows === "function") expRows = memo482("expRows", expRows);
+if (typeof fillRows === "function") fillRows = memo482("fillRows", fillRows);
+if (typeof uniRows === "function") uniRows = memo482("uniRows", uniRows);
+
+/* ---------- 표 정리(v206 tblTidy): 너비를 재는 부분은 다음 화면 그릴 때 한 번에 ----------
+   그리는 도중에 너비를 재면 브라우저가 그 자리에서 배치를 한 번 더 계산함 (나중 단계가 또 바꾸면 두 번) */
+if (typeof tblTidy === "function") tblTidy = (function () { var raf = 0; return function () { var m = $("#main"); if (!m) return;
+  [].forEach.call(document.querySelectorAll("#main .box table tbody td, .pnl table.mini tbody td"), function (td) { if (td.dataset.tidy) return; td.dataset.tidy = 1; if (td.querySelector("input,select,textarea,button,.b")) return; var t = td.textContent.replace(/\s+/g, " ").trim(); if (t.length > 36) { td.title = t; td.innerHTML = '<div class="clamp2">' + td.innerHTML + "</div>" } });
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { var m2 = $("#main"); if (!m2) return; [].forEach.call(m2.querySelectorAll(".box table"), function (t) { var bx = t.closest(".box"); if (!bx || t.scrollWidth <= bx.clientWidth + 4) return; var ths = [].slice.call(t.querySelectorAll("thead th")); var ni = ths.findIndex(function (th) { return /^(이름|근로자|후보자|입사자|성명|기관)/.test(th.textContent.trim()) }); if (ni < 0) return; var X = [], left = 0; for (var i = 0; i <= ni; i++) { X.push(left); if (i < ni) left += ths[i].getBoundingClientRect().width }
+    [].forEach.call(t.querySelectorAll("tr"), function (tr) { var c = tr.children[ni]; if (!c) return; c.classList.add("stick"); c.style.left = X[ni] + "px"; for (var j = 0; j < ni; j++) { var d = tr.children[j]; if (d) { d.classList.add("stick"); d.style.left = X[j] + "px" } } }) }) }) } })();
+
+/* ================================================================
+   v482 계약만료 창(계약만료 진행)에도 '연장 가능성 높음' · '기업 이력 · 보통 N개월에 종료'
+     · 기준은 채용 대시보드와 같음 (같은 기업 · 같은 직무 지난 근로자 3명 이상 · 60% · ±1개월 · 관리자 기준 바꾸기 그대로)
+     · 칩에 마우스를 올리면 근거 (지난 n명 중 m명 …)
+   ================================================================ */
+xmPaint = (function (p) { return function () { var r = p.apply(this, arguments); try { var M = S.xm; if (!M) return r; var e = emp(M.eid); if (!e) return r;
+  var d = document.querySelector('#modal .dlg-xm .ph .tags'); if (!d || d.querySelector(".xm482")) return r;
+  var x = xOf(M.eid) || {}, t = (typeof xmTerm === "function" ? xmTerm(M.eid, x) : null) || curTerm(M.eid); var h = typeof rp479Hist === "function" && t ? rp479Hist(e, t) : null; if (!h) return r;
+  d.insertAdjacentHTML("beforeend", '<span class="b sm ' + (h.k === "ext" ? "ok" : "warn") + ' tip xm482" tabindex="0" data-tip="' + esc(h.tip) + '">' + esc(h.k === "ext" ? "연장 가능성 높음" : h.t) + '</span>') } catch (e) {} return r } })(xmPaint);
+/* v482 위쪽 이름이 좁은 화면에서 줄어들면 마우스를 올려 전체 보기 */
+regAfter("v482 위쪽 이름 전체", function () { var w = document.querySelector("#top .who"); if (w && !w.title) w.title = w.textContent.trim() });
 
 /* ============ 렌더 ============ */
 function renderMain(){
