@@ -3048,7 +3048,7 @@ body.tb479cal #modal .dlg-cal>.ph .close{display:none}
 .rp479f .h{font-size:13px;margin-right:4px;color:var(--p)}.rp479f .rpj.on{background:var(--p);color:#fff;border-color:var(--p)}.rp479f .rpj.on em{color:#fff}
 /* v480 탭 정리 · 겹침 순서 · 창 안 탭 · 사이드바 */
 body.tb479rec #tb479{z-index:40}/* 알림 창(91) · 펼침 메뉴 · 창(50)보다 아래 · 상세 패널(31)보다 위 */
-aside.pnl.tb479full>*{min-height:max-content}/* 탭으로 연 창에서 창 안 탭(후보 · 조율 · 요청 정보)이 1px 로 접히던 것 */
+aside.pnl.tb479full{display:block!important}/* v481 탭으로 연 창은 위에서 아래로 쌓기 (높이 고정 + 줄 나눔 배치 때문에 창 안 탭이 접히거나 긴 칸이 아래 칸과 겹치던 것) */
 .tb479pins .pinlab{align-self:center;font-size:13px;margin:0 1px 0 4px;opacity:.85;cursor:help}
 .tb479t.pin{background:#E6E2F6}
 .tb479t.ren{max-width:340px}.tb479t .tb480nm{flex:1 1 auto;min-width:120px;width:220px;height:24px;border:1.5px solid var(--p);border-radius:6px;padding:0 6px;font:inherit;font-size:13px;color:var(--ink);background:#fff;outline:none}
@@ -20366,7 +20366,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v480";APP_VER_ON="12/25";APP_NOTE="탭 정리(메뉴 새 탭 · 이름 바꾸기 · 끌어서 고정 · 번호 위치) · 화면 효과 · 사이드바 따로 스크롤 · 바로 반영 칸 · 속도 · 콘솔 느린 동작 기록";
+APP_VER="v481";APP_VER_ON="12/25";APP_NOTE="탭으로 연 창 겹침 · 화면 효과(메뉴 이동 · 탭 바꾸기) · 속도(할 일 · 알림 · 상태 색 다시 계산 줄임)";
 
 /* ================================================================
    v208
@@ -37462,8 +37462,8 @@ var NAV480 = { y: 0 };
 function nav480El() { return document.getElementById("nav") }
 function nav480Fit() { var n = nav480El(); if (!n || document.body.classList.contains("mob")) { if (n) n.style.maxHeight = ""; return } var top = n.getBoundingClientRect().top; n.style.maxHeight = Math.max(240, window.innerHeight - Math.max(0, top)) + "px";
   var sc = n.scrollHeight > n.clientHeight + 2; n.classList.toggle("sc480t", sc && n.scrollTop > 2); n.classList.toggle("sc480b", sc && n.scrollTop + n.clientHeight < n.scrollHeight - 2) }
-regBefore("v480 사이드바 위치 기억", function () { var n = nav480El(); if (n) NAV480.y = n.scrollTop });
-regAfter("v480 사이드바 위치 되살림", function () { var n = nav480El(); if (!n) return; if (!document.body.classList.contains("mob") && Math.abs(n.scrollTop - NAV480.y) > 1) n.scrollTop = NAV480.y; nav480Fit() });
+/* v481 위치는 사이드바를 스크롤할 때만 기억 (그릴 때마다 읽지 않음) */
+regAfter("v480 사이드바 위치 되살림", function () { var n = nav480El(); if (!n) return; if (!document.body.classList.contains("mob")) n.scrollTop = NAV480.y;/* v481 읽지 않고 바로 넣기 (읽으면 브라우저가 그리기를 기다림) */ cancelAnimationFrame(NAV480.raf); NAV480.raf = requestAnimationFrame(nav480Fit) });
 window.addEventListener("scroll", nav480Fit, { passive: true }); window.addEventListener("resize", nav480Fit);
 document.addEventListener("scroll", function (ev) { if (ev.target && ev.target.id === "nav") { NAV480.y = ev.target.scrollTop; nav480Fit() } }, true);
 
@@ -37508,7 +37508,7 @@ function fx480RowKey(tr) { var d = tr.dataset; return (d.act || "") + ":" + (d.i
 var NUM480 = "#nav .cnt, .rd2c b, .tcc b, .v361tot b, .ptabs .cnt, .tabs .c, .stat b";
 
 regBefore("v480 효과 · 그리기 전 기억", function () { if (!fx480On()) return; try {
-  FX480.pv = S.view; FX480.pact = typeof TB479 !== "undefined" ? TB479.act : null; var n = document.querySelector("#nav button.on"); FX480.nav = n ? n.getBoundingClientRect() : null; FX480.navV = n ? n.dataset.v : null;
+  /* v481 이전 메뉴 · 탭은 그린 뒤에 기억 (그리기 직전엔 이미 새 값이라 늘 '안 바뀜'이던 것) */ var n = document.querySelector("#nav .navi.on"); FX480.nav = n ? n.getBoundingClientRect() : null; FX480.navV = n ? n.dataset.v : null;
   FX480.ov = {}; var O = fx480Ovs(); Object.keys(O).forEach(function (k) { FX480.ov[k] = { el: O[k], r: O[k].getBoundingClientRect() } });
   FX480.tbl = ""; try { FX480.tbl = JSON.stringify(TBL) } catch (e) {}
   var m = document.getElementById("main"), user = fx480User(); FX480.rows = null; FX480.rowKeys = null; FX480.nums = null;
@@ -37524,7 +37524,7 @@ regAfter("v480 효과", function () { if (!fx480On()) return; var user = fx480Us
   /* 1 메뉴 이동 */
   else if (viewSw && user && m) { [].filter.call(m.children, function (c) { return c.id !== "tb479" && !c.matches("aside.pnl") }).slice(0, 6).forEach(function (el) { fxA(el, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 1.4) }) }
   /* 2 사이드바 표시 */
-  var nb = document.querySelector("#nav button.on"); if (nb && FX480.nav && FX480.navV !== nb.dataset.v && user) { var r1 = FX480.nav, r2 = nb.getBoundingClientRect(); if (Math.abs(r1.top - r2.top) > 2 && Math.abs(r1.top - r2.top) < window.innerHeight) {
+  var nb = document.querySelector("#nav .navi.on"); if (nb && FX480.nav && FX480.navV !== nb.dataset.v && user) { var r1 = FX480.nav, r2 = nb.getBoundingClientRect(); if (Math.abs(r1.top - r2.top) > 2 && Math.abs(r1.top - r2.top) < window.innerHeight) {
       var g = document.createElement("div"); g.className = "fxnav480"; g.style.cssText = "position:fixed;left:" + r2.left + "px;top:" + r2.top + "px;width:" + r2.width + "px;height:" + r2.height + "px"; document.body.appendChild(g);
       var an = fxA(g, [{ transform: "translateY(" + (r1.top - r2.top) + "px)", opacity: .55 }, { transform: "none", opacity: 0 }], 1.5); if (an) fx480Done(an, function () { g.remove() }); else g.remove() } }
   /* 4 · 5 창 · 상세 패널 열고 닫기 */
@@ -37551,7 +37551,7 @@ regAfter("v480 효과", function () { if (!fx480On()) return; var user = fx480Us
   if (!user && FX480.nums && !tabSw && !viewSw) { var N = document.querySelectorAll(NUM480); if (N.length === FX480.nums.length) [].forEach.call(N, function (x, i) { if (x.textContent !== FX480.nums[i] && /\d/.test(x.textContent)) fxA(x, [{ backgroundColor: "#FFE7A8", boxShadow: "0 0 0 3px #FFE7A8" }, { backgroundColor: "rgba(255,231,168,0)", boxShadow: "0 0 0 3px rgba(255,231,168,0)" }], 7.5) }) }
   /* 20 불러오는 중 */
   [].forEach.call(document.querySelectorAll(".hint, .small.muted, #gate .dlg, .dlg, .empty"), function (x) { if (x.children.length > 2) return; var t = (x.textContent || "").trim(); if (/^불러오는 중/.test(t)) x.classList.add("ld480"); else x.classList.remove("ld480") });
-  } catch (e) { console.warn("[v480 효과]", e) } });
+  } catch (e) { console.warn("[v480 효과]", e) } finally { FX480.pv = S.view; FX480.pact = tb ? TB479.act : null } });
 
 function fx480RowOut(o, strike) { if (!o || !o.el || document.body.contains(o.el)) return; var r = o.r; var wrap = document.createElement("div"); wrap.className = "fxrow480"; wrap.style.cssText = "position:fixed;left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;overflow:hidden;pointer-events:none;z-index:35";
   var tb = document.createElement("table"); tb.className = "t"; tb.style.cssText = "width:" + r.width + "px;table-layout:fixed;border-collapse:collapse;margin:0"; var bd = document.createElement("tbody"); var tr = o.el; [].forEach.call(tr.cells, function (c, i) { if (o.w[i]) c.style.width = o.w[i] + "px" }); bd.appendChild(tr); tb.appendChild(bd); wrap.appendChild(tb);
@@ -37560,6 +37560,7 @@ function fx480RowOut(o, strike) { if (!o || !o.el || document.body.contains(o.el
   if (strike) { var ln = document.createElement("span"); ln.className = "fxln480"; wrap.appendChild(ln); tr.style.color = "#8D8AA0"; var a0 = fxA(ln, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 1.6); setTimeout(go, FX480.D * 1.6 + 380) } else go() }
 function fx480CkKey(el) { var d = el.dataset || {}, a = []; Object.keys(d).sort().forEach(function (k) { a.push(k + "=" + d[k]) }); return (el.name || "") + "|" + (el.value || "") + "|" + a.join("&") }
 function fx480FindCk(k) { var L = document.querySelectorAll('input[type=checkbox], input[type=radio]'); for (var i = 0; i < L.length; i++) if (fx480CkKey(L[i]) === k) return L[i]; return null }
+window.addEventListener("click", function (ev) { var t = ev.target; if (t && t.matches && t.matches("input[type=checkbox],input[type=radio]")) FX480.ckKey = { k: fx480CkKey(t), t: Date.now() } }, true);/* v481 누르는 순간 기억 (누르자마자 다시 그리면 change 가 안 옴) */
 document.addEventListener("change", function (ev) { var t = ev.target; if (t && t.matches && t.matches("input[type=checkbox],input[type=radio]")) { FX480.ckKey = { k: fx480CkKey(t), t: Date.now() }; setTimeout(function () { if (FX480.ckKey && document.body.contains(t)) { fxA(t, [{ transform: "scale(.82)" }, { transform: "scale(1.1)", offset: .6 }, { transform: "scale(1)" }], 1.4); FX480.ckKey = null } }, 0) } }, true);
 
 /* 6 펼침 메뉴 · 알림 창 (body 에 붙는 것) */
@@ -37629,6 +37630,77 @@ document.addEventListener("click", function (ev) { var b = ev.target.closest && 
     ps.insertAdjacentHTML("beforeend", '<label class="f" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" data-fx480="1"' + (off ? " checked" : "") + '> 화면 효과 줄이기 <span class="small muted">(창 · 탭 · 목록이 움직이는 효과 끄기 · 이 브라우저에만)</span></label>') }, 90) }, true);
 document.addEventListener("change", function (ev) { var t = ev.target; if (!t.dataset || !t.dataset.fx480) return; try { localStorage.setItem("vw-fx480", t.checked ? "off" : "on") } catch (e) {} document.body.classList.toggle("fx480off", t.checked); toast(t.checked ? "화면 효과를 줄였어요" : "화면 효과를 켰어요") });
 try { if (localStorage.getItem("vw-fx480") === "off") document.addEventListener("DOMContentLoaded", function () { document.body.classList.add("fx480off") }) } catch (e) {}
+
+/* v481 처음 열 때 효과 상태 한 줄 */
+setTimeout(function () { try { var why = ""; try { if (localStorage.getItem("vw-fx480") === "off") why = "내 정보에서 줄임" } catch (e) {} try { if (!why && window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) why = "윈도우 애니메이션 효과 꺼짐" } catch (e) {} console.info("[v481] 화면 효과: " + (why ? "꺼짐 (" + why + ")" : "켜짐")) } catch (e) {} }, 1500);
+
+/* ================================================================
+   v481 속도 ② (v480 콘솔 기록을 보고)
+   · 데이터 번호(DVER481): 저장 · 실시간 · 동기화 · 처음 읽기 · 표 줄 수가 바뀔 때만 올라감
+   · 할 일 계산(buildTodos): 데이터 번호와 '읽은 화면 상태'가 같으면 지난 결과를 다시 씀 (메뉴 숫자 · 화면 · 알림이 그릴 때마다 다시 계산하던 것)
+     - 어떤 화면 상태(S)를 읽는지는 처음 계산할 때 직접 기록 · 20초가 지나면 새로 계산 (시간이 지나며 바뀌는 할 일)
+   · 알림 확인(nScan): 그리기를 막지 않게 잠깐 뒤에 · 데이터가 그대로면 20초에 한 번만
+   · 상태 색(ST_RULE): 같은 줄 · 같은 데이터 번호면 지난 결과
+   · 충족입사 '기한 지남' 숫자: 데이터 번호가 같으면 지난 결과
+   · 사이드바 위치 되살림: 그린 직후 위치를 재며 브라우저를 기다리게 하던 것 → 다음 화면 그릴 때
+   · 콘솔 기록: 목록 계산 함수들도 (안쪽) 으로 시간 재기
+   ================================================================ */
+var DVER481 = 0, DV481L = -1;
+function dv481Bump() { DVER481++ }
+function dv481() { var n = 0; try { TB.forEach(function (d) { var a = DB[d.k]; if (a && a.length) n += a.length }) } catch (e) {} if (n !== DV481L) { DV481L = n; DVER481++ } return DVER481 + "|" + TODAY }
+schedulePersist = (function (p) { return function () { dv481Bump(); return p.apply(this, arguments) } })(schedulePersist);
+if (typeof rtApply === "function") rtApply = (function (p) { return function () { dv481Bump(); var r = p.apply(this, arguments); dv481Bump(); return r } })(rtApply);
+if (typeof syncNow === "function") syncNow = (function (p) { return function () { var r = p.apply(this, arguments); Promise.resolve(r).then(function () { dv481Bump() }, function () {}); return r } })(syncNow);
+loadAll = (function (p) { return function () { var r = p.apply(this, arguments); Promise.resolve(r).then(function () { dv481Bump() }, function () {}); return r } })(loadAll);
+if (typeof idx === "function") idx = (function (p) { return function () { dv481Bump(); return p.apply(this, arguments) } })(idx);
+
+/* ---------- 할 일 계산: 읽은 화면 상태까지 같으면 다시 씀 ---------- */
+var BT481 = { v: null, deps: null, at: 0, res: null, hit: 0, miss: 0 };
+function bt481Same() { if (!BT481.res || BT481.v !== dv481() || Date.now() - BT481.at > 20000) return false; var D = BT481.deps; for (var k in D) { var cur; try { cur = JSON.stringify(S[k]) } catch (e) { return false } if (cur !== D[k]) return false } return true }
+buildTodos = (function (p) { return function () { if (arguments.length || typeof Proxy === "undefined") return p.apply(this, arguments);
+  if (bt481Same()) { BT481.hit++; return BT481.res.slice() }
+  var v = dv481(), S0 = S, rd = {}; S = new Proxy(S0, { get: function (t, k) { if (typeof k === "string" && !(k in rd)) rd[k] = 1; return t[k] } });
+  var res; try { res = p.apply(this, arguments) } finally { S = S0 }
+  ["me", "role", "scope", "mgr", "absMode", "deputy"].forEach(function (k) { rd[k] = 1 }); Object.keys(S0).forEach(function (k) { if (/^(td|todo|tp|tc|my)/.test(k)) rd[k] = 1 });/* 기본으로 보는 상태 (안쪽 계산이 미리 저장돼 있어 못 읽은 경우 대비) */
+  var D = {}; Object.keys(rd).forEach(function (k) { try { D[k] = JSON.stringify(S0[k]) } catch (e) { D[k] = Math.random() } });
+  BT481 = { v: v, deps: D, at: Date.now(), res: res, hit: BT481.hit, miss: BT481.miss + 1 }; return Array.isArray(res) ? res.slice() : res } })(buildTodos);
+
+/* ---------- 알림 확인: 잠깐 뒤에 · 데이터 그대로면 20초에 한 번 ---------- */
+var NS481 = { v: null, at: 0, me: null, q: 0 };
+if (typeof nScan === "function") nScan = (function (p) { return function (quiet) { if (arguments.length > 1 && arguments[1] === "now481") return p.call(this, quiet);
+  var v = dv481() + "|" + (typeof NOTI !== "undefined" ? NOTI.srv : ""); if (NS481.v === v && NS481.me === S.me && Date.now() - NS481.at < 20000) return; if (NS481.q) return;
+  var self = this; NS481.q = (window.requestIdleCallback || function (f) { return setTimeout(f, 60) })(function () { NS481.q = 0; NS481.v = dv481() + "|" + (typeof NOTI !== "undefined" ? NOTI.srv : ""); NS481.me = S.me; NS481.at = Date.now(); try { p.call(self, quiet); if (typeof nBell === "function") nBell(); if (typeof NOTI !== "undefined" && NOTI.drw && typeof nPaint === "function") nPaint() } catch (e) {} }, { timeout: 400 }) } })(nScan);
+
+if (typeof nSave === "function") nSave = (function (p) { return function () { NS481.v = null; return p.apply(this, arguments) } })(nSave);/* 알림 설정을 바꾸면 바로 다시 확인 */
+/* ---------- 상태 색 · 충족입사 기한 ---------- */
+if (typeof ST_RULE !== "undefined" && ST_RULE) Object.keys(ST_RULE).forEach(function (a) { var f = ST_RULE[a], C = {}, CV = null; ST_RULE[a] = function (el) { var v = dv481(); if (CV !== v) { C = {}; CV = v } var k; try { k = JSON.stringify(el.dataset) + "|" + el.tagName } catch (e) { return f(el) } if (k in C) return C[k]; return (C[k] = f(el)) } });
+if (typeof fillLateN === "function") fillLateN = (function (p) { var V = null, R = 0; return function () { if (arguments.length) return p.apply(this, arguments); var v = dv481() + "|" + S.me + "|" + S.scope; if (V === v) return R; R = p.apply(this, arguments); V = v; return R } })(fillLateN);
+
+/* ---------- 콘솔 기록: 목록 계산 시간도 ---------- */
+setTimeout(function () { try {
+    if (typeof expRows === "function") expRows = pf480Wrap("(안쪽) expRows", expRows);
+    if (typeof expList === "function") expList = pf480Wrap("(안쪽) expList", expList);
+    if (typeof expDoneRows === "function") expDoneRows = pf480Wrap("(안쪽) expDoneRows", expDoneRows);
+    if (typeof x290Rows === "function") x290Rows = pf480Wrap("(안쪽) x290Rows", x290Rows);
+    if (typeof fillRows === "function") fillRows = pf480Wrap("(안쪽) fillRows", fillRows);
+    if (typeof onbRows === "function") onbRows = pf480Wrap("(안쪽) onbRows", onbRows);
+    if (typeof reqRows === "function") reqRows = pf480Wrap("(안쪽) reqRows", reqRows);
+    if (typeof disRows === "function") disRows = pf480Wrap("(안쪽) disRows", disRows);
+    if (typeof docRows === "function") docRows = pf480Wrap("(안쪽) docRows", docRows);
+    if (typeof attDtList === "function") attDtList = pf480Wrap("(안쪽) attDtList", attDtList);
+    if (typeof rdRows === "function") rdRows = pf480Wrap("(안쪽) rdRows", rdRows);
+    if (typeof uniRows === "function") uniRows = pf480Wrap("(안쪽) uniRows", uniRows);
+    if (typeof tdDoneRows === "function") tdDoneRows = pf480Wrap("(안쪽) tdDoneRows", tdDoneRows);
+    if (typeof creqList === "function") creqList = pf480Wrap("(안쪽) creqList", creqList);
+    if (typeof wItems === "function") wItems = pf480Wrap("(안쪽) wItems", wItems);
+    if (typeof holList === "function") holList = pf480Wrap("(안쪽) holList", holList);
+    if (typeof nList === "function") nList = pf480Wrap("(안쪽) nList", nList);
+    if (typeof nScan === "function") nScan = pf480Wrap("(안쪽) nScan", nScan);
+    if (typeof stPaint === "function") stPaint = pf480Wrap("(안쪽) stPaint", stPaint);
+    if (typeof tblTidy === "function") tblTidy = pf480Wrap("(안쪽) tblTidy", tblTidy);
+    if (typeof candTidy === "function") candTidy = pf480Wrap("(안쪽) candTidy", candTidy);
+    if (typeof fillLateN === "function") fillLateN = pf480Wrap("(안쪽) fillLateN", fillLateN);
+  } catch (e) {} }, 0);
 
 /* ============ 렌더 ============ */
 function renderMain(){
