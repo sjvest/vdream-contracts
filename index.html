@@ -20416,7 +20416,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v484";APP_VER_ON="12/25";APP_NOTE="표 오른쪽 잘림 정리(이름 · 기업명은 줄바꿈만) · ⭐ 기본 필터(자동 기억 끔) · 미리보기 탭 · 🔔 새 메모 · 지워진 기록 안내 · 탭 단축키 · 도움말";
+APP_VER="v485";APP_VER_ON="12/25";APP_NOTE="바로 저장되는 칸(채용 담당 등)을 바꾼 뒤 탭을 닫을 때 뜨던 '저장하지 않은 내용' 경고 · 채용 요청 탭 이름 짧게";
 
 /* ================================================================
    v208
@@ -37074,7 +37074,7 @@ function tb479Go(id, noRender) { if ((TB479.act === id)) { if (!noRender) render
   setTimeout(function () { if (!t) { window.scrollTo(0, TB479.menuSy || 0); return } if (t.rk === "menu") { window.scrollTo(0, t.sy || 0); return } window.scrollTo(0, 0); var P = document.querySelector("aside.tb479full"); if (P && t.py) P.scrollTop = t.py }, 0) }
 function tb479Rm(t) { var i = TB479.tabs.indexOf(t); if (i < 0) return; if (t.rk === "cal") tb479CalHide(); TB479.tabs.splice(i, 1); TB479.closed.unshift({ rk: t.rk, rid: t.rid, diff: t.diff || null, pin: t.pin, tbl: t.tbl || null, name: t.name || null }); TB479.closed = TB479.closed.slice(0, 10) }
 function tb479Close(id, force) { var t = tb479Tab(id); if (!t) return;
-  if (t.dirty && !force) { askConfirm("저장하지 않은 탭", "'" + tb479Full(t) + "' 탭에 저장하지 않은 내용이 있어요. 그래도 닫을까요?", "닫기", function () { tb479Close(id, true) }); return }
+  if (t.dirty && !force) { askConfirm("저장하지 않은 탭", "'" + (function () { var f = tb479Full(t); return f.length > 46 ? f.slice(0, 45) + "…" : f })() + "' 탭에 저장하지 않은 내용이 있어요. 그래도 닫을까요?", "닫기", function () { tb479Close(id, true) }); return }
   if (TB479.act === t.id) { tb479Leave(); TB479.act = "menu" } tb479Rm(t); tb479Save(); render() }
 function tb479CloseMany(L) { var keep = 0, n = 0; L.forEach(function (t) { if (t.pin) return; if (t.dirty) { keep++; return } if (TB479.act === t.id) return; tb479Rm(t); n++ });
   var lm = document.getElementById("tb479lim"); if (lm) lm.remove(); tb479Save(); render(); toast((n ? n + "개 탭을 닫았어요" : "닫을 탭이 없어요") + (keep ? " · 저장 안 한 탭 " + keep + "개는 남겼어요" : "")) }
@@ -37211,7 +37211,7 @@ function tb479DrawList() { var o = document.getElementById("tb479l"), q = o ? (o
   document.body.appendChild(d); var inp = d.querySelector("input"); if (TB479.list && TB479.list.focus) { inp.focus(); inp.setSelectionRange(q.length, q.length) } }
 function tb479PopClose() { TB479.menu = null; TB479.list = null; ["tb479m", "tb479l"].forEach(function (k) { var o = document.getElementById(k); if (o) o.remove() }) }
 document.addEventListener("input", function (ev) { var t = ev.target; if (t.dataset && t.dataset.tb479q) { TB479.list = { focus: true }; tb479DrawList(); return }
-  var c = tb479Cur(); if (c && t.closest && t.closest("aside.tb479full") && !c.dirty) { c.dirty = true; var b = document.querySelector('#tb479 [data-tb479go="' + c.id + '"]'); if (b && !b.querySelector(".dirty")) { var mx = b.querySelector(".mx"); if (mx) mx.insertAdjacentHTML("beforebegin", '<span class="dirty" title="저장하지 않은 내용이 있어요">●</span>') } } }, true);
+  var c = tb479Cur(); if (c && t.closest && t.closest("aside.tb479full") && !c.dirty && (typeof d485Ok !== "function" || d485Ok(t))) {/* v485 검색 · 체크칸 등은 저장 안 된 변경 아님 */ c.dirty = true; var b = document.querySelector('#tb479 [data-tb479go="' + c.id + '"]'); if (b && !b.querySelector(".dirty")) { var mx = b.querySelector(".mx"); if (mx) mx.insertAdjacentHTML("beforebegin", '<span class="dirty" title="저장하지 않은 내용이 있어요">●</span>') } } }, true);
 document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("aside.tb479full button"); if (!b || !/저장|등록|기록|보내기/.test(b.textContent)) return; var c = tb479Cur(); setTimeout(function () { if (c && TB479.act === c.id) { var P = document.querySelector("aside.tb479full"); if (!P || !P.classList.contains("isdirty")) { c.dirty = false; var bb = document.getElementById("tb479"); if (bb) tb479Bar() } } }, 400) }, true);
 
 window.addEventListener("keydown", function (ev) { if (!tb479On() || ev.key !== "Escape" || ev.isComposing) return;
@@ -38069,6 +38069,44 @@ vSHome = (function (p) { return function () { var o = rrJobsTxt, full = {}; rrJo
       var cell = h.slice(i + a.length, j) + (hh484Is(r) ? ' <span class="b sm hh484" title="헤드헌팅 채용 요청 (수수료 · 연봉 방식 따로)">헤드헌팅</span>' : "");
       var rest = h.slice(j); rest = rest.replace(/^<\/td><td>/, '</td><td title="' + esc(full[r.id]) + '">'); h = h.slice(0, i + a.length) + cell + rest }) } catch (e) {}
   return h } })(vSHome);
+
+/* ================================================================
+   v485 바로 저장되는 칸은 '저장 안 된 변경'에서 뺌
+   · 원인: 칸을 바꾸기만 해도 창(탭)에 '● 저장 안 된 변경'을 켜고, [저장] · [기록] 단추를 눌러야만 끔
+     → 고르는 순간 저장되는 칸(채용 담당 · 소통 담당 · 단계 · 입사 상세 장애 정보 등)을 바꾼 뒤 탭을 닫으면 "저장하지 않은 내용" 경고
+   · 이제: 바꾼 칸을 하나씩 기억 → 그 칸이 바꾼 직후 실제로 저장(변경 기록)되면 목록에서 뺌 → 남은 칸이 없으면 표시 · 경고 끔
+     다른 칸에 저장 안 한 글이 남아 있으면 그대로 경고
+   · 탭 ● 도 검색칸 · 체크칸 · 파일 고르기처럼 저장과 상관없는 칸에서는 켜지 않음 (창 표시와 같은 기준)
+   · 경고 창 · 탭 이름: 채용 요청은 직무 상세 없이 '기업 · 직무 n' (상세는 마우스 올리면)
+   ================================================================ */
+var D485 = { tab: {}, el: typeof WeakMap === "function" ? new WeakMap() : null, pend: null };
+function d485Ok(t) { if (!t || !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return false; if (/^(search|checkbox|radio|file|button|submit)$/.test(t.type || "")) return false;
+  if (t.dataset && (t.dataset.ch || t.dataset.tb479q || (typeof DIRTY_SKIP !== "undefined" && DIRTY_SKIP.test(t.dataset.in || "")) || t.hasAttribute("data-memo-in"))) return false; if (t.id === "pfc-q" || t.classList.contains("tb480nm")) return false; return true }
+function d485Key(t) { var a = [t.tagName, t.name || "", t.id || ""]; [].forEach.call(t.attributes, function (x) { if (/^data-/.test(x.name)) a.push(x.name + "=" + x.value) }); return a.join("|") }
+function d485Root(t) { return t.closest && t.closest("aside.pnl,aside.pnl2,#modal .dlg") }
+function d485Set(root, mk) { var c = typeof tb479On === "function" && tb479On() && root && root.classList.contains("tb479full") ? tb479Cur() : null; if (c) { if (!D485.tab[c.id] && mk) D485.tab[c.id] = {}; return D485.tab[c.id] || null }
+  if (!D485.el || !root) return null; if (!D485.el.has(root) && mk) D485.el.set(root, {}); return D485.el.get(root) || null }
+document.addEventListener("input", function (ev) { var t = ev.target; if (!d485Ok(t)) return; var r = d485Root(t); var s = d485Set(r, true); if (s) s[d485Key(t)] = 1 }, true);
+window.addEventListener("change", function (ev) { var t = ev.target; if (!d485Ok(t)) return; var r = d485Root(t); if (!r) return; var s = d485Set(r, true); if (s) s[d485Key(t)] = 1; D485.pend = { k: d485Key(t), r: r, tab: typeof tb479Cur === "function" && tb479On() ? (tb479Cur() || {}).id : null, at: Date.now() } }, true);
+function d485Clear(P) { var root = P.r, s = P.tab ? D485.tab[P.tab] : (D485.el && D485.el.get(root)); if (s) delete s[P.k]; if (s && Object.keys(s).length) return;
+  if (P.tab) { var t = tb479Tab(P.tab); if (t) t.dirty = false; var b = document.querySelector('#tb479 [data-tb479go="' + P.tab + '"] .dirty'); if (b) b.remove() }
+  [root, document.querySelector("aside.tb479full")].forEach(function (x) { if (!x) return; x.classList.remove("isdirty"); var ch = x.querySelector(".dirtychip"); if (ch) ch.remove() }) }
+logChange = (function (p) { return function () { var r = p.apply(this, arguments); try { d485Saved() } catch (e) {} return r } })(logChange);
+/* 저장 · 등록 · 기록 단추를 누른 뒤(자동으로 눌린 것 포함 · 후보 표 칸은 바꾸면 [저장]이 저절로 눌림) 실제 저장이 일어나면 그 창 · 탭 표시를 모두 끔 */
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("aside button,#modal .dlg button"); if (!b || !/저장|등록|기록|보내기/.test(b.textContent)) return; var r = d485Root(b); if (!r) return;
+  D485.btn = { r: r, tab: typeof tb479On === "function" && tb479On() && r.classList.contains("tb479full") ? (tb479Cur() || {}).id : null, at: Date.now() } }, true);
+function d485All(B) { if (B.tab) delete D485.tab[B.tab]; else if (D485.el && B.r) D485.el.delete(B.r); d485Clear({ r: B.r, tab: B.tab, k: "" }) }
+function d485Saved() { if (typeof RT466 !== "undefined" && RT466.inR) return; var now = Date.now(), P = D485.pend, B = D485.btn; if (B && now - B.at < 1500) { D485.btn = null; d485All(B); return } if (P && now - P.at < 1500) d485Clear(P) }
+/* 탭을 닫으면 기억 지움 */
+if (typeof tb479Rm === "function") tb479Rm = (function (p) { return function (t) { if (t) delete D485.tab[t.id]; return p.apply(this, arguments) } })(tb479Rm);
+
+/* ---------- 탭 이름 · 경고 창: 채용 요청은 직무 상세 없이 ---------- */
+tb479Name = (function (p) { return function (t) { if (t && t.rk === "rr" && !t.name && t.rid !== "new") { try { var r = (DB.rr || []).filter(function (x) { return x.id === t.rid })[0]; if (r) { var c = comp(r.company) || {}; var co = (c.short || c.name || r.company_label || "").replace(/^\(주\)/, ""); return co + " · " + (typeof rrJobsShort484 === "function" ? rrJobsShort484(r) : rrJobsTxt(r)) } } catch (e) {} } return p.apply(this, arguments) } })(tb479Name);
+/* 기록(logChange) 없이 바로 저장하는 칸(후보 표 서류 · 면접 · 최종 등)도 같은 기준: 바꾼 직후 저장 요청(schedulePersist)이 오면 저장된 것 */
+schedulePersist = (function (p) { return function () { try { d485Saved() } catch (e) {} return p.apply(this, arguments) } })(schedulePersist);
+/* 바꾸면 그 자리에서 저장되는 칸(저장 기록 없이 화면 다시 그릴 때 저장됨): 후보 표 칸 · 채용 담당 · 주 소통 */
+var D485_LIVE = '[data-cd],[data-rr2c],[data-act^="mc2"]';
+window.addEventListener("change", function (ev) { var t = ev.target; if (!t || !t.matches || !t.matches(D485_LIVE) || !d485Ok(t)) return; var P = D485.pend; if (!P || P.k !== d485Key(t)) return; setTimeout(function () { try { d485Clear(P) } catch (e) {} }, 0) }, true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
