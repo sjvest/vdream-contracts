@@ -3139,6 +3139,7 @@ html body.tb479rec #main>div#tb484gone.tb484gone{display:block!important;margin-
 @media (max-width:1599px){table.fit484s4 td.f484id{min-width:9.5em}}/* v484 좁은 화면은 이름 · 기업명을 너무 좁히지 않고 가로 스크롤(이름 칸 고정) */
 .b.hh484{background:#FDF0FF;color:#8A2BA6;border:1px solid #EBC7F5;margin-left:4px;vertical-align:1px}
 #main .box[data-tk="todo"] tbody tr:not(.sec)>td.c:first-child{text-align:left}/* v484 마감 칸: 가운데 정렬이라 배지 길이(기한 경과 47일 · D-5)마다 체크박스 위치가 달라 보이던 것 */
+.cp486i{font-size:11.5px;color:var(--ink-3,#8D8AA0);border-bottom:1px dotted #B9B5CC;cursor:help;margin-left:4px;white-space:nowrap}/* v486 판단 없는 기업 이력 */
 </style>
 </head>
 <body>
@@ -20416,7 +20417,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v485";APP_VER_ON="12/25";APP_NOTE="바로 저장되는 칸(채용 담당 등)을 바꾼 뒤 탭을 닫을 때 뜨던 '저장하지 않은 내용' 경고 · 채용 요청 탭 이름 짧게";
+APP_VER="v486";APP_VER_ON="12/25";APP_NOTE="계약만료 · 대체 채용 예정: 기업 계약 패턴(지난 만료자의 계약기간 · 단위)으로 대체 유력 · 연장 가능성 판단 · 예전 기업 종료 많음 없앰";
 
 /* ================================================================
    v208
@@ -37845,7 +37846,7 @@ if (typeof tblTidy === "function") tblTidy = (function () { var raf = 0; return 
    ================================================================ */
 xmPaint = (function (p) { return function () { var r = p.apply(this, arguments); try { var M = S.xm; if (!M) return r; var e = emp(M.eid); if (!e) return r;
   var d = document.querySelector('#modal .dlg-xm .ph .tags'); if (!d || d.querySelector(".xm482")) return r;
-  var x = xOf(M.eid) || {}, t = (typeof xmTerm === "function" ? xmTerm(M.eid, x) : null) || curTerm(M.eid); var h = typeof rp479Hist === "function" && t ? rp479Hist(e, t) : null; if (!h) return r;
+  var x = xOf(M.eid) || {}, t = (typeof xmTerm === "function" ? xmTerm(M.eid, x) : null) || curTerm(M.eid); var h = typeof rp479Hist === "function" && t ? rp479Hist(e, t) : null; if (!h || h.k === "info") return r;/* v486 판단 없는 기업 이력은 창에 안 띄움 */
   d.insertAdjacentHTML("beforeend", '<span class="b sm ' + (h.k === "ext" ? "ok" : "warn") + ' tip xm482" tabindex="0" data-tip="' + esc(h.tip) + '">' + esc(h.k === "ext" ? "연장 가능성 높음" : h.t) + '</span>') } catch (e) {} return r } })(xmPaint);
 /* v482 위쪽 이름이 좁은 화면에서 줄어들면 마우스를 올려 전체 보기 */
 regAfter("v482 위쪽 이름 전체", function () { var w = document.querySelector("#top .who"); if (w && !w.title) w.title = w.textContent.trim() });
@@ -38107,6 +38108,54 @@ schedulePersist = (function (p) { return function () { try { d485Saved() } catch
 /* 바꾸면 그 자리에서 저장되는 칸(저장 기록 없이 화면 다시 그릴 때 저장됨): 후보 표 칸 · 채용 담당 · 주 소통 */
 var D485_LIVE = '[data-cd],[data-rr2c],[data-act^="mc2"]';
 window.addEventListener("change", function (ev) { var t = ev.target; if (!t || !t.matches || !t.matches(D485_LIVE) || !d485Ok(t)) return; var P = D485.pend; if (!P || P.k !== d485Key(t)) return; setTimeout(function () { try { d485Clear(P) } catch (e) {} }, 0) }, true);
+
+/* ================================================================
+   v486 계약만료 · 대체 채용 예정: '기업 계약 패턴'으로 대체 유력 · 연장 가능성 판단
+   · 예전 '기업 종료 많음'(최근 1년 계약만료 N건 중 종료 N건)은 근속을 안 봐서 없앰
+   · 기업 패턴: 그 기업 지난 만료자(중도퇴사 · 입사취소 제외)의 총 계약기간 N 과 한 번 계약 단위 u
+     - 같은 직무가 3명 이상이면 같은 직무, 아니면 기업 전체
+     - 가장 많은 총 계약기간(±1개월로 묶음)이 3명 이상 · 60% 이상이면 '이 기업은 N개월(u개월 × n번) 계약'
+   · 이번 만료일에 근속 ≈ N  → '보통 N개월에 종료' 빨간 신호(대체 유력) · 목록 위로
+   · 아직 N 전이고 이번이 u 단위 만기 · 지난 사람들이 이 시점에 연장 → '연장 가능성 높음'
+     (이번 계약 기간에 근태 · 업무 이슈가 1건이라도 있으면 표시 안 함)
+   · 그 밖(패턴 없음 · 이미 N 넘김 · 단위가 다름): 판단 안 함 · '기업 이력' 글씨에 마우스 → 지난 만료자 근속(이름 없이)
+   · 기준 고정(3명 · 60% · ±1개월) · [기업 이력 기준 바꾸기] 단추 없앰
+   ================================================================ */
+var CP486 = { min: 3, pct: 60, tol: 1 };
+rp479Cfg = function () { return { min: CP486.min, pct: CP486.pct, tol: CP486.tol } };
+/* 지난 만료자: 총 계약기간 · 회차별 계약기간 */
+function cp486Past(e) { var L = []; (DB.employments || []).forEach(function (p) { if (!p || p.id === e.id || p.company !== e.company || p.cancelled || /입사취소|중도/.test(p.end_type || "")) return;
+    var T = termsOf(p.id); if (!T.length || !T[0].start) return; var end = p.end_date || (T[T.length - 1] || {}).end; if (!end || end > TODAY) return; if (!p.end_date && !p.end_type && activeEmp(p)) return;
+    var U = T.map(function (x) { return rp479Mo(x.start, x.end) }).filter(function (v) { return v > 0 }); L.push({ job: p.job || "", mo: rp479Mo(T[0].start, end), u: U, n: T.length }) }); return L.filter(function (x) { return x.mo > 0 }) }
+function cp486Mode(V, tol) { var best = null; V.forEach(function (v) { var c = V.filter(function (x) { return Math.abs(x - v) <= tol }).length; if (!best || c > best.c || (c === best.c && v < best.v)) best = { v: v, c: c } }); return best }
+function cp486Pat(e) { var P = cp486Past(e), same = P.filter(function (p) { return e.job && p.job === e.job }), base = same.length >= CP486.min ? same : P, scope = base === same && same.length ? "같은 직무" : "기업 전체";
+  var out = { base: base, scope: scope, all: P.length }; if (base.length < CP486.min) return out;
+  var M = cp486Mode(base.map(function (p) { return p.mo }), CP486.tol); if (!M || M.c < CP486.min || M.c / base.length * 100 < CP486.pct) return out;
+  var grp = base.filter(function (p) { return Math.abs(p.mo - M.v) <= CP486.tol }), units = []; grp.forEach(function (p) { units = units.concat(p.u) }); var Um = cp486Mode(units, CP486.tol);
+  var multi = grp.filter(function (p) { return p.n >= 2 }).length;
+  out.N = M.v; out.c = M.c; out.u = Um ? Um.v : M.v; out.times = out.u ? Math.max(1, Math.round(M.v / out.u)) : 1; out.multi = multi; out.grp = grp; return out }
+function cp486Att(e, t) { var w = e.worker, s = (t && t.start) || "0000"; return (DB.att || []).filter(function (a) { var d = String(a.created || a.sent || a.due || "").slice(0, 10); return a.worker === w && d >= s && d <= TODAY }) }
+function cp486Tip(e, Pt, m, tail) { var c = comp(e.company) || {}, who = coShort(c.name || "") + (Pt.scope === "같은 직무" ? " · " + e.job : "");
+  var cnt = {}; Pt.base.forEach(function (p) { cnt[p.mo] = (cnt[p.mo] || 0) + 1 }); var dist = Object.keys(cnt).sort(function (a, b) { return a - b }).map(function (k) { return k + "개월 " + cnt[k] + "명" }).join(" · ");
+  return who + " (" + Pt.scope + ") 지난 만료자 " + Pt.base.length + "명 · 중도퇴사 제외\n근속: " + (dist || "기록 없음") + (Pt.N ? "\n→ 보통 " + Pt.N + "개월" + (Pt.times > 1 ? " (" + Pt.u + "개월 × " + Pt.times + "번)" : "") + " 계약 (" + Pt.c + "명)" : "\n→ 패턴 없음 (기준 " + CP486.min + "명 · " + CP486.pct + "% · ±" + CP486.tol + "개월)") + "\n이번 만료일에 근속 " + m + "개월" + (tail ? "\n" + tail : "") }
+rp479Hist = function (e, t) { var t1 = termsOf(e.id)[0]; if (!t1 || !t1.start || !t || !t.end) return null; var m = rp479Mo(t1.start, t.end); if (!m) return null;
+  var Pt = cp486Pat(e); if (!Pt.base.length) return null; var tol = CP486.tol;
+  if (!Pt.N) return { k: "info", t: "기업 이력", tip: cp486Tip(e, Pt, m) };
+  if (Math.abs(m - Pt.N) <= tol) return { k: "end", t: "보통 " + Pt.N + "개월에 종료", tip: cp486Tip(e, Pt, m, "→ 이번이 기업이 보통 끝내는 시점 · 대체 유력") };
+  if (m < Pt.N - tol) { var k = Pt.u ? Math.round(m / Pt.u) : 0, onUnit = k >= 1 && Math.abs(m - k * Pt.u) <= tol, cont = Pt.grp.length;
+    if (onUnit && Pt.times >= 2 && Pt.multi / Pt.grp.length * 100 >= CP486.pct) { var A = cp486Att(e, t);
+      if (A.length) return { k: "info", t: "기업 이력", tip: cp486Tip(e, Pt, m, "→ 보통 이 시점에 연장하지만, 이번 계약 기간에 근태 · 업무 이슈 " + A.length + "건이 있어 연장 가능성은 판단하지 않음") };
+      return { k: "ext", t: "연장 가능성 높음", tip: cp486Tip(e, Pt, m, "→ 지난 " + cont + "명 모두 " + m + "개월에서 연장 · 이번 계약 기간 근태 이슈 없음") } } }
+  return { k: "info", t: "기업 이력", tip: cp486Tip(e, Pt, m, m > Pt.N + tol ? "→ 기업 보통 기간(" + Pt.N + "개월)을 이미 넘김" : "→ 이번 만료는 보통 계약 단위(" + Pt.u + "개월)와 맞지 않음") } };
+/* 예전 '기업 종료 많음' 없앰 · '보통 N개월에 종료'는 빨간 신호(대체 유력)로 */
+rpRows = (function (p) { return function () { var R = p.apply(this, arguments); R.forEach(function (o) { if (o._c486) return; o._c486 = 1; var h = o.hist;
+    o.s2 = (o.s2 || []).filter(function (s) { return s[0] !== "기업 종료 많음" && !(h && h.k === "end" && s[0] === h.t) });
+    if (h && h.k === "end" && !o.s1.some(function (s) { return s[0] === h.t })) o.s1.push([h.t, h.tip]);
+    o.lv = o.s1.length ? 2 : o.s2.length ? 1 : 0; try { o.cs = rp479Cs(o) } catch (e) {} }); return R } })(rpRows);
+/* 판단 없는 '기업 이력' 은 신호 칸 끝에 회색 글씨 (마우스 → 근거) */
+rp479Ext = (function (p) { return function (o) { var h = p.apply(this, arguments); if (o && o.hist && o.hist.k === "info") h += ' <span class="cp486i tip" tabindex="0" data-tip="' + esc(o.hist.tip) + '">기업 이력</span>'; return h } })(rp479Ext);
+/* 기준 바꾸기 단추 없앰 */
+regAfter("v486 기업 이력 기준 단추 없앰", function () { [].forEach.call(document.querySelectorAll('[data-act="rp479cfg"]'), function (b) { b.remove() }) });
 
 /* ============ 렌더 ============ */
 function renderMain(){
