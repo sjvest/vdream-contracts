@@ -20417,7 +20417,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v486";APP_VER_ON="12/25";APP_NOTE="계약만료 · 대체 채용 예정: 기업 계약 패턴(지난 만료자의 계약기간 · 단위)으로 대체 유력 · 연장 가능성 판단 · 예전 기업 종료 많음 없앰";
+APP_VER="v487";APP_VER_ON="12/25";APP_NOTE="긴급: 나중에 추가된 칸(서류상 기업명 등)이 저장되지 않던 것 (칸 목록이 1000줄에서 잘림)";
 
 /* ================================================================
    v208
@@ -37321,9 +37321,12 @@ regActs({ "rp479f": function (d) { var v = d.v || ""; S.rp479f = S.rp479f === v 
    ④ DATA_VER: SQL 이 같이 나가는 버전이면 처음 열 때 한 번 전체 다시 받기 (브라우저에 저장된 데이터에 새 칸이 비어 있던 것)
    ================================================================ */
 var DATA_VER = "v480";
-var COLS480 = null, COLS480n = 0, MISS480 = {}, MISS480_SQL = { ho_pack: "SQL v271" };
+var COLS487 = { how: "" };
+/* v487 칸 목록 받기 (한 줄짜리 vw_cols_j 먼저 · 없으면 vw_cols · 1000줄 꽉 차면 잘린 것으로 보고 안 씀) */
+function cols487Load(sb) { return Promise.resolve(sb.rpc("vw_cols_j")).then(function (r) { if (r && !r.error && r.data && typeof r.data === "object" && !Array.isArray(r.data)) { var M = {}; Object.keys(r.data).forEach(function (t) { var o = M[t] = {}; (r.data[t] || []).forEach(function (c) { o[c] = 1 }) }); COLS480 = M; COLS487.how = "j"; return } return Promise.resolve(sb.rpc("vw_cols")).then(function (r) { if (r && !r.error && Array.isArray(r.data) && r.data.length >= 1000) { COLS480 = false; COLS487.how = "잘림 " + r.data.length; console.warn("[v487] 칸 목록이 " + r.data.length + "줄에서 잘려 쓰지 않아요 (칸마다 직접 확인) · SQL v487 을 실행하면 다시 빨라져요"); return }/* v487 Supabase 한 번에 1000줄 제한 */ if (r && !r.error && Array.isArray(r.data) && r.data.length) { var M = {}; r.data.forEach(function (x) { if (x && x.t) (M[x.t] || (M[x.t] = {}))[x.c] = 1 }); COLS480 = M; COLS487.how = "줄" } else if (COLS480 === null) COLS480 = false }, function () { if (COLS480 === null) COLS480 = false }) }, function () { if (COLS480 === null) COLS480 = false }); }
+ var COLS480 = null, COLS480n = 0, MISS480 = {}, MISS480_SQL = { ho_pack: "SQL v271" };
 function cols480List(cols) { var s = String(cols == null ? "*" : cols).trim(); if (s === "*" || s === "") return ["*"]; var L = s.split(",").map(function (x) { return x.trim() }); for (var i = 0; i < L.length; i++) if (!/^[a-z_][a-z0-9_]*$/.test(L[i])) return null; return L }
-function cols480Has(t, list) { if (!COLS480) return null; if (!Array.isArray(list)) list = cols480List(list); if (!list) return null; var T = COLS480[t]; if (!T) return false; for (var i = 0; i < list.length; i++) if (list[i] !== "*" && !T[list[i]]) return false; return true }
+function cols480Has(t, list) { if (!COLS480) return null; if (!Array.isArray(list)) list = cols480List(list); if (!list) return null; var T = COLS480[t]; if (!T) return null; for (var i = 0; i < list.length; i++) if (list[i] !== "*" && !T[list[i]]) return null; return true }/* v487 "있다"만 믿음 · 목록에 없으면 서버에 직접 확인 (목록이 잘려 있던 칸이 조용히 저장에서 빠지던 것) */
 function cols480Ans(t, cols) { var h = cols480Has(t, cols); if (h === null) return null; COLS480n++;
   if (h) return Promise.resolve({ data: [], error: null, count: null, status: 200, statusText: "OK" });
   return Promise.resolve({ data: null, error: { code: "42703", message: "column does not exist (v480 칸 목록)", details: "", hint: "" }, count: null, status: 400, statusText: "Bad Request" }) }
@@ -37332,7 +37335,7 @@ function cols480Miss(t, names) { var k = t + "." + names.join(","); if (MISS480[
   try { console.info("[v480] DB 칸 없음: " + k + " → " + (sq ? sq + " 이 필요해요" : "관련 SQL 이 필요해요") + " · 이 접속 동안 다시 묻지 않아요") } catch (e) {} }
 loadAll = (function (p) { return function () { var a = arguments, self = this;
   if (!LIVE || typeof sb === "undefined" || !sb || COLS480 !== null) return p.apply(self, a);
-  var rpc = Promise.resolve(sb.rpc("vw_cols")).then(function (r) { if (r && !r.error && Array.isArray(r.data) && r.data.length) { var M = {}; r.data.forEach(function (x) { if (x && x.t) (M[x.t] || (M[x.t] = {}))[x.c] = 1 }); COLS480 = M } else if (COLS480 === null) COLS480 = false }, function () { if (COLS480 === null) COLS480 = false });
+  var rpc = cols487Load(sb);
   var to = new Promise(function (ok) { setTimeout(ok, 1500) });
   return Promise.race([rpc, to]).then(function () { if (COLS480 === null) COLS480 = false; PF480.load0 = Date.now(); return Promise.resolve(p.apply(self, a)).then(function (x) { PF480.load = Date.now() - PF480.load0; return x }) }) } })(loadAll);
 regMark("loadAll", "v480 칸 목록 한 번에", "vw_cols");
