@@ -3141,6 +3141,11 @@ html body.tb479rec #main>div#tb484gone.tb484gone{display:block!important;margin-
 #main .box[data-tk="todo"] tbody tr:not(.sec)>td.c:first-child{text-align:left}/* v484 마감 칸: 가운데 정렬이라 배지 길이(기한 경과 47일 · D-5)마다 체크박스 위치가 달라 보이던 것 */
 .cp486i{font-size:11.5px;color:var(--ink-3,#8D8AA0);border-bottom:1px dotted #B9B5CC;cursor:help;margin-left:4px;white-space:nowrap}/* v486 판단 없는 기업 이력 */
 .dlg.rv487{width:min(980px,96vw)}.dlg.rv487 .tw{max-height:56vh;overflow:auto}.dlg.rv487 td{vertical-align:top;word-break:keep-all;overflow-wrap:anywhere}/* v487 되살리기 창 */
+/* v490 고정 칸: 이름 칸만 · 오른쪽 구분선 · 신규입사자 관리 등록일 배지 아래 줄 · 통합 전달 중복 */
+#main table td.stk490,#main table th.stk490{box-shadow:inset -1px 0 0 var(--line,#e8e6f0),6px 0 8px -6px rgba(20,18,40,.18)}
+#main tr[data-act="onb-open"]>td>.cc461w{display:block;margin-top:4px;line-height:1.2}#main tr[data-act="onb-open"]>td>.cc461w .b{white-space:normal;text-align:center}
+.td490dup{margin-top:6px;padding:6px 8px;border-radius:8px;background:#FFF4E5;color:#8A4B00;font-size:12.5px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.td490l{margin:8px 0 0;padding-left:18px;line-height:1.7}
+.nw490{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -20418,7 +20423,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v489";APP_VER_ON="12/25";APP_NOTE="체크박스 · 버튼 누르면 맨 위로 올라가던 것 · 메뉴 이름이 바뀌어 보이던 것 · 탭 이름 그대로 · 입구서 목록 특이사항 📝 · 근로계약서 메뉴 단추";
+APP_VER="v490";APP_VER_ON="12/28";APP_NOTE="차수 번호 순서 · 통합 전달 같은 후보 중복 막기 · 정리 · 합격으로 옮길 때 새 탭 · 미리보기 탭 기본 끔 · 넓은 표 이름 칸만 고정 · 신규입사자 등록일 배지 아래 줄";
 
 /* ================================================================
    v208
@@ -35448,7 +35453,7 @@ regAfter("v455 통합 전달 요청 창", function () { if (S.view !== "rreq" ||
     var own = rrAllCands(r.id).some(function (o) { return String(o.c.name || "").trim() }); if (!own) [].forEach.call(P.querySelectorAll(".rrround"), function (x) { x.classList.add("td455off") });
     [].forEach.call(P.querySelectorAll("button"), function (b) { if (/차 후보로 추가/.test(b.textContent)) { b.disabled = true; b.title = "통합 전달 중 · 후보는 " + td455Nm(A.company) + " 요청에서 추가해요" } }) } });
 regActs({
-  "td455-go": function (D0) { S.rrSel = D0.id; render() },
+  "td455-go": function (D0) { if (typeof tb479On === "function" && tb479On() && typeof TB479 !== "undefined") TB479.popNext = true;/* v490 묶인 요청끼리는 보던 탭을 두고 새 탭(이미 있으면 그 탭) */ S.rrSel = D0.id; render() },
   "td455-off": function (D0) { var A = rcOf(D0.id); if (!A) return; var K = D0.k ? [rcOf(D0.k)].filter(Boolean) : td455Kids(A); if (!K.length) return;
     askConfirm("통합 전달 해제", K.map(function (x) { return td455Nm(x.company) + " " + rrJobsTxt(x) }).join(", ") + " 요청을 " + td455Nm(A.company) + " 요청과 따로 관리해요. 이미 옮긴 합격자는 그대로 두고, 배정 기록도 남아요.", "해제", function () {
       K.forEach(function (x) { x.td455 = Object.assign({}, x.td455, { to: null, off: stamp() }); logChange("recruit_requests", x.id, td455Nm(x.company), "통합 전달", td455Nm(A.company) + " 요청으로 통합", "(해제)", "내부") }); afterAction("rr:" + A.id, "통합 전달을 해제했어요") }) },
@@ -35471,7 +35476,7 @@ function td455Pass(to, ti) { var s = document.querySelector('[data-cd="' + to.id
 document.addEventListener("change", function (ev) { var s = ev.target; if (TD455_SKIP || !s || !s.matches || !s.matches('aside.pnl select[data-cd$="|final"]') || s.value !== "합격") return;
   var q = s.dataset.cd.split("|"), x = (DB.rrr || []).find(function (y) { return y.id === q[0] }), i = +q[1], c = x && x.cands[i], A = x && rcOf(x.req); if (!c || !A || !td455Kids(A).length) return;
   var go = function (cid) { if (cid === A.company) { c.tdco = cid; s.value = "합격"; TD455_SKIP = 1; try { s.dispatchEvent(new Event("change", { bubbles: true })) } finally { TD455_SKIP = 0 } return }
-    var B = td455Kids(A).find(function (k) { return k.company === cid }); if (!B) return; var M = td455Move(x, i, B); if (!M) return; S.rrSel = B.id; afterAction("rr:" + B.id, c.name + " 후보를 " + td455Nm(B.company) + " 요청으로 옮겼어요 · 합격 처리를 이어서 해요"); setTimeout(function () { td455Pass(M.to, M.ti) }, 60) };
+    var B = td455Kids(A).find(function (k) { return k.company === cid }); if (!B) return; var M = td455Move(x, i, B); if (!M) return; if (!(typeof td490Tab === "function" && td490Tab(B.id))) S.rrSel = B.id;/* v490 보던 탭은 두고 새 탭으로 */ afterAction("rr:" + B.id, c.name + " 후보를 " + td455Nm(B.company) + " 요청으로 옮겼어요 · 합격 처리를 이어서 해요"); setTimeout(function () { td455Pass(M.to, M.ti) }, 60) };
   var cur = td455Co(c, A); if (cur === A.company) return; ev.stopImmediatePropagation(); ev.preventDefault(); s.value = c.final || "";
   if (cur) { go(cur); return }
   ovAsk("입사 기업을 골라 주세요", '<p class="u-m0">' + esc(c.name) + ' 님은 통합 전달 후보예요. 어느 기업으로 입사하나요?<br><span class="small muted">다른 기업을 고르면 그 기업 요청으로 옮긴 뒤 합격 처리해요 (충원 · 고용은 그 기업 기준)</span></p>', td455Cos(A).map(function (cid, k) { return { k: cid, l: td455Nm(cid), pri: k === 0 } }), function (k) { if (k && k !== "x") go(k) }) }, true);
@@ -37111,7 +37116,12 @@ regBefore("v479 탭", function () { if (!tb479On()) return; tb479Restore();
   if (own && !tb479Exists(own)) { tb479Clear(S, own.k); if (!c.gone) { c.gone = true; c.pv = false; tb479Save() } return }/* v484 닫지 않고 '지워진 기록' 안내 */
   if (!own && !others.length && c.rk !== "menu" && !tb479Exists({ k: c.rk, id: c.rid })) { if (!c.gone) { c.gone = true; c.pv = false; tb479Save() } return }/* v484 기록이 없어 창이 먼저 닫힌 경우도 지워진 기록 안내 */
   if (!own) { var sk2 = others.filter(function (r) { return r.k === c.rk });
-    if (sk2.length === 1 && others.length === 1 && !tb479Find(sk2[0])) { c.rid = sk2[0].id; c.h2 = null; tb479Save(); return }/* 창 안 이전 · 다음 */
+    if (sk2.length === 1 && others.length === 1) { var r3 = sk2[0], t3 = tb479Find(r3);/* v490 같은 종류 기록으로 이동: 이미 탭이 있으면 그 탭으로 (예전엔 지금 탭이 닫히고 메뉴로 갔음) · [↗ 탭으로]/새 탭 요청이면 새 탭 */
+      if (t3 || TB479.popNext) { var pn = TB479.popNext; TB479.popNext = false; if (!t3 && !tb479CanAdd()) { tb479SetRec(S, { k: c.rk, id: c.rid }); return }
+        tb479Clear(S, r3.k); tb479SetRec(S, { k: c.rk, id: c.rid }); c.diff = tb479Diff(TB479.M || {}); tb479RestoreM();
+        if (!t3) { t3 = { id: "t" + (++TB479.seq), rk: r3.k, rid: r3.id, diff: tb479Cl(c.diff), pin: false, seen: Date.now(), pv: false }; TB479.tabs.splice(TB479.tabs.indexOf(c) + 1, 0, t3); tb479Order() }
+        tb479Enter(t3); tb479Save(); window.scrollTo(0, 0); return }
+      c.rid = r3.id; c.h2 = null; tb479Save(); return }/* 창 안 이전 · 다음 */
     /* 기록을 닫음 → 탭 닫고 지금 상태를 메뉴 상태로 (닫으면서 다른 메뉴로 간 경우도 그대로) */
     var i = TB479.tabs.indexOf(c); TB479.tabs.splice(i, 1); TB479.closed.unshift({ rk: c.rk, rid: c.rid, diff: null, pin: c.pin }); TB479.closed = TB479.closed.slice(0, 10);
     others.forEach(function (r) { tb479Clear(S, r.k) }); TB479.act = "menu"; TB479.lastView = S.view; tb479Save(); return }
@@ -37213,7 +37223,7 @@ function tb479DrawList() { var o = document.getElementById("tb479l"), q = o ? (o
   d.innerHTML = '<input type="text" placeholder="탭 찾기 (이름 · 기업 · 직무)" value="' + esc(q) + '" data-tb479q="1" aria-label="탭 찾기">' + '<button type="button" data-tb479go="menu" class="' + (TB479.act === "menu" ? "on" : "") + '">' + tb479Ic(1) + ' 메뉴 · ' + esc(tb479NavLab(TB479.act === "menu" ? S.view : (TB479.M || {}).view)) + '</button>' +
     L.map(function (t) { return '<button type="button" data-tb479go="' + t.id + '" class="' + (TB479.act === t.id ? "on" : "") + '">' + tb479Ic(tb479Pos(t)) + ' ' + esc(tb479Full(t)) + (t.pin ? " 📌" : "") + (t.dirty ? ' <b style="color:var(--p)">●</b>' : "") + '</button>' }).join("") +
     (TB479.closed.length ? '<div class="small muted" style="padding:6px 8px 2px">최근 닫은 탭</div>' + TB479.closed.slice(0, 5).map(function (c, i) { return '<button type="button" data-tb479re="' + i + '" class="mut">↶ ' + esc(tb479Full({ rk: c.rk, rid: c.rid })) + '</button>' }).join("") : "") +
-    '<hr><button type="button" data-tb479="off" class="mut">탭 기능 끄기 (예전처럼 창으로)</button>';
+    (typeof pv490Btn === "function" ? '<hr>' + pv490Btn() : "")/* v490 미리보기 탭 켜고 끄기 */ + '<hr><button type="button" data-tb479="off" class="mut">탭 기능 끄기 (예전처럼 창으로)</button>';
   document.body.appendChild(d); var inp = d.querySelector("input"); if (TB479.list && TB479.list.focus) { inp.focus(); inp.setSelectionRange(q.length, q.length) } }
 function tb479PopClose() { TB479.menu = null; TB479.list = null; ["tb479m", "tb479l"].forEach(function (k) { var o = document.getElementById(k); if (o) o.remove() }) }
 document.addEventListener("input", function (ev) { var t = ev.target; if (t.dataset && t.dataset.tb479q) { TB479.list = { focus: true }; tb479DrawList(); return }
@@ -37846,7 +37856,8 @@ if (typeof uniRows === "function") uniRows = memo482("uniRows", uniRows);
 if (typeof tblTidy === "function") tblTidy = (function () { var raf = 0; return function () { var m = $("#main"); if (!m) return;
   [].forEach.call(document.querySelectorAll("#main .box table tbody td, .pnl table.mini tbody td"), function (td) { if (td.dataset.tidy) return; td.dataset.tidy = 1; if (td.querySelector("input,select,textarea,button,.b")) return; var t = td.textContent.replace(/\s+/g, " ").trim(); if (t.length > 36) { td.title = t; td.innerHTML = '<div class="clamp2">' + td.innerHTML + "</div>" } });
   cancelAnimationFrame(raf); raf = requestAnimationFrame(function () { var m2 = $("#main"); if (!m2) return; [].forEach.call(m2.querySelectorAll(".box table"), function (t) { var bx = t.closest(".box"); if (!bx || t.scrollWidth <= bx.clientWidth + 4) return; var ths = [].slice.call(t.querySelectorAll("thead th")); var ni = ths.findIndex(function (th) { return /^(이름|근로자|후보자|입사자|성명|기관)/.test(th.textContent.trim()) }); if (ni < 0) return; var X = [], left = 0; for (var i = 0; i <= ni; i++) { X.push(left); if (i < ni) left += ths[i].getBoundingClientRect().width }
-    [].forEach.call(t.querySelectorAll("tr"), function (tr) { var c = tr.children[ni]; if (!c) return; c.classList.add("stick"); c.style.left = X[ni] + "px"; for (var j = 0; j < ni; j++) { var d = tr.children[j]; if (d) { d.classList.add("stick"); d.style.left = X[j] + "px" } } }) }) }) } })();
+    /* v490 이름 칸 + 앞쪽 선택(체크) 칸만 고정 (등록일 같은 앞 칸까지 다 고정돼 표가 좁아 보이던 것) */ var KP = []; for (var j0 = 0; j0 < ni; j0++) { var h0 = ths[j0]; if (!h0.textContent.trim() && (h0.querySelector('input[type="checkbox"]') || h0.getBoundingClientRect().width < 56)) KP.push(j0); else break } var lf = 0, XL = {}; KP.forEach(function (j) { XL[j] = lf; lf += ths[j].getBoundingClientRect().width }); XL[ni] = lf;
+    [].forEach.call(t.querySelectorAll("tr"), function (tr) { var c = tr.children[ni]; if (!c) return; c.classList.add("stick", "stk490"); c.style.left = XL[ni] + "px"; KP.forEach(function (j) { var d = tr.children[j]; if (d) { d.classList.add("stick"); d.style.left = XL[j] + "px" } }) }) }) }) } })();
 
 /* ================================================================
    v482 계약만료 창(계약만료 진행)에도 '연장 가능성 높음' · '기업 이력 · 보통 N개월에 종료'
@@ -38048,7 +38059,7 @@ document.addEventListener("keydown", function (ev) { if (typeof tb479On !== "fun
   if (k === "ArrowLeft" || k === "ArrowRight") { ev.preventDefault(); var j = (i + (k === "ArrowRight" ? 1 : -1) + L.length) % L.length; tb479Go(L[j]); return }
   if (code === "KeyW" || k === "w" || k === "W" || k === "ㅈ") { ev.preventDefault(); var c = tb479Cur(); if (!c) { toast("1번 메뉴 탭은 닫을 수 없어요"); return } if (c.pin) { toast("고정한 탭은 고정을 풀고 닫아 주세요"); return } tb479Close(c.id); return } }, true);
 function tb484HelpHtml() { return '<div class="tb484help" role="dialog" aria-label="탭 사용법"><div class="hd"><b>탭 사용법</b><button type="button" class="x" data-tb484help="close" aria-label="닫기">×</button></div>' +
-  '<dl><dt>여는 방법</dt><dd>목록에서 기록을 누르면 <i>미리보기 탭</i>(기울어진 이름) 하나가 계속 바뀌어요. 탭을 두 번 누르거나 내용을 고치면 그대로 남아요. Ctrl · 휠 클릭으로 열면 처음부터 남는 탭이에요.</dd>' +
+  '<dl><dt>여는 방법</dt><dd>목록에서 기록을 누르면 새 탭으로 열려요(10개까지). <i>미리보기 탭</i>을 켜면(탭 목록 ▾ › ☐ 미리보기 탭 쓰기) 그냥 누를 때 기울어진 이름의 탭 하나만 바뀌어 가며 보이고, 두 번 누르거나 고치거나 Ctrl · 휠 클릭으로 열면 남아요.</dd>'/* v490 미리보기 기본 끔 */ +
   '<dt>메뉴 탭</dt><dd>1번 탭은 왼쪽 메뉴를 누르면 바뀌어요. 메뉴 이름 옆 ⧉ 를 누르면 그 메뉴를 새 탭으로 열어요.</dd>' +
   '<dt>⋯ 메뉴</dt><dd>이름 바꾸기 · 복제 · 고정 · 여러 탭 닫기 · 최근 닫은 탭 다시 열기. 탭을 끌어 순서를 바꾸고, 📌 자리로 끌면 고정돼요(5개까지 · 10개 제한에서 빠짐).</dd>' +
   '<dt>표시</dt><dd>● 저장하지 않은 내용 · 🔔 그 탭을 본 뒤 다른 사람이 남긴 메모 · <s>취소선</s> 지워진 기록</dd>' +
@@ -38218,6 +38229,80 @@ document.addEventListener("change", function (ev) { var t = ev.target; if (!t ||
 ui298Put = (function (p) { return function (O) { var want = O && O.win > 0 && !(typeof TB479 !== "undefined" && O.tab483 !== TB479.act) ? O.win : 0; var r = p.apply(this, arguments);
   if (want) { var got = window.scrollY; if (Math.abs(got - want) > 2) { var fix = function (n) { requestAnimationFrame(function () { if (Math.abs(window.scrollY - got) > 2) return;/* 그 사이 직접 스크롤 */ var mx = document.documentElement.scrollHeight - window.innerHeight; if (mx >= want - 2) { window.scrollTo(0, want); return } if (n > 0) fix(n - 1); else window.scrollTo(0, Math.min(want, mx)) }) }; fix(3) } }
   return r } })(ui298Put);
+
+/* ================================================================
+   v490
+   ① 차수 순서: 종결한 차수(v433)가 번호와 상관없이 맨 위에 끼던 것 → 모든 차수를 번호 큰 순(3차 → 2차 → 1차)으로
+   ② 통합 전달: 합격으로 옮길 때 받는 기업 요청에 같은 사람(이름 · 연락처 · 생년월일)이 이미 있으면 또 붙이지 않음
+      · 받는 곳에 되살아난 후보만 빼고 이미 옮겨진 후보로 합격 처리 · 몇 초 안에 두 번 옮기는 것도 막음
+      · 옮긴 직후 다른 화면의 옛 값이 받는 곳 차수에 그 후보를 되살리지 못하게 (v409 와 같은 2분 보호)
+      · 이미 생긴 중복: 받는 곳 띠에 '같은 후보 N명 중복 [정리]' → 입사 등록 · 진행이 더 된 쪽을 남기고 나머지 지움 (변경 이력)
+   ③ 합격으로 옮길 때: 보던 탭은 그대로 두고 받는 기업 요청을 새 탭으로 (탭 기능을 쓸 때)
+   ④ 미리보기 탭(v484): 기본 끔 → 누를 때마다 새 탭 · 원하는 사람만 탭 목록(▾)에서 켬
+   ⑤ 넓은 표 고정 칸: 이름 칸 왼쪽 칸까지 다 고정되던 것 → 선택 칸(체크) + 이름 칸만 고정 · 구분선 (v482b tblTidy)
+   ⑥ 신규입사자 관리: 등록일 칸 '시작일만 다름 · …' 배지를 날짜 아래 줄로
+   ================================================================ */
+
+/* ---------- ① 차수 순서 ---------- */
+function rr490Seq(d) { var b = d.querySelector(".rrrh b, .rr433h b, b"); var m = b && /(\d+)\s*차/.exec(b.textContent || ""); return m ? +m[1] : 0 }
+function rr490Order() { if (S.view !== "rreq" || !S.rrSel) return; var P = document.querySelector("aside.pnl"); if (!P) return;
+  var L = [].slice.call(P.querySelectorAll(".rrround")); if (L.length < 2) return; var par = L[0].parentNode; if (L.some(function (d) { return d.parentNode !== par })) return;
+  var S0 = L.slice().sort(function (a, b) { return rr490Seq(b) - rr490Seq(a) }); if (S0.every(function (d, i) { return d === L[i] })) return;
+  var mark = document.createComment("rr490"); par.insertBefore(mark, L[0]); S0.forEach(function (d) { par.insertBefore(d, mark) }); mark.remove() }
+regAfter("v490 차수 번호 순서", function () { try { rr490Order() } catch (e) { console.warn("[v490 차수]", e) } });
+
+/* ---------- ② 통합 전달 중복 ---------- */
+function td490Key(c) { return [String(c && c.name || "").trim(), (typeof normPhone === "function" ? normPhone(c && c.phone || "") : String(c && c.phone || "").replace(/\D/g, "")), String(c && c.birth || "").trim()].join("|") }
+function td490Find(B, A, c) { var k = td490Key(c), hit = null; rrAllCands(B.id).forEach(function (o) { if (!hit && o.c.td455mv && o.c.td455mv.req === A.id && td490Key(o.c) === k) hit = o }); return hit }
+var TD490_BUSY = {};
+td455Move = (function (p) { return function (x, i, B) {
+  try { var Q = rdRead(x.id); if (Q && Q.C) x.cands = Q.C; var c = x.cands[i], A = c && rcOf(x.req); if (!c || !A || !B) return p.apply(this, arguments);
+    var k = x.id + "|" + td490Key(c); if (TD490_BUSY[k] && Date.now() - TD490_BUSY[k] < 5000) return null; TD490_BUSY[k] = Date.now();
+    var ex = td490Find(B, A, c);
+    if (ex) {/* 이미 옮긴 사람 · 받는 곳에 되살아난 것만 빼고 이미 있는 후보로 합격 */
+      var L = mvLink244(x.id, i, ex.x.id, ex.i); mvPull244(x, i); td490Guard(x, c);
+      logChange("recruit_requests", A.id, td455Nm(A.company), "통합 전달 · 겹친 후보 빼기", x.seq + "차 · " + c.name, "이미 " + td455Nm(B.company) + " 요청 " + ex.x.seq + "차로 옮긴 후보 · 다시 붙이지 않음" + (L.length ? " (같이 옮김: " + L.join(" · ") + ")" : ""), "내부");
+      toast(c.name + " 님은 이미 " + td455Nm(B.company) + " 요청으로 옮겼어요 · 겹친 줄만 뺐어요"); return { to: ex.x, ti: ex.i } }
+    var r = p.apply(this, arguments); if (r) td490Guard(x, c); return r } catch (e) { console.warn("[v490 옮김]", e); return p.apply(this, arguments) } } })(td455Move);
+/* 옮긴 직후 2분: 받는 곳 차수로 늦게 온 옛 값이 그 후보를 되살리지 못하게 (같은 이름이 차수에 더 없을 때만) */
+function td490Guard(x, c) { try { var n = String(c.name || "").trim(); if (!n || typeof del409Note !== "function") return; if ((x.cands || []).some(function (y) { return y && String(y.name || "").trim() === n })) return; del409Note(x, [n]) } catch (e) {} }
+/* 이미 생긴 중복 */
+function td490Dups(A) { var G = {}; td455Kids(A).forEach(function (B) { rrAllCands(B.id).forEach(function (o) { if (!o.c.td455mv || o.c.td455mv.req !== A.id) return; var k = B.id + "#" + td490Key(o.c); (G[k] = G[k] || []).push(o) }) });
+  return Object.keys(G).map(function (k) { return G[k] }).filter(function (g) { return g.length > 1 }) }
+function td490Rank(o) { var c = o.c, n = 0; if (c.hired) n += 1000; if ((DB.intake || []).some(function (a) { return a.rrr === o.x.id && +a.rri === o.i })) n += 100; if (c.final === "합격") n += 50; if (c.ci) n += 20; ["doc", "iv", "final", "why", "told", "ctr"].forEach(function (f) { if (c[f]) n++ }); return n }
+function td490Fix(A) { var n = 0, names = [];
+  for (var guard = 0; guard < 50; guard++) { var D = td490Dups(A); if (!D.length) break; var g = D[0].slice().sort(function (a, b) { return td490Rank(b) - td490Rank(a) || (String(a.c.td455mv.at || "") < String(b.c.td455mv.at || "") ? -1 : 1) });
+    var keep = g[0], rm = g[g.length - 1]; if (rm === keep) break; var B = rcOf(rm.x.req);
+    var L = mvLink244(rm.x.id, rm.i, keep.x.id, keep.i);/* 지울 줄에 붙은 입구서 · 조율 요청은 남길 줄로 */ mvPull244(rm.x, rm.i); n++; names.push(rm.c.name);
+    logChange("recruit_requests", B ? B.id : A.id, td455Nm(B ? B.company : A.company), "통합 전달 · 중복 후보 정리", rm.x.seq + "차 · " + rm.c.name + " (같은 후보 두 줄)", "한 줄만 남김" + (L.length ? " (옮김: " + L.join(" · ") + ")" : ""), "내부") }
+  return { n: n, names: names } }
+function td490Ban() { if (S.view !== "rreq" || !S.rrSel || S.rrSel === "new") return; var A = rcOf(S.rrSel); if (!A || !td455Kids(A).length) return; var ban = document.querySelector("aside.pnl .td455ban:not(.b)"); if (!ban || ban.querySelector(".td490dup")) return;
+  var D = td490Dups(A); if (!D.length) return; var n = D.reduce(function (s, g) { return s + g.length - 1 }, 0), g = ban.querySelector(".grow");
+  (g || ban).insertAdjacentHTML("beforeend", '<div class="td490dup">⚠ 받는 기업에 같은 후보가 두 줄 이상 있어요 · ' + D.map(function (x) { return esc(x[0].c.name) + ' ' + x.length + '줄' }).join(" · ") + ' <button type="button" class="btn xs" data-act="td490-fix" data-id="' + esc(A.id) + '" title="입사 등록 · 진행이 더 된 줄을 남기고 나머지 ' + n + '줄을 지워요 (변경 이력에 남아요)">중복 ' + n + '줄 정리</button></div>') }
+regAfter("v490 통합 전달 중복 표시", function () { try { td490Ban() } catch (e) { console.warn("[v490 중복]", e) } });
+regActs({ "td490-fix": function (d) { var A = rcOf(d.id); if (!A) return; var D = td490Dups(A); if (!D.length) { toast("중복이 없어요"); render(); return }
+  var ov = ovAsk("같은 후보 중복 정리", '<p class="u-m0">받는 기업 요청에 같은 후보가 두 줄 이상 들어가 있어요.</p><ul class="td490l">' + D.map(function (g) { return '<li><b>' + esc(g[0].c.name) + '</b> · ' + g.length + '줄 → 1줄 (' + esc(td455Nm((rcOf(g[0].x.req) || {}).company)) + ' ' + g.map(function (o) { return o.x.seq + '차' }).join(" · ") + ')</li>' }).join("") + '</ul><p class="small muted u-m6-0-0">입사 등록 · 입구서 · 진행이 더 된 줄을 남기고 나머지를 지워요. 지운 줄에 연결된 입구서 · 조율 요청은 남긴 줄로 옮기고, 변경 이력에 남아요.</p>', [{ k: "x", l: "닫기" }, { k: "go", l: "정리", pri: 1 }], function (k) { if (k !== "go") return; var R = td490Fix(A); afterAction("rr:" + A.id, R.n ? "중복 " + R.n + "줄을 정리했어요" : "정리할 게 없어요") }); return ov } });
+
+/* ---------- ③ 합격으로 옮길 때 새 탭 ---------- */
+function td490Tab(bid) { try { if (typeof tb479On !== "function" || !tb479On()) return false; var c = tb479Cur(); if (!c || c.rk !== "rr" || c.rid === bid) return false;
+    var ex = tb479Find({ k: "rr", id: bid }); if (ex) { tb479Go(ex.id); return true } if (!tb479CanAdd()) return false;
+    var d = tb479Diff(TB479.M || {}); d.rrPT = "cand"; var t = { id: "t" + (++TB479.seq), rk: "rr", rid: bid, diff: d, pin: false, seen: Date.now(), pv: false };
+    TB479.tabs.splice(TB479.tabs.indexOf(c) + 1, 0, t); tb479Order(); tb479Go(t.id); tb479Save(); return true } catch (e) { console.warn("[v490 새 탭]", e); return false } }
+
+/* ---------- ④ 미리보기 탭 기본 끔 ---------- */
+function pv490Key() { return "vw-pv490-" + (S.me || "") }
+function pv490On() { try { return localStorage.getItem(pv490Key()) === "on" } catch (e) { return false } }
+tb484PvNew = (function (p) { return function () { if (!pv490On()) return false; return p.apply(this, arguments) } })(tb484PvNew);
+function pv490Set(on) { try { localStorage.setItem(pv490Key(), on ? "on" : "off") } catch (e) {} if (!on) TB479.tabs.forEach(function (t) { if (t.pv) t.pv = false }); try { tb479Save() } catch (e) {} }
+/* 예전에 미리보기로 남은 탭(저장된 탭)도 끈 상태면 일반 탭으로 */
+regBefore("v490 미리보기 끔", function () { if (pv490On() || !TB479 || !TB479.tabs) return; var n = 0; TB479.tabs.forEach(function (t) { if (t.pv) { t.pv = false; n++ } }); if (n) { try { tb479Save() } catch (e) {} } });
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("[data-pv490]"); if (!b) return; ev.stopPropagation(); ev.preventDefault(); var on = !pv490On(); pv490Set(on);
+  toast(on ? "미리보기 탭을 켰어요 · 그냥 누르면 탭 하나를 바꿔 가며 보고, Ctrl + 클릭 · 두 번 누르면 고정돼요" : "미리보기 탭을 껐어요 · 누를 때마다 새 탭으로 열려요"); try { tb479DrawList() } catch (e) {} render() }, true);
+function pv490Btn() { return '<button type="button" data-pv490="1" class="mut" title="켜면: 목록에서 그냥 누를 때 새 탭을 만들지 않고 탭 하나를 바꿔 가며 봐요 (Ctrl + 클릭 · 두 번 누르기 · 고치기 = 고정)">' + (pv490On() ? "☑" : "☐") + ' 미리보기 탭 쓰기</button>' }
+
+/* ---------- ⑥ 신규입사자 관리 등록일 배지: 아래 줄 · '·' 마다 끊어 두 줄 (칸이 넓어지지 않게) ---------- */
+function cc490Onb() { if (S.view !== "onb") return; [].forEach.call(document.querySelectorAll('#main tr[data-act="onb-open"] .cc461w .b:not([data-w490])'), function (b) { b.dataset.w490 = 1; var t = b.textContent || ""; if (t.indexOf(" · ") < 0) return; b.innerHTML = t.split(" · ").map(function (x) { return '<span class="nw490">' + esc(x) + '</span>' }).join(" · ") }) }
+regAfter("v490 신규입사자 등록일 배지", function () { try { cc490Onb() } catch (e) { console.warn("[v490 배지]", e) } });
 
 /* ============ 렌더 ============ */
 function renderMain(){
