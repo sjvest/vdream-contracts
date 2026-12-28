@@ -20423,7 +20423,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v490";APP_VER_ON="12/28";APP_NOTE="차수 번호 순서 · 통합 전달 같은 후보 중복 막기 · 정리 · 합격으로 옮길 때 새 탭 · 미리보기 탭 기본 끔 · 넓은 표 이름 칸만 고정 · 신규입사자 등록일 배지 아래 줄";
+APP_VER="v491";APP_VER_ON="12/29";APP_NOTE="탭이 1번 탭 메뉴를 따라 바뀌던 것 · 탭마다 자기 메뉴 · 필터 상태를 통째로 기억";
 
 /* ================================================================
    v208
@@ -37075,15 +37075,18 @@ function tb479CanAdd(n) { if (tb479Unpinned() + (n || 1) > TB479_MAX) { tb479Lim
 
 /* ---------- 탭 바꾸기 ---------- */
 function tb479Leave() { var c = tb479Cur(); if (!c) { TB479.M = tb479Snap(); TB479.MT = tb479Cl(TBL); TB479.menuSy = window.scrollY; return }
-  if (c.rk === "menu") { c.diff = tb479Diff(TB479.M || {}); c.tbl = tb479Cl(TBL); c.sy = window.scrollY; tb479RestoreM(); if (TB479.MT) TBL = tb479Cl(TB479.MT); return }/* v480 메뉴 탭: 필터(표 칸)도 탭마다 */
+  if (c.rk === "menu") { c.diff = tb479Diff(TB479.M || {}); c.st = tb479Snap();/* v491 자기 상태 통째로 (1번 탭과 같을 때 비어 1번 탭을 따라가던 것) */ c.tbl = tb479Cl(TBL); c.sy = window.scrollY; tb479RestoreM(); if (TB479.MT) TBL = tb479Cl(TB479.MT); return }/* v480 메뉴 탭: 필터(표 칸)도 탭마다 */
   var P = document.querySelector("aside.tb479full"); if (P) { c.py = P.scrollTop; if (P.classList.contains("isdirty")) c.dirty = true }
-  if (c.rk === "cal") tb479CalHide(); c.diff = tb479Diff(TB479.M || {}); if (c.rk === "rr" && S.rrPT) c.diff.rrPT = S.rrPT;/* 메뉴와 같은 값이어도 창 안 탭은 꼭 기억 */ tb479RestoreM(); if (TB479.MT) TBL = tb479Cl(TB479.MT) }
+  if (c.rk === "cal") tb479CalHide(); c.diff = tb479Diff(TB479.M || {}); c.st = tb479Snap();/* v491 */ if (c.rk === "rr" && S.rrPT) c.diff.rrPT = S.rrPT;/* 메뉴와 같은 값이어도 창 안 탭은 꼭 기억 */ tb479RestoreM(); if (TB479.MT) TBL = tb479Cl(TB479.MT) }
+/* v491 들어갈 때: 자기 상태(st)가 있으면 통째로 · 없으면(새로고침 직후 · 새 탭) 1번 탭 + 다른 점 */
+function tb479Apply491(t) { var src = t.st || t.diff; if (!src) return; if (t.st) Object.keys(S).forEach(function (k) { if (!tb479Skip(k) && !TB491_SH.test(k) && typeof S[k] !== "function" && !(k in t.st)) S[k] = null }); Object.keys(src).forEach(function (k) { if (t.st && TB491_SH.test(k)) return; S[k] = tb479Cl(src[k]) }) }
+var TB491_SH = /seen|Seen|^spec$/;/* 본 표시 같은 공통 값은 탭마다 되돌리지 않음 */
 function tb479Enter(t) { if (!t) { TB479.act = "menu"; TB479.lastView = S.view; return }
-  if (t.rk === "menu") { tb479Recs(S).forEach(function (r) { tb479Clear(S, r.k) }); if (t.diff) Object.keys(t.diff).forEach(function (k) { S[k] = tb479Cl(t.diff[k]) }); TBL = tb479Cl(t.tbl || {}); TB479.act = t.id; t.seen = Date.now(); TB479.lastView = S.view; return }/* v480 */ tb479Recs(S).forEach(function (r) { tb479Clear(S, r.k) }); if (t.diff) Object.keys(t.diff).forEach(function (k) { S[k] = tb479Cl(t.diff[k]) }); if (t.rk === "rr" && t.diff && t.diff.rrPT) S._rrPTkeep = true;/* 다시 들어와도 창 안 탭(후보 · 요청 정보 …) 그대로 */ if (t.rk !== "cal") tb479SetRec(S, { k: t.rk, id: t.rid }); TB479.act = t.id; t.seen = Date.now() }
+  if (t.rk === "menu") { tb479Recs(S).forEach(function (r) { tb479Clear(S, r.k) }); tb479Apply491(t); TBL = tb479Cl(t.tbl || {}); TB479.act = t.id; t.seen = Date.now(); TB479.lastView = S.view; return }/* v480 */ tb479Recs(S).forEach(function (r) { tb479Clear(S, r.k) }); tb479Apply491(t); if (t.rk === "rr" && t.diff && t.diff.rrPT) S._rrPTkeep = true;/* 다시 들어와도 창 안 탭(후보 · 요청 정보 …) 그대로 */ if (t.rk !== "cal") tb479SetRec(S, { k: t.rk, id: t.rid }); TB479.act = t.id; t.seen = Date.now() }
 function tb479Go(id, noRender) { if ((TB479.act === id)) { if (!noRender) render(); return } try { var a = document.activeElement; if (a && a.blur) a.blur() } catch (e) {}
   tb479Leave(); tb479Enter(id === "menu" ? null : tb479Tab(id)); if (noRender) return; render(); var t = tb479Tab(id);
   setTimeout(function () { if (!t) { window.scrollTo(0, TB479.menuSy || 0); return } if (t.rk === "menu") { window.scrollTo(0, t.sy || 0); return } window.scrollTo(0, 0); var P = document.querySelector("aside.tb479full"); if (P && t.py) P.scrollTop = t.py }, 0) }
-function tb479Rm(t) { var i = TB479.tabs.indexOf(t); if (i < 0) return; if (t.rk === "cal") tb479CalHide(); TB479.tabs.splice(i, 1); TB479.closed.unshift({ rk: t.rk, rid: t.rid, diff: t.diff || null, pin: t.pin, tbl: t.tbl || null, name: t.name || null }); TB479.closed = TB479.closed.slice(0, 10) }
+function tb479Rm(t) { var i = TB479.tabs.indexOf(t); if (i < 0) return; if (t.rk === "cal") tb479CalHide(); TB479.tabs.splice(i, 1); TB479.closed.unshift({ rk: t.rk, rid: t.rid, diff: t.diff || null, st: t.st || null/* v491 */, pin: t.pin, tbl: t.tbl || null, name: t.name || null }); TB479.closed = TB479.closed.slice(0, 10) }
 function tb479Close(id, force) { var t = tb479Tab(id); if (!t) return;
   if (t.dirty && !force) { askConfirm("저장하지 않은 탭", "'" + (function () { var f = tb479Full(t); return f.length > 46 ? f.slice(0, 45) + "…" : f })() + "' 탭에 저장하지 않은 내용이 있어요. 그래도 닫을까요?", "닫기", function () { tb479Close(id, true) }); return }
   if (TB479.act === t.id) { tb479Leave(); TB479.act = "menu" } tb479Rm(t); tb479Save(); render() }
@@ -37091,7 +37094,7 @@ function tb479CloseMany(L) { var keep = 0, n = 0; L.forEach(function (t) { if (t
   var lm = document.getElementById("tb479lim"); if (lm) lm.remove(); tb479Save(); render(); toast((n ? n + "개 탭을 닫았어요" : "닫을 탭이 없어요") + (keep ? " · 저장 안 한 탭 " + keep + "개는 남겼어요" : "")) }
 function tb479Reopen(i) { var o = TB479.closed.splice(i || 0, 1)[0]; if (!o) { toast("최근 닫은 탭이 없어요"); return } if (!o.pin && !tb479CanAdd()) { TB479.closed.unshift(o); return }
   if (o.rk !== "cal" && !tb479Exists({ k: o.rk, id: o.rid })) { toast("지워진 기록이라 다시 열 수 없어요"); render(); return }
-  var ex = tb479Find({ k: o.rk, id: o.rid }); if (ex) { tb479Go(ex.id); return } var t = { id: "t" + (++TB479.seq), rk: o.rk, rid: o.rid, diff: o.diff, pin: !!o.pin, tbl: o.tbl || null, name: o.name || null }; TB479.tabs.push(t); tb479Order(); tb479Go(t.id); toast("'" + tb479Full(t) + "' 탭을 다시 열었어요") }
+  var ex = tb479Find({ k: o.rk, id: o.rid }); if (ex) { tb479Go(ex.id); return } var t = { id: "t" + (++TB479.seq), rk: o.rk, rid: o.rid, diff: o.diff, st: o.st || null/* v491 */, pin: !!o.pin, tbl: o.tbl || null, name: o.name || null }; TB479.tabs.push(t); tb479Order(); tb479Go(t.id); toast("'" + tb479Full(t) + "' 탭을 다시 열었어요") }
 
 /* ---------- 화면 그리기 직전: 목록에서 연 기록 → 탭 ---------- */
 regBefore("v479 탭", function () { if (!tb479On()) return; tb479Restore();
@@ -37104,7 +37107,7 @@ regBefore("v479 탭", function () { if (!tb479On()) return; tb479Restore();
     /* v480 누르기 직전 상태로 메뉴 탭을 기억 ('메뉴 이동 → 기록 열기' 입구에서 1번 탭이 다른 메뉴로 바뀌던 것) */
     var pre = tb479PreOk(), M = pre ? tb479Cl(pre.snap) : tb479Snap(); R.forEach(function (r) { tb479Clear(M, r.k) }); if (!pre && TB479.lastView) M.view = TB479.lastView; TB479.pre = null;
     if (!c) { TB479.M = M; TB479.MT = pre ? pre.tbl : tb479Cl(TBL); TB479.menuSy = pre ? pre.sy : window.scrollY }
-    else { c.diff = tb479DiffOf(M, TB479.M || {}); c.tbl = pre ? pre.tbl : tb479Cl(TBL); c.sy = pre ? pre.sy : window.scrollY }
+    else { c.diff = tb479DiffOf(M, TB479.M || {}); c.st = tb479Cl(M);/* v491 */ c.tbl = pre ? pre.tbl : tb479Cl(TBL); c.sy = pre ? pre.sy : window.scrollY }
     var made = null; R.forEach(function (r) { var ex = tb479Find(r); if (ex) { made = ex; return } made = { id: "t" + (++TB479.seq), rk: r.k, rid: r.id, diff: null, pin: false, seen: Date.now(), pv: r.k !== "cal" && tb484PvNew() }; made.isNew484 = 1; TB479.tabs.push(made) });/* v484 미리보기 탭 */
     if (c && made && TB479.tabs.indexOf(made) === TB479.tabs.length - 1 && NEW.length) { TB479.tabs.splice(TB479.tabs.indexOf(made), 1); TB479.tabs.splice(TB479.tabs.indexOf(c) + 1, 0, made) }/* v480 메뉴 탭에서 연 기록은 그 탭 바로 옆 */
     if (made && made.isNew484) { delete made.isNew484; tb484PvSwap(made) }/* v484 이전 미리보기 탭 자리에 */
@@ -37118,7 +37121,7 @@ regBefore("v479 탭", function () { if (!tb479On()) return; tb479Restore();
   if (!own) { var sk2 = others.filter(function (r) { return r.k === c.rk });
     if (sk2.length === 1 && others.length === 1) { var r3 = sk2[0], t3 = tb479Find(r3);/* v490 같은 종류 기록으로 이동: 이미 탭이 있으면 그 탭으로 (예전엔 지금 탭이 닫히고 메뉴로 갔음) · [↗ 탭으로]/새 탭 요청이면 새 탭 */
       if (t3 || TB479.popNext) { var pn = TB479.popNext; TB479.popNext = false; if (!t3 && !tb479CanAdd()) { tb479SetRec(S, { k: c.rk, id: c.rid }); return }
-        tb479Clear(S, r3.k); tb479SetRec(S, { k: c.rk, id: c.rid }); c.diff = tb479Diff(TB479.M || {}); tb479RestoreM();
+        tb479Clear(S, r3.k); tb479SetRec(S, { k: c.rk, id: c.rid }); c.diff = tb479Diff(TB479.M || {}); c.st = tb479Snap();/* v491 */ tb479RestoreM();
         if (!t3) { t3 = { id: "t" + (++TB479.seq), rk: r3.k, rid: r3.id, diff: tb479Cl(c.diff), pin: false, seen: Date.now(), pv: false }; TB479.tabs.splice(TB479.tabs.indexOf(c) + 1, 0, t3); tb479Order() }
         tb479Enter(t3); tb479Save(); window.scrollTo(0, 0); return }
       c.rid = r3.id; c.h2 = null; tb479Save(); return }/* 창 안 이전 · 다음 */
@@ -37128,11 +37131,11 @@ regBefore("v479 탭", function () { if (!tb479On()) return; tb479Restore();
   if (!others.length) return;
   /* 탭 안에서 연 기록: 이미 탭이 있으면 그 탭으로 · [↗ 탭으로] 눌렀으면 새 탭 · 아니면 창 */
   var hasTab = others.filter(function (r) { return tb479Find(r) })[0];
-  if (hasTab && !TB479.popNext) { tb479Clear(S, hasTab.k); var tt = tb479Find(hasTab); c.diff = tb479Diff(TB479.M || {}); tb479RestoreM(); tb479Enter(tt); tb479Save(); return }
+  if (hasTab && !TB479.popNext) { tb479Clear(S, hasTab.k); var tt = tb479Find(hasTab); c.diff = tb479Diff(TB479.M || {}); c.st = tb479Snap();/* v491 */ tb479RestoreM(); tb479Enter(tt); tb479Save(); return }
   if (!TB479.popNext) return; TB479.popNext = false;
   var NEW2 = others.filter(function (r) { return !tb479Find(r) }); if (NEW2.length && !tb479CanAdd(NEW2.length)) return;
   var r2 = others[others.length - 1]; tb479Clear(S, r2.k); var keepS = {}; ["view"].forEach(function (k) { keepS[k] = S[k] });
-  c.diff = tb479Diff(TB479.M || {}); tb479RestoreM(); var ex2 = tb479Find(r2) || { id: "t" + (++TB479.seq), rk: r2.k, rid: r2.id, diff: null, pin: false };
+  c.diff = tb479Diff(TB479.M || {}); c.st = tb479Snap();/* v491 */ tb479RestoreM(); var ex2 = tb479Find(r2) || { id: "t" + (++TB479.seq), rk: r2.k, rid: r2.id, diff: null, pin: false };
   if (TB479.tabs.indexOf(ex2) < 0) TB479.tabs.splice(TB479.tabs.indexOf(c) + 1, 0, ex2); tb479Order(); tb479Enter(ex2); tb479Save(); window.scrollTo(0, 0) });
 
 /* ---------- 이름 ---------- */
@@ -37204,12 +37207,13 @@ if (typeof calModal === "function") calModal = (function (p) { return function (
 
 /* ---------- 저장 · 복원 (이 브라우저 · 담당자마다 · id 만) ---------- */
 function tb479SKey() { return "vw-tabs479s-" + (S.me || "") }
-function tb479Save() { if (!S.me || !TB479.restored) return; try { var o = { act: TB479.act, tabs: TB479.tabs.map(function (t) { var d = t.id === TB479.act ? (t.rk === "menu" ? tb479Diff(TB479.M || {}) : null) : t.diff; var tb = t.id === TB479.act ? TBL : t.tbl; return { rk: t.rk, rid: t.rid, pin: !!t.pin, id: t.id, d: d && JSON.stringify(d).length < 20000 ? d : null, tb: t.rk === "menu" && tb && JSON.stringify(tb).length < 20000 ? tb : null, nm: t.name || null, pv: !!t.pv, sn: t.seen || 0 } }), mn: TB479.menuName || null }; localStorage.setItem(tb479SKey(), JSON.stringify(o)) } catch (e) {} }
+function tb479Save() { if (!S.me || !TB479.restored) return; try { var MN = TB479.act === "menu" ? tb479Snap() : (TB479.M || {}); var o = { act: TB479.act, tabs: TB479.tabs.map(function (t) { var d = t.id === TB479.act ? (t.rk === "menu" ? tb479Diff(TB479.M || {}) : null) : (t.st ? tb479DiffOf(t.st, MN) : t.diff);/* v491 지금 1번 탭 기준으로 · 메뉴(view)는 늘 넣음 */ if (d && (t.st || t.id === TB479.act) && t.rk === "menu") d.view = t.id === TB479.act ? S.view : t.st.view; if (!d && t.st && t.rk === "menu") d = { view: t.st.view }; var tb = t.id === TB479.act ? TBL : t.tbl; return { rk: t.rk, rid: t.rid, pin: !!t.pin, id: t.id, d: d && JSON.stringify(d).length < 20000 ? d : null, tb: t.rk === "menu" && tb && JSON.stringify(tb).length < 20000 ? tb : null, nm: t.name || null, pv: !!t.pv, sn: t.seen || 0 } }), mn: TB479.menuName || null }; localStorage.setItem(tb479SKey(), JSON.stringify(o)) } catch (e) {} }
+function tb479St491(d) { try { var b = tb479Snap(); tb479Recs(b).forEach(function (r) { tb479Clear(b, r.k) }); Object.keys(d || {}).forEach(function (k) { b[k] = tb479Cl(d[k]) }); return b } catch (e) { return null } }
 function tb479Restore() { if (TB479.restored && TB479.restoredFor === S.me) return; if (!S.me || (typeof LIVE !== "undefined" && LIVE && typeof READY !== "undefined" && !READY)) return;
   if (TB479.restored && TB479.restoredFor !== S.me) { if (TB479.act !== "menu") { tb479RestoreM(); TB479.act = "menu" } TB479.tabs = []; TB479.closed = [] }/* 다른 담당자로 바뀜 */
   TB479.restored = true; TB479.restoredFor = S.me;
   var o = null; try { o = JSON.parse(localStorage.getItem(tb479SKey()) || "null") } catch (e) {} if (!o || !Array.isArray(o.tabs)) return;
-  o.tabs.forEach(function (x) { if (!RT479[x.rk]) return; var gone = x.rk !== "cal" && x.rk !== "menu" && !tb479Exists({ k: x.rk, id: x.rid }); if (x.rk === "menu" && !tb479Exists({ k: x.rk, id: x.rid })) return; if (x.rk === "rr" && x.rid === "new") return; TB479.tabs.push({ id: "t" + (++TB479.seq), rk: x.rk, rid: x.rid, pin: !!x.pin, diff: x.d || null, tbl: x.tb || null, name: x.nm || null, was: x.id, pv: !!x.pv && !gone, seen: x.sn || 0, gone: gone })/* v484 지워진 기록도 탭은 남김 */ }); TB479.menuName = o.mn || null; tb479Order() }
+  o.tabs.forEach(function (x) { if (!RT479[x.rk]) return; var gone = x.rk !== "cal" && x.rk !== "menu" && !tb479Exists({ k: x.rk, id: x.rid }); if (x.rk === "menu" && !tb479Exists({ k: x.rk, id: x.rid })) return; if (x.rk === "rr" && x.rid === "new") return; TB479.tabs.push({ id: "t" + (++TB479.seq), rk: x.rk, rid: x.rid, pin: !!x.pin, diff: x.d || null, st: tb479St491(x.d)/* v491 복원할 때 자기 상태로 굳힘 */, tbl: x.tb || null, name: x.nm || null, was: x.id, pv: !!x.pv && !gone, seen: x.sn || 0, gone: gone })/* v484 지워진 기록도 탭은 남김 */ }); TB479.menuName = o.mn || null; tb479Order() }
 
 /* ---------- 탭 메뉴 ⋯ · 열린 탭 목록 ---------- */
 function tb479DrawMenu() { var o = document.getElementById("tb479m"); if (o) o.remove(); var t = tb479Tab(TB479.menu && TB479.menu.id); if (!t) { TB479.menu = null; return }
@@ -37435,7 +37439,7 @@ savePrefs = (function (p) { return function () { if (tb479On() && TB479.act !== 
 function tb480NewMenu(v, dup) { if (!tb479CanAdd()) return; var cur = tb479Cur(), snap = dup ? tb479Snap() : null, tb = dup ? tb479Cl(TBL) : {};
   if (snap) tb479Recs(snap).forEach(function (r) { tb479Clear(snap, r.k) });
   tb479Leave(); var t = { id: "t" + (++TB479.seq), rk: "menu", rid: "m" + TB479.seq, diff: null, tbl: tb, pin: false, fresh: Date.now() };
-  if (snap) t.diff = tb479DiffOf(snap, TB479.M || {});
+  if (snap) { t.diff = tb479DiffOf(snap, TB479.M || {}); t.st = tb479Cl(snap)/* v491 */ }
   var i = cur && !cur.pin ? TB479.tabs.indexOf(cur) + 1 : TB479.tabs.length; TB479.tabs.splice(i, 0, t); tb479Order();
   tb479Enter(t); if (dup) { render(); window.scrollTo(0, 0) } else go(v); tb479Save() }
 function tb480NavMark() { if (!tb479On()) return; [].forEach.call(document.querySelectorAll("#nav .navi[data-v]"), function (b) { if (b.querySelector(".nt480")) return;
