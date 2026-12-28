@@ -2043,7 +2043,7 @@ tr.jl312nl td{opacity:.72}
 /* v314 분류 화면 긴 문구 줄바꿈 */
 .jl309cg table.t td:nth-child(2){white-space:normal;word-break:keep-all;max-width:420px}
 /* v320 계약서만 메일로 보내기 버튼 숨김 */
-.ctrmi{display:none!important}
+.ctrmi[data-act="ctr-mail"]{display:none!important}/* v489 메일 버튼만 숨김 (v320 이 메뉴 단추를 전부 숨기고 있었음) */
 /* v324 계약 차수 */
 .x324all{margin:2px 0 8px;font-size:14px}.x324seg{margin-bottom:8px}.x324past{background:#F1F0F5;color:#6B6880}.x324rec{margin-top:8px;padding:8px 10px;border-radius:8px;background:#F7F7FB;border:1px dashed var(--line,#E3E1EE)}
 /* v326 돌아가기 띠 · 칩 줄바꿈 */
@@ -12587,7 +12587,7 @@ function coProbe(){if(!LIVE||OKC.hasOwnProperty("companies.intake_note")||typeof
 var _loadAll106;loadAll=layer("loadAll",loadAll,5151,"v106 기업 DB 입구서 01",function(p){_loadAll106=p;return function(){var a=arguments,self=this;return coProbe().then(function(){return _loadAll106.apply(self,a)})}});
 function coWO(c){return c&&(c.weekly_off==="토"||c.weekly_off==="일")?c.weekly_off:""}
 /* ---------- 1. 입구서 특이사항 ---------- */
-function inNoteIcon(cid){var c=comp(cid),n=c&&String(c.intake_note||"").trim();return n?' <span class="tip innote" tabindex="0" data-tip="'+esc("입구서 특이사항: "+n)+'">📌</span>':""}
+function inNoteIcon(cid){var c=comp(cid),n=c&&String(c.intake_note||"").trim();return n?' <span class="innote" tabindex="0" role="img" aria-label="'+esc("입구서 특이사항: "+n)+'" data-tip385="'+esc("입구서 특이사항\n"+n)+'">📝</span>':""}/* v489 📝 · 말풍선은 아이콘 위쪽 고정(커서가 안 가림 · tip385) */
 function inNoteBox(cids){var seen={},L=[];(cids||[]).forEach(function(id){if(!id||seen[id])return;seen[id]=1;var c=comp(id),n=c&&String(c.intake_note||"").trim();if(n)L.push([c.name,n])});
   return L.length?'<div class="notebox innotebox"><b>입구서 특이사항 (내부)</b>'+L.map(function(x){return'<div>'+(L.length>1?'<b>'+esc(x[0])+'</b> · ':"")+esc(x[1])+'</div>'}).join("")+'</div>':""}
 var _dtable106;dtable=layer("dtable",dtable,5171,"v106 기업 DB 입구서 03",function(p){_dtable106=p;return function(k,cols,rows,rowFn,empty){var h=_dtable106(k,cols,rows,rowFn,empty);if(k!=="intake")return h;
@@ -20418,7 +20418,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v488";APP_VER_ON="12/25";APP_NOTE="관리자: 저장 안 된 값 되살리기 (12/25~ 칸 목록 잘림 동안 빠진 값을 변경 이력으로 복구)";
+APP_VER="v489";APP_VER_ON="12/25";APP_NOTE="체크박스 · 버튼 누르면 맨 위로 올라가던 것 · 메뉴 이름이 바뀌어 보이던 것 · 탭 이름 그대로 · 입구서 목록 특이사항 📝 · 근로계약서 메뉴 단추";
 
 /* ================================================================
    v208
@@ -21543,7 +21543,7 @@ function ciCtrHtml224(xid,i){var o=cdGet(xid,i);if(!o||!o.c)return"";var c=o.c,t
   if(!coCtr(o.r))h+='<p class="small muted" style="margin:0 0 6px">이 기업은 보통 계약서를 따로 받지 않아요 (기업 설정 \'합격자별 근로계약서 받기\' · 불필요)</p>';
   if(!t)return h+'<button type="button" class="btn sm" data-act="ctr-pick" data-x="'+esc(xid)+'" data-i="'+i+'">파일 올리기</button> <span class="small muted">PDF · 한글 · 워드 · 이미지</span></div>';
   return h+'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(t.name||"근로계약서")+' ↗</a>':'<span>'+esc(t.name||"근로계약서")+'</span> <span class="small muted">'+(ctrFail(t)?"드라이브 저장 실패 · 다시 올려 주세요":job?"드라이브에 저장 중…":"")+'</span>')+
-    (ctrMailed(xid,i)?' <span class="b sm ok">메일 보냄</span>':"")+'<span class="grow"></span><button type="button" class="btn xs" data-act="ctr-menu" data-x="'+esc(xid)+'" data-i="'+i+'">교체 · 삭제 · 메일 ▾</button></div></div>'}
+    (ctrMailed(xid,i)?' <span class="b sm ok">메일 보냄</span>':"")+'<span class="grow"></span><button type="button" class="btn xs" data-act="ctr-menu" data-x="'+esc(xid)+'" data-i="'+i+'">교체 · 삭제 ▾</button>/* v489 메일 보내기는 v320 에서 뺌 */</div></div>'}
 regAfter("v224 계약 정보 창 근로계약서",function(){var F=S.ciF,md=document.querySelector("#modal .dlg");if(!F||!md||!md.querySelector("#ci-cs"))return;
   var h=ciCtrHtml224(F.id,+F.i),old=md.querySelector(".ci-ctr");if(old){if(old.outerHTML!==h)old.outerHTML=h;return}if(!h)return;
   var foot=md.querySelector(".ps.foot");if(foot)foot.insertAdjacentHTML("beforebegin",h);else md.insertAdjacentHTML("beforeend",h)});
@@ -31343,6 +31343,7 @@ document.addEventListener("change", function (ev) { var t = ev.target; if (!t ||
     tip.textContent = v; tip.style.display = "block"; tip.style.left = "0px"; tip.style.top = "0px"; var r = el.getBoundingClientRect(), w = tip.offsetWidth, hgt = tip.offsetHeight, vw = window.innerWidth;
     var x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), vw - w - 8), y = r.top - hgt - 8; if (y < 8) y = r.bottom + 8; tip.style.left = x + "px"; tip.style.top = y + "px"; cur = el }
   document.addEventListener("mouseover", function (ev) { var el = ev.target.closest && ev.target.closest("[data-tip385]"); if (el === cur) return; if (!el) { hide(); return } show(el) });
+  document.addEventListener("focusin", function (ev) { var el = ev.target.closest && ev.target.closest("[data-tip385]"); if (el) show(el) }); document.addEventListener("focusout", function (ev) { if (ev.target.closest && ev.target.closest("[data-tip385]")) hide() });/* v489 키보드로 이동해도 */
   document.addEventListener("scroll", hide, true); document.addEventListener("click", hide, true) })();
 
 /* ==========================================================
@@ -36303,13 +36304,16 @@ var NAV466 = { on: 0, k: "", v: {} };
 function nav466Key() { return RT466.dv + "|" + S.me + "|" + S.role + "|" + (S.scope || "") + "|" + TODAY + "|" + Math.floor(Date.now() / 60000) }
 renderNav = (function (p) { return function () { var k = nav466Key();
   /* 같은 화면에서 데이터만 바뀌었으면 메뉴 숫자는 잠깐 뒤에 (누른 동작이 먼저 보이게) */
-  if (!NAV466.force && NAV466.k && NAV466.k !== k && NAV466.view === S.view && NAV466.role === S.role) { clearTimeout(NAV466.t); NAV466.t = setTimeout(function () { NAV466.force = 1; try { renderNav() } finally { NAV466.force = 0 } }, 150); return }
+  if (!NAV466.force && NAV466.k && NAV466.k !== k && NAV466.view === S.view && NAV466.role === S.role) { clearTimeout(NAV466.t); NAV466.t = setTimeout(function () { NAV466.force = 1; try { renderNav(); nav489Post() } finally { NAV466.force = 0 } }, 150); return }/* v489 따로 다시 그린 뒤에도 용어 · ⧉ · 숫자 뜻 · 스크롤 위치 */
   if (NAV466.k !== k) { NAV466.k = k; NAV466.v = {} } NAV466.view = S.view; NAV466.role = S.role; NAV466.on = 1; try { return p.apply(this, arguments) } finally { NAV466.on = 0 } } })(renderNav); regMark("renderNav", "v466c 다시그리기 버벅임");
 buildTodos = (function (p) { return function () { if (!NAV466.on || arguments.length) return p.apply(this, arguments); if (!("bt" in NAV466.v)) NAV466.v.bt = p.apply(this, arguments); return NAV466.v.bt } })(buildTodos); regMark("buildTodos", "v466c 다시그리기 버벅임");
 docLateN = (function (p) { return function () { if (!NAV466.on || arguments.length) return p.apply(this, arguments); if (!("dl" in NAV466.v)) NAV466.v.dl = p.apply(this, arguments); return NAV466.v.dl } })(docLateN); regMark("docLateN", "v466c 다시그리기 버벅임");
 docRows = (function (p) { return function () { if (!NAV466.on || arguments.length) return p.apply(this, arguments); if (!("dr" in NAV466.v)) NAV466.v.dr = p.apply(this, arguments); return NAV466.v.dr } })(docRows); regMark("docRows", "v466c 다시그리기 버벅임");
 /* 내 할 일 정렬: 비교할 때마다 우선순위 설정을 다시 만들던 것 → 한 번 그릴 때 한 번 */
 if (typeof tdPrio === "function") tdPrio = (function (p) { return function () { if (!RC) return p.apply(this, arguments); return RC.tp466 || (RC.tp466 = p.apply(this, arguments)) } })(tdPrio); regMark("tdPrio", "v466c 다시그리기 버벅임");
+
+/* v489 메뉴만 따로 다시 그렸을 때 (화면 전체 그리기의 regAfter 가 안 돎) 메뉴 꾸밈을 똑같이 */
+function nav489Post() { var n = document.getElementById("nav"); try { if (typeof termFix === "function") termFix(n) } catch (e) {} try { if (typeof tb480NavMark === "function") tb480NavMark() } catch (e) {} try { if (typeof nav483Tip === "function") nav483Tip() } catch (e) {} try { if (typeof nav480Restore === "function") nav480Restore() } catch (e) {} }
 
 /* ==========================================================
    v466 (D) 조율 요청 스레드 답글 알림 모양 (구글챗)
@@ -37132,14 +37136,14 @@ function tb479Name(t) { var id = t.rid, n = ""; if (t.name) return t.name;/* v48
     if (t.rk === "org") n = ((typeof oOf === "function" && oOf(id)) || {}).name || "";
     if (t.rk === "tal") { var a = id.split("|"), tt = a[0] && (DB.talent || []).filter(function (x) { return x.id === a[0] })[0], pp = a[1] && typeof pfOf === "function" && pfOf(a[1]); n = (pp && pp.name) || (tt && (tt.name || (wk(tt.worker) || {}).name)) || "이름 없음" }
     if (t.rk === "cal") n = "부재 캘린더" } catch (e) {} return n || t.h2 || "" }
-function tb479Full(t) { return (t.rk !== "cal" ? RT479[t.rk].lab + " · " : "") + tb479Name(t) }
+function tb479Full(t) { if (t.name) return t.name;/* v489 바꾼 이름은 그대로만 (앞에 '채용 요청 · ' 안 붙임) */ return (t.rk !== "cal" ? RT479[t.rk].lab + " · " : "") + tb479Name(t) }
 
 /* ---------- 탭 줄 ---------- */
 function tb479Ic(n, dirty) { return '<span class="tn479' + (dirty ? " dirty" : "") + '" aria-hidden="true">' + n + '</span>' }
 function tb479TabHtml(t) { var menu = t === "menu", on = menu ? TB479.act === "menu" : TB479.act === t.id, n = tb479Pos(t);
   if (menu) { var lb = tb479NavLab(TB479.act === "menu" ? S.view : ((TB479.M || {}).view || S.view)); if (TB479.menuName) lb = TB479.menuName; else lb = lb + tb479FSum(TB479.act === "menu" ? S.view : ((TB479.M || {}).view || S.view), TB479.act === "menu" ? TBL : (TB479.MT || TBL), false); return '<div class="tb479t menu' + (on ? " on" : "") + '" data-tb479go="menu" title="1번 메뉴 탭 · ' + esc(lb) + ' (왼쪽 메뉴를 누르면 이 탭이 바뀌어요 · 두 번 누르면 이름 바꾸기)" role="tab" aria-selected="' + on + '">' + tb479Ic(n) + '<span class="lb"><span class="lf">' + esc(lb) + '</span><span class="ls">' + esc(lb) + '</span></span><button type="button" class="mx" data-tb479m="menu" title="탭 메뉴" aria-label="탭 메뉴">⋯</button></div>' }
   var f = tb479Full(t), s = tb479Name(t);
-  return '<div class="tb479t rec' + (t.rk === "menu" ? " mtab" : "") + (on ? " on" : "") + (t.pin ? " pin" : "") + '" data-tb479go="' + t.id + '" draggable="true" title="' + esc(n + "번 탭 · " + f + (t.pin ? " · 고정" : "") + " (두 번 누르면 이름 바꾸기 · 끌어서 순서 · 고정)") + '" role="tab" aria-selected="' + on + '">' + tb479Ic(n) +
+  return '<div class="tb479t rec' + (t.rk === "menu" ? " mtab" : "") + (on ? " on" : "") + (t.pin ? " pin" : "") + '" data-tb479go="' + t.id + '" draggable="true" title="' + esc(n + "번 탭 · " + f + (t.name ? " (원래: " + tb479Full(Object.assign({}, t, { name: null })) + ")" : "") + (t.pin ? " · 고정" : "") + " (두 번 누르면 이름 바꾸기 · 끌어서 순서 · 고정)") + '" role="tab" aria-selected="' + on + '">' + tb479Ic(n) +
     '<span class="lb"><span class="lf">' + esc(f) + '</span><span class="ls">' + esc(s) + '</span></span>' + (t.dirty ? '<span class="dirty" title="저장하지 않은 내용이 있어요">●</span>' : "") +
     '<button type="button" class="mx" data-tb479m="' + t.id + '" title="탭 메뉴" aria-label="탭 메뉴">⋯</button>' + (t.pin ? "" : '<button type="button" class="x" data-tb479x="' + t.id + '" title="탭 닫기 (휠 클릭도 돼요)" aria-label="탭 닫기">×</button>') + '</div>' }
 function tb479Bar() { var m = document.getElementById("main"); if (!m) return null; var b = document.getElementById("tb479"); if (!b) { b = document.createElement("div"); b.id = "tb479"; b.setAttribute("role", "tablist"); b.setAttribute("aria-label", "열린 탭") }
@@ -37529,7 +37533,8 @@ function nav480El() { return document.getElementById("nav") }
 function nav480Fit() { var n = nav480El(); if (!n || document.body.classList.contains("mob")) { if (n) n.style.maxHeight = ""; return } var top = n.getBoundingClientRect().top; n.style.maxHeight = Math.max(240, window.innerHeight - Math.max(0, top)) + "px";
   var sc = n.scrollHeight > n.clientHeight + 2; n.classList.toggle("sc480t", sc && n.scrollTop > 2); n.classList.toggle("sc480b", sc && n.scrollTop + n.clientHeight < n.scrollHeight - 2) }
 /* v481 위치는 사이드바를 스크롤할 때만 기억 (그릴 때마다 읽지 않음) */
-regAfter("v480 사이드바 위치 되살림", function () { var n = nav480El(); if (!n) return; if (!document.body.classList.contains("mob")) n.scrollTop = NAV480.y;/* v481 읽지 않고 바로 넣기 (읽으면 브라우저가 그리기를 기다림) */ cancelAnimationFrame(NAV480.raf); NAV480.raf = requestAnimationFrame(nav480Fit) });
+function nav480Restore() { var n = nav480El(); if (!n) return; if (!document.body.classList.contains("mob")) n.scrollTop = NAV480.y;/* v481 읽지 않고 바로 넣기 (읽으면 브라우저가 그리기를 기다림) */ cancelAnimationFrame(NAV480.raf); NAV480.raf = requestAnimationFrame(nav480Fit) }
+regAfter("v480 사이드바 위치 되살림", nav480Restore);
 window.addEventListener("scroll", nav480Fit, { passive: true }); window.addEventListener("resize", nav480Fit);
 document.addEventListener("scroll", function (ev) { if (ev.target && ev.target.id === "nav") { NAV480.y = ev.target.scrollTop; nav480Fit() } }, true);
 
@@ -37882,7 +37887,8 @@ regMark("schedulePersist", "v483 저장 확인은 한가할 때 · 그리는 중
 
 /* v483 사이드바 메뉴 옆 숫자에 마우스를 올리면 무엇을 센 숫자인지 */
 var NAVCNT483 = { todo: "내 할 일 (관리자 화면은 전체 할 일)", att: "완료 안 된 근태 · 업무", docm: "기한 지난 서류", fillm: "작성기한 지난 진행 중", req: "완료 안 된 고객사 요청", wreq: "완료 안 된 근로자 요청", dis: "재판정 임박 · 지난 사람", rreq: "마감 초과 채용 요청", intake: "아직 안 보낸 입구서", talent: "대기 · 연계 중 인재", issues: "확인 안 한 이슈보고", sleads: "진행 중 영업" };
-regAfter("v483 메뉴 숫자 뜻", function () { [].forEach.call(document.querySelectorAll("#nav .navi[data-v] .cnt"), function (c) { var v = c.closest(".navi").dataset.v, t = NAVCNT483[v]; if (t) { var n = (c.textContent || "").trim(); c.title = t + " " + n + (/(사람|인재)/.test(t) ? "명" : "건"); c.setAttribute("aria-label", c.title) } }) });
+function nav483Tip() { [].forEach.call(document.querySelectorAll("#nav .navi[data-v] .cnt"), function (c) { var v = c.closest(".navi").dataset.v, t = NAVCNT483[v]; if (t) { var n = (c.textContent || "").trim(); c.title = t + " " + n + (/(사람|인재)/.test(t) ? "명" : "건"); c.setAttribute("aria-label", c.title) } }) }
+regAfter("v483 메뉴 숫자 뜻", nav483Tip);
 
 /* v483 탭을 새로 열거나 옮기면 위쪽(상단 바 · 알림 줄)이 안 보이던 것
    · 원인: '다시 그려도 화면 그대로'(v298)가 그리기 전 스크롤 위치를 기억했다가 되돌림
@@ -37992,7 +37998,7 @@ function tb484PvNew() { return !(PV484.keep && Date.now() - PV484.at < 1500) }
 function tb484PvSwap(made) { if (!made || !made.pv) return; var old = TB479.tabs.filter(function (t) { return t !== made && t.pv && !t.pin && !t.dirty && !t.name })[0]; if (!old) return;
   var i = TB479.tabs.indexOf(made); TB479.tabs.splice(i, 1); var j = TB479.tabs.indexOf(old); TB479.tabs.splice(j, 1, made);
   TB479.closed.unshift({ rk: old.rk, rid: old.rid, diff: null, pin: false }); TB479.closed = TB479.closed.slice(0, 10) }
-function tb484Keep(t, why) { if (!t || !t.pv) return; t.pv = false; try { tb479Save() } catch (e) {} var b = document.querySelector('#tb479 [data-tb479go="' + t.id + '"]'); if (b) b.classList.remove("pv484") }
+function tb484Keep(t, why) { if (!t || !t.pv) return; t.pv = false; try { tb479Save() } catch (e) {} var b = document.querySelector('#tb479 [data-tb479go="' + t.id + '"]'); if (b) { b.classList.remove("pv484"); b.title = String(b.title || "").replace(/^미리보기 탭 · [^·]*· /, "") } }/* v489 툴팁의 '미리보기 탭' 안내도 바로 지움 */
 tb479TabHtml = (function (p) { return function (t) { var h = p.apply(this, arguments); if (t === "menu" || !t) return h;
   if (t.pv) h = h.replace('class="tb479t rec', 'class="tb479t rec pv484').replace('title="', 'title="미리보기 탭 · 목록에서 다른 기록을 열면 이 자리가 바뀌어요 (두 번 누르거나 고치면 유지) · ');
   if (t.gone) h = h.replace('class="tb479t rec', 'class="tb479t rec gone484').replace('title="', 'title="지워진 기록 · ');
@@ -38202,6 +38208,16 @@ document.addEventListener("click", function (ev) { var b = ev.target.closest && 
   if (a === "rv487-open") rv487Open(); else if (a === "rv487-close") { S.rv487 = null; $("#modal").innerHTML = "" } else if (a === "rv487-go") rv487Go(); else if (a === "rv487-hide") { try { localStorage.setItem(RV487.key + "-" + (S.me || ""), "1") } catch (e) {} render() } }, true);
 document.addEventListener("change", function (ev) { var t = ev.target; if (!t || !t.closest || !t.closest(".dlg [data-rv487i],.dlg [data-rv487all]") && !(t.dataset && ("rv487i" in t.dataset || "rv487all" in t.dataset))) return; S.rv487 = S.rv487 || {};
   if ("rv487all" in t.dataset) rv487List().forEach(function (_, i) { S.rv487[i] = t.checked }); else S.rv487[+t.dataset.rv487i] = t.checked; rv487Open() }, true);
+
+/* ================================================================
+   v489 다시 그린 뒤 스크롤 위치가 맨 위 쪽으로 잘리던 것 (입구서 체크박스 등 · 넓은 표 메뉴)
+   · 원인: v482 에서 표 정리(넓은 표 스크롤 · 이름 칸 고정)를 다음 프레임으로 미룸 → 그 사이 표 상자가 잠깐 짧아
+     '다시 그려도 화면 그대로'(v298)가 되돌린 스크롤이 짧은 높이에 맞춰 잘림 (1990 → 473)
+   · 이제: 되돌릴 위치를 기억했다가 표 정리가 끝난 다음 프레임에 한 번 더 맞춤 (그 사이 직접 스크롤했으면 그대로 둠)
+   ================================================================ */
+ui298Put = (function (p) { return function (O) { var want = O && O.win > 0 && !(typeof TB479 !== "undefined" && O.tab483 !== TB479.act) ? O.win : 0; var r = p.apply(this, arguments);
+  if (want) { var got = window.scrollY; if (Math.abs(got - want) > 2) { var fix = function (n) { requestAnimationFrame(function () { if (Math.abs(window.scrollY - got) > 2) return;/* 그 사이 직접 스크롤 */ var mx = document.documentElement.scrollHeight - window.innerHeight; if (mx >= want - 2) { window.scrollTo(0, want); return } if (n > 0) fix(n - 1); else window.scrollTo(0, Math.min(want, mx)) }) }; fix(3) } }
+  return r } })(ui298Put);
 
 /* ============ 렌더 ============ */
 function renderMain(){
