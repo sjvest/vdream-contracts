@@ -3140,6 +3140,7 @@ html body.tb479rec #main>div#tb484gone.tb484gone{display:block!important;margin-
 .b.hh484{background:#FDF0FF;color:#8A2BA6;border:1px solid #EBC7F5;margin-left:4px;vertical-align:1px}
 #main .box[data-tk="todo"] tbody tr:not(.sec)>td.c:first-child{text-align:left}/* v484 마감 칸: 가운데 정렬이라 배지 길이(기한 경과 47일 · D-5)마다 체크박스 위치가 달라 보이던 것 */
 .cp486i{font-size:11.5px;color:var(--ink-3,#8D8AA0);border-bottom:1px dotted #B9B5CC;cursor:help;margin-left:4px;white-space:nowrap}/* v486 판단 없는 기업 이력 */
+.dlg.rv487{width:min(980px,96vw)}.dlg.rv487 .tw{max-height:56vh;overflow:auto}.dlg.rv487 td{vertical-align:top;word-break:keep-all;overflow-wrap:anywhere}/* v487 되살리기 창 */
 </style>
 </head>
 <body>
@@ -20417,7 +20418,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v487";APP_VER_ON="12/25";APP_NOTE="긴급: 나중에 추가된 칸(서류상 기업명 등)이 저장되지 않던 것 (칸 목록이 1000줄에서 잘림)";
+APP_VER="v488";APP_VER_ON="12/25";APP_NOTE="관리자: 저장 안 된 값 되살리기 (12/25~ 칸 목록 잘림 동안 빠진 값을 변경 이력으로 복구)";
 
 /* ================================================================
    v208
@@ -38159,6 +38160,48 @@ rpRows = (function (p) { return function () { var R = p.apply(this, arguments); 
 rp479Ext = (function (p) { return function (o) { var h = p.apply(this, arguments); if (o && o.hist && o.hist.k === "info") h += ' <span class="cp486i tip" tabindex="0" data-tip="' + esc(o.hist.tip) + '">기업 이력</span>'; return h } })(rp479Ext);
 /* 기준 바꾸기 단추 없앰 */
 regAfter("v486 기업 이력 기준 단추 없앰", function () { [].forEach.call(document.querySelectorAll('[data-act="rp479cfg"]'), function (b) { b.remove() }) });
+
+/* ================================================================
+   v487 저장 안 된 값 되살리기 (관리자)
+   · v480(12/25) ~ v486 동안 칸 목록이 1000줄에서 잘려, 나중에 추가된 칸(서류상 기업명 등)이 서버 저장에서 조용히 빠졌음
+   · 변경 이력에는 입력한 값이 남아 있음 → 12/25 이후 이력 중 '지금 서버 값 = 이력의 바뀌기 전 값' 인 것(= 저장이 안 된 것)을 찾아 보여 줌
+   · 관리자가 골라 [다시 저장] → 그 값으로 저장 · 변경 이력에 'v487 되살리기'로 남김
+   · 같은 기록 · 같은 칸은 가장 마지막 이력만 봄 · 칸을 못 찾은 이력은 '직접 확인'으로만 보여 줌
+   · 관리자 상단 줄에 'v487 저장 안 된 값 n건' (다 처리하거나 [숨기기] 하면 안 보임)
+   ================================================================ */
+var RV487_T = { companies: "기업", workers: "근로자", employments: "재직 · 입사", terms: "계약", recruit_requests: "채용 요청", client_requests: "고객사 요청", intake: "입구서", talent: "인재 풀", orgs: "기관" };
+var RV487 = { since: "2026-12-25", key: "vw-rv487-hide", dv: -1, L: null };
+function rv487Tb(t) { return (typeof TB !== "undefined" ? TB : []).filter(function (x) { return x && x.t === t })[0] || null }
+function rv487Keys(tb) { var K = (tb.cols || []).map(function (c) { return c[0] }); if (tb.t === "companies" && typeof CFIELDS !== "undefined") Object.keys(CFIELDS).forEach(function (g) { (CFIELDS[g] || []).forEach(function (f) { if (f && f[0] && f[2] !== "h" && K.indexOf(f[0]) < 0) K.push(f[0]) }) }); return K }
+function rv487Key(tb, field) { if (!tb || !field) return null; var hit = []; rv487Keys(tb).forEach(function (k) { var L = [k];
+    try { if (typeof cfLabel === "function") L.push(cfLabel(k)) } catch (e) {} try { if (typeof colLabel === "function") L.push(colLabel(k)) } catch (e) {}
+    if (L.some(function (x) { return x && String(x).trim() === String(field).trim() })) hit.push(k) }); return hit.length === 1 ? hit[0] : null }
+function rv487Str(v) { return v == null ? "" : String(v) }
+function rv487List() { var v = typeof DVER481 !== "undefined" ? DVER481 : 0; if (RV487.L && RV487.dv === v) return RV487.L; var seen = {}, out = [];
+  (DB.logs || []).forEach(function (l) { if (!l || String(l.at || "") < RV487.since || /v487 되살리기/.test(l.source || "")) return; var k = l.table + "|" + l.row + "|" + l.field; if (seen[k]) return; seen[k] = 1;/* DB.logs 는 최근 순 → 처음 본 것이 가장 마지막 이력 */
+    var tb = rv487Tb(l.table); if (!tb || !DB[tb.k]) return; var pk = tb.cols && tb.cols[0] ? tb.cols[0][0] : "id", row = DB[tb.k].filter(function (r) { return r && r[pk] === l.row })[0]; if (!row) return;
+    var col = rv487Key(tb, l.field); if (!col) return; var now = rv487Str(row[col]); if (now === rv487Str(l.after)) return; if (now !== rv487Str(l.before)) return;
+    out.push({ l: l, tb: tb, row: row, col: col, now: now }) });
+  RV487.L = out; RV487.dv = v; return out }
+function rv487Hidden() { try { return localStorage.getItem(RV487.key + "-" + (S.me || "")) === "1" } catch (e) { return false } }
+regAfter("v487 저장 안 된 값 알림 줄", function () { if (S.role !== "admin" || !READY || rv487Hidden()) return; var ab = document.getElementById("absbar"); if (!ab || ab.querySelector(".rv487bar")) return; var L = rv487List(); if (!L.length) return;
+  ab.insertAdjacentHTML("afterbegin", '<div class="admbar rv487bar" role="status"><b>저장 확인</b><span>12/25 이후 입력했는데 서버에 저장되지 않은 값 <b>' + L.length + '건</b> (서류상 기업명 등 · v487 에서 고친 오류) <button class="linkbtn" data-act="rv487-open">확인 · 다시 저장</button></span><span class="grow"></span><button class="linkbtn small" data-act="rv487-hide" title="다시 보지 않기">숨기기</button></div>') });
+function rv487Lab(it) { var tb = it.tb, r = it.row; try { if (tb.t === "companies") return r.name || ""; if (tb.t === "workers") return r.name || ""; } catch (e) {} return it.l.label || "" }
+function rv487Open() { var L = rv487List(); S.rv487 = S.rv487 || {}; var sel = S.rv487;
+  var rows = L.map(function (it, i) { var on = sel[i] !== false; return '<tr><td class="c"><input type="checkbox" data-rv487i="' + i + '"' + (on ? " checked" : "") + ' aria-label="다시 저장"></td><td>' + esc(RV487_T[it.l.table] || it.l.table) + '</td><td>' + esc(rv487Lab(it)) + '</td><td>' + esc(it.l.field) + '</td><td class="muted">' + esc(it.now || "(빈값)") + '</td><td><b>' + esc(it.l.after || "(빈값)") + '</b></td><td class="muted nowrap">' + esc(String(it.l.at || "").slice(5, 16)) + ' · ' + esc(it.l.by || "") + '</td></tr>' }).join("");
+  var n = L.filter(function (_, i) { return sel[i] !== false }).length;
+  $("#modal").innerHTML = '<div class="ov"><div class="dlg dlg-w rv487" role="dialog" aria-modal="true" aria-label="저장 안 된 값 되살리기"><div class="ph"><div><div class="k">관리자 · v487</div><h2>저장 안 된 값 되살리기 · ' + L.length + '건</h2></div><button class="close" data-act="rv487-close" aria-label="닫기">×</button></div>' +
+    '<div class="ps"><p class="hint" style="margin:0 0 10px">12/25 이후 변경 이력에는 있지만 서버에는 저장되지 않은 값이에요. 지금 서버 값이 이력의 \'바뀌기 전\' 값과 같은 것만 모았어요. 다시 저장할 것만 남기고 [다시 저장]을 눌러 주세요.</p>' +
+    (L.length ? '<div class="tw"><table class="t"><thead><tr><th class="c"><input type="checkbox" data-rv487all' + (n === L.length ? " checked" : "") + ' aria-label="모두"></th><th>표</th><th>기록</th><th>칸</th><th>지금 서버</th><th>다시 저장할 값</th><th>입력 · 누가</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<p class="muted">되살릴 값이 없어요.</p>') + '</div>' +
+    '<div class="ps foot"><button class="btn" data-act="rv487-close">닫기</button><button class="btn pri" data-act="rv487-go"' + (n ? "" : " disabled") + '>선택한 ' + n + '건 다시 저장</button></div></div></div>' }
+function rv487Cast(cur, v) { if (typeof cur === "number" && v !== "" && !isNaN(+v)) return +v; if (typeof cur === "boolean") return v === "true" || v === "예" || v === "1"; return v }
+function rv487Go() { var L = rv487List(), sel = S.rv487 || {}, n = 0; L.forEach(function (it, i) { if (sel[i] === false) return; var before = it.row[it.col]; it.row[it.col] = rv487Cast(before, it.l.after);
+    logChange(it.l.table, it.l.row, it.l.label, it.l.field, rv487Str(before), it.l.after, "v487 되살리기"); n++ });
+  RV487.L = null; S.rv487 = null; $("#modal").innerHTML = ""; try { dv481Bump() } catch (e) {} schedulePersist(); toast(n + "건 다시 저장했어요 · 변경 이력에 'v487 되살리기'로 남겼어요"); render() }
+document.addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("[data-act^='rv487-']"); if (!b) return; var a = b.dataset.act; ev.stopPropagation(); ev.preventDefault();
+  if (a === "rv487-open") rv487Open(); else if (a === "rv487-close") { S.rv487 = null; $("#modal").innerHTML = "" } else if (a === "rv487-go") rv487Go(); else if (a === "rv487-hide") { try { localStorage.setItem(RV487.key + "-" + (S.me || ""), "1") } catch (e) {} render() } }, true);
+document.addEventListener("change", function (ev) { var t = ev.target; if (!t || !t.closest || !t.closest(".dlg [data-rv487i],.dlg [data-rv487all]") && !(t.dataset && ("rv487i" in t.dataset || "rv487all" in t.dataset))) return; S.rv487 = S.rv487 || {};
+  if ("rv487all" in t.dataset) rv487List().forEach(function (_, i) { S.rv487[i] = t.checked }); else S.rv487[+t.dataset.rv487i] = t.checked; rv487Open() }, true);
 
 /* ============ 렌더 ============ */
 function renderMain(){
