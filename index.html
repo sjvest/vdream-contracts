@@ -20423,7 +20423,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v491";APP_VER_ON="12/29";APP_NOTE="탭이 1번 탭 메뉴를 따라 바뀌던 것 · 탭마다 자기 메뉴 · 필터 상태를 통째로 기억";
+APP_VER="v492";APP_VER_ON="12/29";APP_NOTE="칸 순서만 다른 같은 값을 다시 저장하던 것(입구서 첨부 등) · 같은 저장 오류 반복 시 그 칸 10분 멈춤 · 입구서 근무시간 주 N일 · 이력서 나이(만)";
 
 /* ================================================================
    v208
@@ -21120,7 +21120,7 @@ function ctrFileSync(force){if(LIVE&&(typeof READY==="undefined"||!READY))return
       if(need){var r=rcOf(x.req),co=cdCoName(r)||"기업 미지정";cdPut(x.id,i,function(c2){var t2=c2.ci.ctr;if(t2){var u2=ctrUrl(t2),f2=ctrFid(t2);c2.ci.ctr=Object.assign({},t2,{url:u2||t2.url||"",id:f2||t2.id||""})}
         c2.ci.ctr_prev=(c2.ci.ctr_prev||[]).map(function(p){if(p.ren){var f3=ctrFid(p);if(f3){addJob("move_file",x.id+":"+i,{file_id:f3,company:co,new_name:p.name});return Object.assign({},p,{id:f3,url:ctrUrl(p),ren:0})}}return p})},true);ch=true}
       var a=ctrIntake(x.id,i);if(a){var t3=(x.cands[i].ci||{}).ctr,want=t3?[{kind:"ctr",name:t3.tname?"근로계약서("+t3.tname+")":"근로계약서(미서명본)"/* v265 공용 양식 이름 */,file_id:t3.id||"",job:t3.job||"",url:t3.url||""}]:[];/* v321 운영페이지 목록에는 그대로 · 메일 첨부는 Apps Script(v247)에서 뺌 */
-        var cur=(a.extra||[]).filter(function(e){return e&&e.kind!=="ctr"}).concat(want);if(JSON.stringify(cur)!==JSON.stringify(a.extra||[])){a.extra=cur;ch=true}}})});
+        var cur=(a.extra||[]).filter(function(e){return e&&e.kind!=="ctr"}).concat(want);if(sj492(cur)!==sj492(a.extra||[])/* v492 칸 순서만 다르면 같음 (DB jsonb 가 순서를 바꿔 돌려줘 매번 다시 저장하던 것) */){a.extra=cur;ch=true}}})});
   if(ch&&LIVE&&typeof schedulePersist==="function")schedulePersist();return ch}
 regAfter("v217 근로계약서 맞추기",function(){ctrFileSync()});
 /* 입구서로 불러올 때 계약서 · 희망 시간 같이 */
@@ -32463,7 +32463,7 @@ saveFailHandle = function (F) { var Z = [], R = [];
    ========================================================== */
 var PF407 = { open: false, rid: "", xid: "", P: [], mail: { to: null, kind: null, att: "", chk: true, cmt: {}, grp: [] }, warn: "" };
 var PF408_SALES_TO = "맹진영";/* 기업 담당자가 영업 쪽이면 받는 분 기본 */
-var PF407_COLS = [["no", "연번"], ["name", "성명"], ["sex", "성별"], ["age", "나이"], ["dtype", "장애유형"], ["ddeg", "장애정도"], ["edu", "최종학력"], ["major", "전공"], ["career", "경력사항"], ["note", "특이사항 / 자격사항"]];
+var PF407_COLS = [["no", "연번"], ["name", "성명"], ["sex", "성별"], ["age", "나이(만)"], ["dtype", "장애유형"], ["ddeg", "장애정도"], ["edu", "최종학력"], ["major", "전공"], ["career", "경력사항"], ["note", "특이사항 / 자격사항"]];
 var PF407_CHK = "확인필요";
 
 /* ---------- 변환 규칙 (공용) ---------- */
@@ -33369,7 +33369,7 @@ saveFailHandle = (function (p) { return function (F) {
       f.ids.forEach(function (id) { var x = srv[String(id)], o = (DB[d.k] || []).find(function (y) { return String(toRow(d, y)[f.pk]) === String(id) });
         if (!x || !o) { keep.push(id); return }
         var o0 = JSON.parse((SNAP[d.k] || {})[id] || "{}"), loc = toRow(d, o), sv = toRow(d, fromRow(d, Object.assign({}, o0, x)));
-        if (!f.cols.every(function (c) { return JSON.stringify(loc[c]) === JSON.stringify(sv[c]) })) { keep.push(id); return }
+        if (!f.cols.every(function (c) { return sj492(loc[c]) === sj492(sv[c])/* v492 칸 순서 무시 */ })) { keep.push(id); return }
         var nx = {}; Object.keys(loc).forEach(function (c) { nx[c] = f.cols.indexOf(c) >= 0 ? loc[c] : (c in o0 ? o0[c] : loc[c]) });
         if (!SNAP[d.k]) SNAP[d.k] = {}; SNAP[d.k][id] = JSON.stringify(nx); TS421.ok0++ });
       return keep.length ? Object.assign({}, f, { ids: keep }) : null }, function () { return f }) }))
@@ -33526,7 +33526,7 @@ regActs({ "rp423-j": function (D0) { S.rpJ = S.rpJ === D0.v ? "" : D0.v; render(
         표는 종목 순 · 복사하는 표는 같은 종목 칸을 합침 · 연번은 이어서
         첫 줄 '기업명 체육인 지원자 이력서 송부 드립니다.' · 안내 줄(파랑) · 체크리스트(빨강) · 굵은 소개 문단(직전 내용 기본)
    ========================================================== */
-var PF424_BASE = PF407_COLS.slice(), PF424_ATH = [["no", "연번"], ["name", "성명"], ["sex", "성별"], ["age", "나이"], ["dtype", "장애유형"], ["ddeg", "장애정도"], ["sport", "종목"], ["awards", "수상경력"], ["note", "특이사항 / 자격사항"]];
+var PF424_BASE = PF407_COLS.slice(), PF424_ATH = [["no", "연번"], ["name", "성명"], ["sex", "성별"], ["age", "나이(만)"], ["dtype", "장애유형"], ["ddeg", "장애정도"], ["sport", "종목"], ["awards", "수상경력"], ["note", "특이사항 / 자격사항"]];
 var PF424_SPORTS = ["농구", "배드민턴", "보치아", "볼링", "사격", "수영", "육상", "탁구", "태권도", "역도", "골볼", "론볼"];
 function pf424Ath(r) { r = r || pf407R(); return !!r && (r.jobs || []).some(function (j) { return j && /체육/.test(j.job || "") }) }
 function pf424Cols() { PF407_COLS = pf424Ath() ? PF424_ATH : PF424_BASE }
@@ -38308,6 +38308,56 @@ function pv490Btn() { return '<button type="button" data-pv490="1" class="mut" t
 function cc490Onb() { if (S.view !== "onb") return; [].forEach.call(document.querySelectorAll('#main tr[data-act="onb-open"] .cc461w .b:not([data-w490])'), function (b) { b.dataset.w490 = 1; var t = b.textContent || ""; if (t.indexOf(" · ") < 0) return; b.innerHTML = t.split(" · ").map(function (x) { return '<span class="nw490">' + esc(x) + '</span>' }).join(" · ") }) }
 regAfter("v490 신규입사자 등록일 배지", function () { try { cc490Onb() } catch (e) { console.warn("[v490 배지]", e) } });
 
+/* ================================================================
+   v492
+   ① json 비교를 칸 순서와 상관없이 (sj492)
+      · DB(jsonb)가 칸 순서를 바꿔 돌려줘서, 내용이 같아도 '다르다'고 보고 다시 저장하던 것
+        - v217 근로계약서 첨부 맞추기(입구서 extra_files): 화면을 그릴 때마다 모든 담당자 화면이 다시 저장
+          → SQL(v420) 전: 저장 성공 → 실시간으로 모두에게 → 또 저장 (입구서 지원자 한 줄에 1,100번)
+          → SQL(v420) 후: 같은 값이라 서버가 건너뜀(0줄) → '권한 오류'로 보고 되돌림 · 오류 기록이 1분마다
+        - 저장할 때 바뀐 칸 고르기(0373 persist) · 0줄 수정 확인(v421) · 차수 후보 합치기(cd387J)도 같은 비교로
+   ② 입구서 근무시간: 주 5일이 아니면 '09:00~13:30 (주 4일 월화수목)' · 요일이 없으면 '(주 4일)'
+      · 주 N일: 최종 근무 조건(A/B) → 채용 요청 주 근무일 → 근무 요일 글자 수
+      · 채용 합격자 불러오기 · 입구서 발송(확인 창 열 때) 에서 붙임 · 메일 작업기가 work_hours 를 그대로 씀
+   ================================================================ */
+function sj492(v) { if (v === undefined) v = null; if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(function (x) { return x === undefined || typeof x === "function" ? "null" : sj492(x) }).join(",") + "]";
+  return "{" + Object.keys(v).sort().filter(function (k) { return v[k] !== undefined && typeof v[k] !== "function" }).map(function (k) { return JSON.stringify(k) + ":" + sj492(v[k]) }).join(",") + "}" }
+
+/* ---------- ② 주 N일 ---------- */
+var WH492_RE = /\s*\(주\s*\d\s*일[^)]*\)\s*$/;
+function wh492Days(c, r) { var ci = (c && c.ci) || {}, n = 0; try { var o = typeof wo414Of === "function" ? wo414Of(c, r) : null; if (o && o.d) n = +o.d } catch (e) {}
+  if (!n && r && +r.wk_days) n = +r.wk_days; var d = String(ci.days || "").replace(/\s+/g, ""); if (!n && /^[월화수목금토일]+$/.test(d)) n = d.length; return { n: n, d: d } }
+function wh492Of(base, c, r) { var b = String(base || "").replace(WH492_RE, "").trim(); if (!b || (typeof TBD396 !== "undefined" && b === TBD396) || /주\s*\d\s*일/.test(b)) return base;
+  var D = wh492Days(c, r); if (!D.n || D.n === 5) return b; return b + " (주 " + D.n + "일" + (D.d ? " " + D.d : "") + ")" }
+function wh492Fix(a, src) { try { if (!a || !a.rrr) return false; var x = (DB.rrr || []).find(function (y) { return y.id === a.rrr }), c = x && (x.cands || [])[+a.rri], r = x && rcOf(x.req); if (!c || !r) return false;
+    var v = wh492Of(a.wh, c, r); if (v === a.wh) return false; var b = a.wh; a.wh = v; logChange("intake_applicants", a.id, a.name || "", "근무시간", b || "", v + " · 주 근무일 붙임" + (src ? " (" + src + ")" : ""), "자동"); return true } catch (e) { console.warn("[v492 주 N일]", e); return false } }
+inAskSend = (function (p) { return function (ids) { var n = 0; (ids || []).forEach(function (id) { if (wh492Fix(inA(id), "입구서 발송")) n++ }); if (n && LIVE && typeof schedulePersist === "function") schedulePersist(); return p.apply(this, arguments) } })(inAskSend); regMark("inAskSend", "v492 주 N일");
+rrLoadOk = (function (p) { return function () { var n0 = (DB.intake || []).length, r = p.apply(this, arguments); var n = 0; (DB.intake || []).slice(n0).forEach(function (a) { if (wh492Fix(a, "합격자 불러오기")) n++ }); if (n) { if (LIVE && typeof schedulePersist === "function") schedulePersist(); render() } return r } })(rrLoadOk); regMark("rrLoadOk", "v492 주 N일");
+
+/* ---------- ③ 같은 저장 오류가 반복되면 잠시 멈춤 ----------
+   같은 줄 · 같은 칸 저장이 5분 안에 3번 실패하면 그 칸은 10분 동안 보내지 않음 (다른 칸은 그대로 저장)
+   · 화면 위에 '자동 저장 멈춤' 줄 + [지금 다시 시도] · 10분 뒤 한 번 다시 해 보고, 또 실패하면 다시 멈춤 */
+var BR492_L = { extra_files: "첨부 파일", work_hours: "근무시간", cands: "후보", value: "설정 값", org_id: "기관", contract_start: "계약 시작일", contract_end: "계약 종료일", memo: "메모" };
+var BR492 = { f: {}, b: {} }, BR492_N = 3, BR492_WIN = 5 * 60000, BR492_HOLD = 10 * 60000;
+function br492Cols(f) { return f.kind === "ins" ? ["(새 줄)"] : (f.cols || []).slice().sort() }
+function br492Note(F) { var now = Date.now(), nw = 0; (F || []).forEach(function (f) { if (!f || !f.d || f.kind === "del") return; var cols = br492Cols(f);
+  (f.ids || []).forEach(function (id) { var k = f.d.k + "|" + id + "|" + cols.join(","), L = (BR492.f[k] || []).filter(function (t) { return now - t < BR492_WIN }); L.push(now); BR492.f[k] = L;
+    if (L.length >= BR492_N && !BR492.b[k]) { var o = (DB[f.d.k] || []).find(function (y) { try { return String(toRow(f.d, y)[f.pk]) === String(id) } catch (e) { return false } }) || {};
+      BR492.b[k] = { at: now, k: f.d.k, id: String(id), cols: cols, code: (f.e && (f.e.code || f.e.status)) || f.kind, nm: o.name || o.cname || o.title || "" }; nw++; console.warn("[v492] 같은 저장 오류 " + L.length + "번 · 10분 멈춤", k) } }) });
+  if (nw) setTimeout(function () { try { render() } catch (e) {} }, 0) }
+function br492Live() { var now = Date.now(); Object.keys(BR492.b).forEach(function (k) { if (now - BR492.b[k].at > BR492_HOLD) { delete BR492.b[k]; delete BR492.f[k] } }); return Object.keys(BR492.b).map(function (k) { return BR492.b[k] }) }
+function br492Skip(d, id, diff) { var L = br492Live().filter(function (b) { return b.k === d.k && b.id === String(id) }); if (!L.length) return false;
+  if (diff == null) return L.some(function (b) { return b.cols[0] === "(새 줄)" });
+  L.forEach(function (b) { b.cols.forEach(function (c) { delete diff[c] }) }); return !Object.keys(diff).length }
+regAfter("v492 자동 저장 멈춤 줄", function () { var ab = document.getElementById("absbar"); if (!ab) return; var old = ab.querySelector(".br492bar"), L = br492Live(); if (!L.length) { if (old) old.remove(); return } if (old) return;
+  var T = typeof RV487_T !== "undefined" ? RV487_T : {}, g = L.slice(0, 3).map(function (b) { return esc((T[b.k] || b.k) + (b.nm ? " · " + b.nm : "") + " (" + b.cols.map(function (c) { return BR492_L[c] || c }).join(", ") + ")") }).join(" · ");
+  ab.insertAdjacentHTML("afterbegin", '<div class="admbar br492bar" role="status"><b>자동 저장 멈춤</b><span>같은 저장 오류가 반복돼서 이 칸들은 10분 동안 보내지 않아요: ' + g + (L.length > 3 ? " 외 " + (L.length - 3) + "건" : "") + ' · 다른 칸은 그대로 저장돼요</span><span class="grow"></span><button type="button" class="linkbtn small" data-act="br492-retry">지금 다시 시도</button></div>') });
+regActs({ "br492-retry": function () { BR492.b = {}; BR492.f = {}; if (LIVE && typeof schedulePersist === "function") schedulePersist(); toast("다시 저장해 볼게요"); render() } });
+
+/* ---------- 이력서 표: '나이(만)' 칸이 두 줄로 꺾이지 않게 폭 50 → 64 · 경력사항 454 → 440 ---------- */
+try { if (typeof PF429_W === "object" && PF429_W) { var a0 = +PF429_W.age || 50; if (a0 < 64) { PF429_W.age = 64; PF429_W.career = (+PF429_W.career || 454) - (64 - a0)/* 전체 폭 1320 그대로 · 경력사항에서 덜어냄 (v444 와 같은 방식) */ } } } catch (e) {}
+
 /* ============ 렌더 ============ */
 function renderMain(){
   var v=S.view,h;
@@ -38858,7 +38908,7 @@ var SAVE_RETRY=0,SAVE_RT=null,SAVE_WAIT=false,DEL391={};
 /* v387 후보 목록(cands)은 한 칸에 통째로 저장돼서 늦게 저장한 화면이 앞사람 변경을 덮을 수 있었음
    → 저장 직전 서버 값을 받아 후보 한 명 · 칸 하나 단위로 합침 (내가 안 고친 칸 = 서버 값) · 합친 값을 화면에도 반영 */
 function cd387K(L){var n={};return(L||[]).map(function(c,i){var b=String(c&&c.name||"").trim()||("#"+i);n[b]=(n[b]||0)+1;return b+"|"+n[b]})}
-function cd387J(v){return JSON.stringify(v===undefined?null:v)}
+function cd387J(v){return sj492(v)/* v492 칸 순서 무시 */}
 function cd387Obj(b,l,v,deep){b=b||{};l=l||{};v=v||{};var o={},K={};[b,l,v].forEach(function(x){Object.keys(x).forEach(function(k){K[k]=1})});
   Object.keys(K).forEach(function(k){var lb=cd387J(b[k]),ll=cd387J(l[k]),lv=cd387J(v[k]),r;
     if(ll===lb)r=v[k];else if(lv===lb)r=l[k];else if(deep&&l[k]&&v[k]&&typeof l[k]==="object"&&typeof v[k]==="object"&&!Array.isArray(l[k])&&!Array.isArray(v[k]))r=cd387Obj(b[k],l[k],v[k],false);else r=l[k];
@@ -38883,10 +38933,10 @@ function persist(){
     if(d.ro)return;
     var pk=colName(d.cols[0]),old=SNAP[d.k]||{},cur={},ins=[],upd=[],dels=[];
     DB[d.k].forEach(function(o){var r=toRow(d,o),id=r[pk];if(id==null)return;var j=JSON.stringify(r);cur[id]=j;
-      if(old[id]===undefined){ins.push(r);return}
+      if(old[id]===undefined){if(typeof br492Skip==="function"&&br492Skip(d,id,null))return;/* v492 같은 오류 반복이면 잠시 멈춤 */ins.push(r);return}
       if(old[id]===j||d.ins)return;
       /* 바뀐 칸만 보냄 → Apps Script 가 같은 행의 다른 칸(발송 결과 등)을 써도 덮어쓰지 않음 */
-      var o0=JSON.parse(old[id]),diff={};Object.keys(r).forEach(function(k){if(JSON.stringify(r[k])!==JSON.stringify(o0[k])){if(!(k in o0)&&typeof ph421==="function"&&JSON.stringify(r[k])===JSON.stringify(ph421(d,k)))return;diff[k]=r[k]}});if(!Object.keys(diff).length){old[id]=j;return}/* v421 저장본에 없던 칸의 빈 기본값 · 순서만 다른 줄은 보내지 않음 */upd.push([id,diff])});
+      var o0=JSON.parse(old[id]),diff={};Object.keys(r).forEach(function(k){if(sj492(r[k])!==sj492(o0[k])/* v492 칸 순서만 다른 json 은 안 보냄 */){if(!(k in o0)&&typeof ph421==="function"&&JSON.stringify(r[k])===JSON.stringify(ph421(d,k)))return;diff[k]=r[k]}});if(!Object.keys(diff).length){old[id]=j;return}/* v421 저장본에 없던 칸의 빈 기본값 · 순서만 다른 줄은 보내지 않음 */if(typeof br492Skip==="function"&&br492Skip(d,id,diff))return;/* v492 */upd.push([id,diff])});
     if(d.del)Object.keys(old).forEach(function(id){if(!(id in cur))dels.push(id)});
     if(ins.length||upd.length||dels.length)jobs.push({d:d,pk:pk,cur:cur,ins:ins,upd:upd,dels:dels});
   });
@@ -38950,7 +39000,7 @@ var SAVE_TNAME={workers:"근로자",companies:"기업",employments:"고용",cont
 function saveErrText(e){var c=String(e&&e.code||""),m=String(e&&e.message||e||""),col=(m.match(/column "([^"]+)"/)||m.match(/has no field "([^"]+)"/)||m.match(/the '([^']+)' column/)||[])[1]||""/* v400 트리거가 찾는 칸 · PGRST204 칸 이름도 */,rule=(m.match(/constraint "([^"]+)"/)||[])[1]||"";
   if(c==="0ROWS")return m;if(c==="23502")return"필수 값이 비어 있어요"+(col?" ("+col+")":"");if(c==="23514")return"허용되지 않는 값이에요"+(rule?" ("+rule+")":"");if(c==="23505")return"같은 값이 이미 있어요";if(c==="23503")return"연결된 데이터가 없어요";
   if(c==="42501"||/permission|row-level security|policy/i.test(m))return"권한이 없어요";if(c==="PGRST204"||c==="42703")return"DB에 칸이 없어요 · SQL 실행 필요"+(col?" ("+col+")":"");if(c==="42P01"||c==="PGRST205")return"DB에 표가 없어요 · SQL 실행 필요";return m.slice(0,120)}
-function saveFailHandle(F){var msgs=[];
+function saveFailHandle(F){var msgs=[];if(typeof br492Note==="function")br492Note(F);/* v492 진짜 실패만 셈 (v421 이 같은 값으로 본 건 여기 안 옴) */
   F.forEach(function(f){var d=f.d,L=DB[d.k]||[];
     f.ids.forEach(function(id){var old=(SNAP[d.k]||{})[id],i=L.findIndex(function(o){return String(toRow(d,o)[f.pk])===String(id)}),nm="";
       if(i>=0){var o=L[i];nm=o.name||o.cname||o.title||o.label||"";if(f.kind==="ins"){if(d.k==="logs"||d.ins){/* 기록은 버리지 않고 두 번 다시 안 보냄 */snapSet0(d.k,id,JSON.stringify(toRow(d,o)))}else L.splice(i,1)}else if(old)Object.assign(o,fromRow(d,JSON.parse(old)))}
