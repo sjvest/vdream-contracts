@@ -3260,6 +3260,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+   {id:'2026-12-30-2',date:'2026-12-30',tag:'수정',title:'채용 건 관리: 서칭 인원이 진행 현황에 반영',body:['서칭 인원을 고르면 진행 현황의 인원수와 미충원 수가 바로 바뀌어요','지원 기록 수와 서칭 인원 중 큰 값으로 계산해요 (두 값을 더하지 않아요)']},
  {id:'2026-12-29-4',date:'2026-12-29',tag:'수정',title:'기관 목록: MOU · 인재영입 골라 보기를 위쪽 필터로',body:['위쪽 "MOU · 인재영입"에서 여러 개를 함께 골라 볼 수 있어요','단계 선택에서 "MOU 완료"를 뺐어요. MOU는 기관 상세의 "MOU 기관 등록"으로 표시해 주세요']},
   {id:'2026-12-29-3',date:'2026-12-29',tag:'수정',title:'채용 건 관리: 서칭 인원 선택 · 등록 버튼 정리',body:['서칭중인 채용 건은 "서칭 인원"에서 몇 명까지 서칭했는지 골라 주세요','채용 건 등록 · 지원자 등록 · 배정 추가 버튼은 뺐어요','인재 매칭 버튼도 뺐어요. 추천은 인재 상세의 추천 공고에서 해 주세요']},
   {id:'2026-12-29-2',date:'2026-12-29',tag:'수정',title:'불합격 · 입사취소 건이 입사 확인 목록에 뜨던 문제',body:['최종 불합격이거나 입사취소된 건은 "운영페이지 입사 확인 필요" 목록에 올리지 않고, 입사일도 자동으로 보여주지 않아요','[확인 · 반영]을 누를 때 최신 결과를 한 번 더 확인해요','불합격으로 바뀐 건이 지원 이력에서 다시 최종합격으로 보이던 것을 고쳤어요']},
@@ -8518,8 +8519,10 @@ async function renderJobs(){
     // (해당 부서에서 지원자를 찾아낸 것 자체가 실적이라는 판단, 2026-08-24).
     const actualCount=(cache.applications||[]).filter(a=>a.job_id===j.id).length;
     const days=j.deadline?Math.floor((new Date(j.deadline)-now)/864e5):null;
-    const pct=j.headcount?Math.min(100,Math.round(actualCount/j.headcount*100)):0;
-    const remain=Math.max(0,(j.headcount||0)-actualCount);
+    // 2026-12-30: 직접 고른 서칭 인원도 진행 현황에 반영. 지원 기록과 같은 사람일 수 있어 더하지 않고 큰 값을 쓴다.
+    const filledCount=Math.max(actualCount,Number(j.sourced_count)||0);
+    const pct=j.headcount?Math.min(100,Math.round(filledCount/j.headcount*100)):0;
+    const remain=Math.max(0,(j.headcount||0)-filledCount);
     const daysColor=days===null?'var(--text3)':days<0?'var(--red)':days<=7?'var(--amber)':'var(--green)';
     const daysLabel=days===null?'—':days<0?`D+${Math.abs(days)} 초과`:days===0?'오늘 마감!':days<=7?` D-${days}`:`D-${days}`;
     const barColor=pct>=100?'var(--green)':days!==null&&days<=7?'var(--red)':'var(--accent)';
@@ -8549,7 +8552,7 @@ async function renderJobs(){
           <div style="flex:1;background:#f1f4f9;border-radius:20px;height:8px;overflow:hidden;">
             <div style="width:${pct}%;height:100%;background:${barColor};border-radius:20px;transition:width .3s;"></div>
           </div>
-          <span style="font-size:12px;font-weight:700;color:${barColor};white-space:nowrap;">${actualCount}/${j.headcount}명</span>
+          <span style="font-size:12px;font-weight:700;color:${barColor};white-space:nowrap;">${filledCount}/${j.headcount}명</span>
         </div>
         ${remain>0&&j.status!=='완료'?`<div style="font-size:11px;color:var(--red);margin-top:3px;font-weight:600;">미충원 ${remain}명</div>`:''}
       </td>
