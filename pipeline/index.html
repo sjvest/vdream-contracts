@@ -3260,7 +3260,8 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
-   {id:'2026-12-30-2',date:'2026-12-30',tag:'수정',title:'채용 건 관리: 서칭 인원이 진행 현황에 반영',body:['서칭 인원을 고르면 진행 현황의 인원수와 미충원 수가 바로 바뀌어요','지원 기록 수와 서칭 인원 중 큰 값으로 계산해요 (두 값을 더하지 않아요)']},
+   {id:'2026-12-30-3',date:'2026-12-30',tag:'수정',title:'기관 등록: 비슷한 이름 안내창 바꿈',body:['이름이 비슷하면 "아직 등록되지 않았어요" 창이 떠요. 다른 기관이면 [다른 기관이에요, 등록하기]를 눌러 주세요','같은 기관이면 [기존 기관 열기]로 바로 이동해요']},
+ {id:'2026-12-30-2',date:'2026-12-30',tag:'수정',title:'채용 건 관리: 서칭 인원이 진행 현황에 반영',body:['서칭 인원을 고르면 진행 현황의 인원수와 미충원 수가 바로 바뀌어요','지원 기록 수와 서칭 인원 중 큰 값으로 계산해요 (두 값을 더하지 않아요)']},
  {id:'2026-12-29-4',date:'2026-12-29',tag:'수정',title:'기관 목록: MOU · 인재영입 골라 보기를 위쪽 필터로',body:['위쪽 "MOU · 인재영입"에서 여러 개를 함께 골라 볼 수 있어요','단계 선택에서 "MOU 완료"를 뺐어요. MOU는 기관 상세의 "MOU 기관 등록"으로 표시해 주세요']},
   {id:'2026-12-29-3',date:'2026-12-29',tag:'수정',title:'채용 건 관리: 서칭 인원 선택 · 등록 버튼 정리',body:['서칭중인 채용 건은 "서칭 인원"에서 몇 명까지 서칭했는지 골라 주세요','채용 건 등록 · 지원자 등록 · 배정 추가 버튼은 뺐어요','인재 매칭 버튼도 뺐어요. 추천은 인재 상세의 추천 공고에서 해 주세요']},
   {id:'2026-12-29-2',date:'2026-12-29',tag:'수정',title:'불합격 · 입사취소 건이 입사 확인 목록에 뜨던 문제',body:['최종 불합격이거나 입사취소된 건은 "운영페이지 입사 확인 필요" 목록에 올리지 않고, 입사일도 자동으로 보여주지 않아요','[확인 · 반영]을 누를 때 최신 결과를 한 번 더 확인해요','불합격으로 바뀐 건이 지원 이력에서 다시 최종합격으로 보이던 것을 고쳤어요']},
@@ -8010,6 +8011,35 @@ function orgNameDist(a,b){
   for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));}prev=cur;}
   return prev[n];
 }
+// 2026-12-30: 브라우저 기본 확인창이 "등록 안 됨"처럼 읽혀서, 버튼에 할 일을 적은 창으로 바꿨다.
+// true = 다른 기관이라 계속 진행, false = 멈춤
+function askOrgSimilar(name,d,verb){
+  return new Promise(resolve=>{
+    const wrap=document.createElement('div');
+    wrap.id='org-similar-dlg';
+    wrap.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;';
+    const btn='width:100%;padding:12px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;';
+    wrap.innerHTML=`<div role="dialog" aria-modal="true" style="background:#fff;border-radius:14px;padding:22px;max-width:380px;width:100%;box-sizing:border-box;color:#0f172a;">
+      <div style="font-size:17px;font-weight:800;">아직 ${verb}되지 않았어요</div>
+      <div style="font-size:13px;margin-top:8px;line-height:1.6;">이름이 비슷한 기관이 있어요. 다른 기관이면 ${verb}할 수 있어요.</div>
+      <div style="font-size:13px;margin-top:10px;background:#f1f4f9;border-radius:8px;padding:10px 12px;line-height:1.8;overflow-wrap:anywhere;">입력한 이름: <b data-k="new"></b><br>기존 기관: <b data-k="old"></b></div>
+      <button type="button" data-a="go" style="${btn}border:0;background:#2563eb;color:#fff;">다른 기관이에요, ${verb}하기</button>
+      <button type="button" data-a="open" style="${btn}border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;">같은 기관이에요, 기존 기관 열기</button>
+      <button type="button" data-a="back" style="${btn}border:0;background:none;color:#64748b;">입력 화면으로 돌아가기</button>
+    </div>`;
+    wrap.querySelector('[data-k="new"]').textContent=name;
+    wrap.querySelector('[data-k="old"]').textContent=d.org.name;
+    wrap.addEventListener('click',e=>{
+      const a=e.target.closest('[data-a]')?.dataset.a;
+      if(!a)return;
+      wrap.remove();
+      if(a==='open')openOrg(d.org.id);
+      resolve(a==='go');
+    });
+    document.body.appendChild(wrap);
+    wrap.querySelector('[data-a="go"]').focus();
+  });
+}
 function checkOrgDup(name,excludeId,list){
   const key=orgDupKey(name);if(!key)return null;
   let warn=null;
@@ -9797,7 +9827,7 @@ async function saveOrg(){
   if(editOrgId){
     {const prev0=(cache.orgs||[]).find(o=>o.id===editOrgId);
     if(!prev0||prev0.name!==name){const dE=checkOrgDup(name,editOrgId,await orgDupFreshList());if(dE&&dE.level==='block'){alert(orgDupBlockMsg(name,dE));btn.disabled=false;btn.innerHTML=' 저장';return;}
-      if(dE&&dE.level==='warn'&&!confirm(`이름이 비슷한 기관 "${dE.org.name}"이(가) 이미 있어요. (${dE.why})\n입력한 이름: "${name}"\n\n같은 기관인지 한 번 더 확인해 주세요.\n정말 다른 기관이면 계속 저장하세요.\n\n계속 저장하시겠어요?`)){btn.disabled=false;btn.innerHTML=' 저장';return;}}}
+      if(dE&&dE.level==='warn'&&!(await askOrgSimilar(name,dE,'저장'))){btn.disabled=false;btn.innerHTML=' 저장';return;}}}
     if(stageMeetingNeeded(editOrgId,orgRow.stage)){alert('미팅 완료로 바꾸려면 미팅록이 먼저 필요해요.\n\n기관 상세의 "미팅 기록"에서 미팅록을 작성하거나, 기관 상세 아래 "단계 변경"에서 미팅록과 함께 바꿔 주세요.');btn.disabled=false;btn.innerHTML=' 저장';return}
     showConfirm({
       title:'기관 정보 수정',sub:`"${name}" 정보를 수정합니다`,
@@ -9836,7 +9866,7 @@ async function saveOrg(){
     btn.disabled=false;btn.innerHTML=' 저장';return;
   }
   if(dupR&&dupR.level==='warn'){
-    if(!confirm(`이름이 비슷한 기관 "${dupR.org.name}"이(가) 이미 있어요. (${dupR.why})\n입력한 이름: "${name}"\n\n같은 기관이면 취소 후 기관 목록에서 히스토리를 추가해 주세요.\n정말 다른 기관이면 계속 등록하세요.\n\n계속 등록하시겠어요?`)){btn.disabled=false;btn.innerHTML=' 저장';return;}
+    if(!(await askOrgSimilar(name,dupR,'등록'))){btn.disabled=false;btn.innerHTML=' 저장';return;}
   }
   orgRow.card_image=null;
   orgRow.lastcontact=today();
