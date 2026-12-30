@@ -3184,6 +3184,11 @@ table.cd455 .sbx:has(> select.cd455hide){display:none}table.cd455 td:has(select[
 .us496{margin-top:16px}.us496h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.us496h h3{margin:0}.us496h .grow{flex:1}
 .us496t td.r,.us496t th.r{text-align:right}
 .us496t{width:auto;min-width:480px}.us496t th,.us496t td{padding:5px 14px}
+/* v497 */
+.btn.ghost497{background:#fff!important;color:#6b6b80!important;border-style:dashed!important}
+.dup497{display:inline-flex;gap:4px;align-items:center;margin-left:4px;flex-wrap:wrap}
+/* v498 입구서 검색칸 (안내 문구가 잘리지 않게) */
+#in-q{min-width:270px}
 </style>
 </head>
 <body>
@@ -4417,16 +4422,16 @@ function vIntake(){
 }
 function inAppView(){
   var q=(S.inq||"").trim().toLowerCase();
-  var rows=DB.intake.filter(function(a){return !a.completed&&(!q||(a.name+" "+(a.email||"")+" "+normPhone(a.phone)+" "+(a.phone||"")).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return(a.created||"").localeCompare(b.created||"")});
+  var rows=DB.intake.filter(function(a){return !a.completed&&(!q||in498Hay(a).indexOf(q)>=0/* v498 기업명도 */)}).sort(function(a,b){return(a.created||"").localeCompare(b.created||"")});
   var sel=Object.keys(S.inSel).filter(function(k){var a=inA(k);return S.inSel[k]&&a&&canPick(a)});
   var cols=[{k:"sel",h:"",t:"none",al:"c",all:true},{k:"n",h:"이름",t:"text",f:function(a){return a.name}},{k:"p",h:"연락처",t:"none",al:"c",f:function(a){return a.phone}},{k:"e",h:"이메일",t:"none",f:function(a){return a.email}},
     {k:"c",h:"기업명",t:"text",f:function(a){var c=comp(a.cid);return c?c.name:"(기업 없음)"}},{k:"f",h:"브이워크 시작",t:"date",v:function(a){return a.flip}},{k:"s",h:"상태",t:"text",al:"c",f:function(a){return a.pass||"PASS"}},
     {k:"rd",h:"발송 준비",t:"text",al:"c",f:function(a){return inReady(a).ok?"발송 가능":"정보 부족"}},{k:"m",h:"발송여부",t:"text",al:"c",f:sentText,spec:"3"},{k:"r",h:"서류수신",t:"text",al:"c",f:function(a){return RCV[a.receive||"pending"][0]},spec:"4"},{k:"a",h:"작업",t:"none",al:"c",spec:"5"}];
-  var h='<div class="fbar"><span class="muted small">진행 중 '+rows.length+'명'+(sel.length?' · <b style="color:var(--p)">'+sel.length+'명 선택</b>':"")+'</span><input type="search" id="in-q" data-in="inq" placeholder="이름 · 이메일 · 연락처 검색" aria-label="입사자 검색" value="'+esc(S.inq||"")+'" style="width:200px"><span class="grow"></span>'+resetBtn()+'<button class="btn" data-act="excel" data-spec="C">엑셀 다운로드</button></div>';
+  var h='<div class="fbar"><span class="muted small">진행 중 '+rows.length+'명'+(sel.length?' · <b style="color:var(--p)">'+sel.length+'명 선택</b>':"")+'</span><input type="search" id="in-q" data-in="inq" placeholder="이름 · 이메일 · 연락처 · 기업명 검색" aria-label="입사자 검색" value="'+esc(S.inq||"")+'" style="width:200px"><span class="grow"></span>'+resetBtn()+'<button class="btn" data-act="excel" data-spec="C">엑셀 다운로드</button></div>';
   h+='<div data-spec="2">'+dtable("intake",cols,rows,function(a){
     var c=comp(a.cid),pick=canPick(a),on=pick&&S.inSel[a.id];
     return'<tr data-act="noop" class="'+(on?"sel":"")+'"><td><input type="checkbox" data-ch="in-pick" data-id="'+a.id+'"'+(on?" checked":"")+(pick?"":" disabled")+' aria-label="'+esc(a.name)+' 선택"></td>'+
-      '<td><b>'+esc(a.name)+'</b>'+inLinkTag(a)+'</td><td>'+telHtml(a.phone)+'</td><td>'+esc(a.email||"—")+'</td><td>'+(c?clink(c.id):'<span class="b bad">기업 없음</span>')+'</td><td class="num">'+(a.flip||"—")+'</td>'+
+      '<td>'+in498Emo(a)/* v498 소속 기관 */+'<b>'+esc(a.name)+'</b>'+inLinkTag(a)+'</td><td>'+telHtml(a.phone)+'</td><td>'+esc(a.email||"—")+'</td><td>'+(c?clink(c.id):'<span class="b bad">기업 없음</span>')+'</td><td class="num">'+(a.flip||"—")+'</td>'+
       '<td><span class="b '+(a.pass==="FAIL"?"bad":"ok")+'">'+esc(a.pass||"PASS")+'</span></td><td class="c">'+inReadyHtml(a)+'</td><td>'+sentBadge(a)+'</td><td>'+rcvBadge(a)+'</td>'+
       '<td class="acts-cell"><button class="btn xs" data-act="in-edit" data-id="'+a.id+'">수정</button> <button class="btn xs" data-act="in-rr" data-id="'+a.id+'">재요청</button> <button class="btn xs" data-act="in-done" data-id="'+a.id+'"'+(a.completed?" disabled":"")+'>완료</button> <button class="btn xs'+(a.mail_sent?"":" pri")+'" data-act="in-send1" data-id="'+a.id+'"'+(a.send_state==="대기"||!inReady(a).ok?" disabled title=\"발송 준비 칸의 빠진 정보를 먼저 채워 주세요\"":"")+'>'+(a.mail_sent?"재발송":"발송")+'</button></td></tr>';
   },"진행 중인 입사자가 없습니다. + 신규 등록으로 추가하세요.")+'</div>';
@@ -18429,11 +18434,11 @@ var _inApp179;inAppView=layer("inAppView",inAppView,9501,"v179 완료 조회 통
   if(S.inSub!=="done"){var h=_inApp179.apply(this,arguments);if(typeof h==="string")h=hp(h,/<button class="btn" data-act="in-done-list"[^>]*>[^<]*<\/button>/,"","0205-v179-완료-조회-통일-02#5");return T+h}
   return T+inDoneView179()}});
 function inDoneView179(){var q=(S.inq||"").trim().toLowerCase();
-  var rows=DB.intake.filter(function(a){return a.completed&&inDR("intake",a.done_at)&&(!q||(a.name+" "+(a.email||"")+" "+normPhone(a.phone)+" "+(a.phone||"")).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return String(b.done_at||"").localeCompare(String(a.done_at||""))});
+  var rows=DB.intake.filter(function(a){return a.completed&&inDR("intake",a.done_at)&&(!q||in498Hay(a).indexOf(q)>=0/* v498 기업명도 */)}).sort(function(a,b){return String(b.done_at||"").localeCompare(String(a.done_at||""))});
   var cols=[{k:"n",h:"이름",t:"text",f:function(a){return a.name}},{k:"p",h:"연락처",t:"none",al:"c"},{k:"c",h:"기업명",t:"text",f:function(a){var c=comp(a.cid);return c?c.name:""}},{k:"f",h:"브이워크 시작",t:"date",v:function(a){return a.flip||""}},{k:"r",h:"서류수신",t:"text",al:"c",f:function(a){return(RCV[a.receive||"pending"]||[""])[0]}},{k:"d",h:"완료일",t:"date",v:function(a){return String(a.done_at||"").slice(0,10)}},{k:"a",h:"",t:"none",al:"c"}];
-  var h=dRBar("intake","완료일")+'<div class="fbar"><span class="muted small">완료 '+rows.length+'명</span><input type="search" id="in-q" data-in="inq" placeholder="이름 · 이메일 · 연락처 검색" aria-label="완료된 입사자 검색" value="'+esc(S.inq||"")+'" style="width:200px"><span class="grow"></span></div>';
+  var h=dRBar("intake","완료일")+'<div class="fbar"><span class="muted small">완료 '+rows.length+'명</span><input type="search" id="in-q" data-in="inq" placeholder="이름 · 이메일 · 연락처 · 기업명 검색" aria-label="완료된 입사자 검색" value="'+esc(S.inq||"")+'" style="width:200px"><span class="grow"></span></div>';
   return h+'<div>'+dtable("intaked",cols,rows,function(a){var c=comp(a.cid);
-    return'<tr data-act="noop"><td><b>'+esc(a.name)+'</b>'+inLinkTag(a)+'</td><td>'+telHtml(a.phone)+'</td><td>'+(c?clink(c.id):"—")+'</td><td class="num">'+esc(a.flip||"—")+'</td><td>'+rcvBadge(a)+'</td><td class="num">'+esc(String(a.done_at||"").slice(0,10)||"—")+'</td><td class="acts-cell"><button class="btn xs" data-act="in-reup" data-id="'+a.id+'">파일 다시 올리기</button> <button class="btn xs" data-act="in-rs179" data-id="'+a.id+'">진행 중으로 되돌리기</button></td></tr>'},"이 기간에 완료한 입사자가 없어요. 기간을 넓혀 보세요.")+'</div>'}
+    return'<tr data-act="noop"><td>'+in498Emo(a)/* v498 소속 기관 */+'<b>'+esc(a.name)+'</b>'+inLinkTag(a)+'</td><td>'+telHtml(a.phone)+'</td><td>'+(c?clink(c.id):"—")+'</td><td class="num">'+esc(a.flip||"—")+'</td><td>'+rcvBadge(a)+'</td><td class="num">'+esc(String(a.done_at||"").slice(0,10)||"—")+'</td><td class="acts-cell"><button class="btn xs" data-act="in-reup" data-id="'+a.id+'">파일 다시 올리기</button> <button class="btn xs" data-act="in-rs179" data-id="'+a.id+'">진행 중으로 되돌리기</button></td></tr>'},"이 기간에 완료한 입사자가 없어요. 기간을 넓혀 보세요.")+'</div>'}
 function inRestore179(id){var q=inA(id);if(!q)return;var btn=[{k:"r",l:"되돌리기",pri:true},{k:"x",l:"취소"}];if(q.folder)btn=[{k:"f",l:"되돌리기 + 임시 폴더도 복구",pri:true},{k:"r",l:"되돌리기만"},{k:"x",l:"취소"}];
   ovAsk("완료 되돌리기","<p style='margin:0'><b>"+esc(q.name)+"</b> 님을 진행 중으로 되돌릴까요?"+(q.folder?"<br><span class='small muted'>임시 폴더는 완료할 때 Drive 휴지통으로 옮겨졌어요.</span>":"")+"</p>",btn,function(k){if(k!=="f"&&k!=="r")return;
     q.completed=false;q.done_at="";if(k==="f"&&q.folder)addJob("restore_folder",q.id,{folder_url:q.folder});logChange("intake_applicants",q.id,q.name,"완료 복구","완료","진행 중","내부");toast("진행 중으로 되돌렸어요");S.inSub="open";render()})}
@@ -20461,7 +20466,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v496";APP_VER_ON="12/30";APP_NOTE="입구서 발송 = 합격안내(자동 기록) · 등록 버튼 입구서 메뉴로 · 헤드헌팅도 채용 합격자 등록에서 · 합격 → 계약 정보 바로 · 메뉴 순서 · 탭 회색 · 버튼 색 · 전송량 줄이기 · 데이터 사용량";
+APP_VER="v498";APP_VER_ON="12/30";APP_NOTE="입구서 이름 앞 소속 기관 🏛 · 입구서 검색에 기업명 · 기관 이름";
 
 /* ================================================================
    v208
@@ -35106,9 +35111,9 @@ pf429Jobs = (function (f) { return function () { return f.apply(this, arguments)
 /* ==========================================================
    v451 담당자 연차 관리 (캘린더 부재 신청 위에 잔여 · 부여 · 자동 계산) — SQL v451 필요
      표 leave_items (kind: 설정 = 입사일 · 시작 잔여 / 특별휴가 / 소멸) · staff_absences.sp_id (쓴 특별휴가)
-     · 연차(월차 포함) 자동 — 2026-12-31 기준 시작 잔여(이월) + 2027-01-01부터 회계연도 기준을 더함
-         1년 미만: 월차(입사일 기준 · 1개월 개근마다 1일 · 최대 11일) + 다음 해 1/1 비례 = 15 × 작년 재직일 ÷ 365 (소수점 올림)
-         1년 이상: 매년 1/1 15일 + 근속 2년마다 1일 (최대 25일) · 삭제(소멸)하지 않는 한 이월
+     · 연차(월차 포함) 자동 — 2026-12-31 기준 시작 잔여(이월) + 입사일 기준 (v497: 회계연도 철회)
+         1년 미만: 월차(입사일 기준 · 1개월 개근마다 1일 · 최대 11일 · 입사일과 같은 날짜)
+         1년 이상: 입사 기념일(같은 날짜)마다 15일 + 근속 2년마다 1일 (최대 25일) · 삭제(소멸)하지 않는 한 이월
          부여마다 '무슨 연차 · 어떻게 계산했는지'를 같이 보여 줌
      · 가정의 날: 매월 1회 · 이월 없음
      · 특별휴가(사유): 관리자 부여 (수량 1 · 0.5 · 0.25일 · 기한 있음/없음) · 특별휴가로만 차감 · 같은 단위 연차 신청 때 안내
@@ -35146,9 +35151,9 @@ function lvLive(a) { return a && a.status !== "반려" && a.status !== "취소" 
 /* 자동 부여 (무슨 연차 · 어떻게 계산) */
 function lvAuto(sid, asof) { var h = lvSet(sid).hire; if (!h) return []; var L = [];
   for (var m = 1; m <= 11; m++) { var d = addM(h, m); if (d >= addM(h, 12) || d > asof) break; if (d > LV_BASE) L.push({ d: d, n: 1, k: "월차", why: "입사 " + m + "개월 개근 (" + h + " 입사 · 1년 미만 · 1개월마다 1일 · 최대 11일)" }) }
-  for (var y = +LV_FY.slice(0, 4); y <= +asof.slice(0, 4); y++) { var j1 = y + "-01-01"; if (j1 > asof || h >= j1) continue; var prev = (y - 1) + "-01-01", yrs = 0, t = h; while (addM(t, 12) <= j1) { t = addM(t, 12); yrs++ }
-    if (h > prev) { var dd = lvD(h, j1), raw = 15 * dd / 365, n = Math.ceil(raw - 1e-9); if (n > 0) L.push({ d: j1, n: n, k: y + "년 회계연도 연차 (비례)", why: (y - 1) + "년 중 입사 (" + h + ") · 15일 × 작년 재직 " + dd + "일 ÷ 365 = " + (Math.round(raw * 100) / 100) + " → 소수점 올림 " + n + "일" }) }
-    else { var add = yrs >= 3 ? Math.floor((yrs - 1) / 2) : 0, n2 = Math.min(25, 15 + add); L.push({ d: j1, n: n2, k: y + "년 회계연도 연차", why: "근속 " + yrs + "년 (" + h + " 입사) · 기본 15일" + (add ? " + 근속 가산 " + add + "일 (1년 초과 근속 2년마다 1일)" : "") + (n2 === 25 && 15 + add > 25 ? " · 최대 25일" : "") }) } }
+  /* v497 입사일 기준 (회계연도 철회): 입사 기념일(같은 날짜)마다 15일 + 근속 가산 · 2026-12-31 이전 기념일 몫은 시작 잔여에 포함 */
+  for (var k = 1; k <= 60; k++) { var ad = addM(h, 12 * k); if (ad > asof) break; if (ad <= LV_BASE) continue; var add = k >= 3 ? Math.floor((k - 1) / 2) : 0, n2 = Math.min(25, 15 + add);
+    L.push({ d: ad, n: n2, k: "입사 " + k + "년 연차", why: "입사 기념일 (" + h + " 입사 · 근속 " + k + "년) · 기본 15일" + (add ? " + 근속 가산 " + add + "일 (1년 초과 근속 2년마다 1일)" : "") + (15 + add > 25 ? " · 최대 25일" : "") }) }
   return L }
 function lvBal(sid, asof) { asof = asof || TODAY; var S0 = lvSet(sid), A = lvAuto(sid, asof), open = +S0.open || 0;
   var U = (DB.absences || []).filter(function (a) { return a.staff === sid && lvLive(a) && String(a.start).slice(0, 10) > LV_BASE });
@@ -35166,7 +35171,7 @@ function lvSpN(x) { return x.fam ? "가정의 날 1회" : lvN(x.amt) }/* v455 */
 function lvSpTxt(x) { return esc(x.why) + ' ' + lvSpN(x) + (x.until ? ' · ~' + x.until.slice(5).replace("-", "/") : ' · 기한 없음') + (lvSoon(x) ? ' <em class="lv-soon">곧 만료</em>' : '') }
 /* 잔여 카드 */
 function lvCard(sid) { var B = lvBal(sid), admin = lvAdmin(), sel = admin ? '<select data-lvwho>' + lvGroups().map(function (g) { return '<optgroup label="' + esc(g.p) + '">' + g.L.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === sid ? " selected" : "") + '>' + esc(s.name) + '</option>' }).join("") + '</optgroup>' }).join("") + '</select>' : '<b>' + esc(st(sid).name) + '</b>';
-  var h = '<div class="ps lv-card"><div class="lv-h"><h3>휴가 잔여</h3>' + sel + (TODAY <= LV_BASE ? '<span class="small muted">2026-12-31 기준 시작 잔여 + 2027-01-01부터 회계연도 자동 계산 · 1/1 이후 사용분은 미리 신청한 것도 쓰는 날 기준 차감</span>' : '') + '</div>';
+  var h = '<div class="ps lv-card"><div class="lv-h"><h3>휴가 잔여</h3>' + sel + (TODAY <= LV_BASE ? '<span class="small muted">2026-12-31 기준 시작 잔여 + 입사일 기준 자동 계산 (입사 기념일마다 · 1년 미만은 월차) · 1/1 이후 사용분은 미리 신청한 것도 쓰는 날 기준 차감</span>' : '') + '</div>';
   if (!B.hire) h += '<p class="lv-bad">입사일이 없어요 · ' + (admin ? '[입사일 · 시작 잔여]에서 넣어 주세요' : '관리자에게 입사일 등록을 요청해 주세요') + '</p>';
   h += '<div class="lv-tiles"><div class="lv-t"><span>연차</span><b>' + lvN(B.left) + '</b><small>부여 ' + lvN(B.give) + ' · 사용 ' + lvN(B.used) + (B.gone ? ' · 소멸 ' + lvN(B.gone) : '') + (B.pend ? ' <em>(승인 대기 ' + lvN(B.pend) + ' 포함 차감)</em>' : '') + '</small></div>' +
     '<div class="lv-t"><span>가정의 날 · ' + (+TODAY.slice(5, 7)) + '월</span><b>' + lvFamB(B) + '</b><small>' + lvFamS(B) + '</small></div>' +
@@ -38863,6 +38868,82 @@ vSet = regOut(vSet, "v496 데이터 사용량", function (h) { return typeof h =
 regActs({ "us496-load": function () { if (!LIVE || typeof sb === "undefined" || !sb) { USV496.rows = []; render(); return } var d = (document.querySelector("[data-us496d]") || {}).value || TODAY; USV496.day = d; USV496.load = true; USV496.err = ""; render();
   try { us496Flush() } catch (e) {}
   Promise.resolve(sb.from("usage_log").select("staff,tbl,bytes,reqs").eq("day", d).limit(5000)).then(function (r) { USV496.load = false; if (r.error) { USV496.err = /usage_log|PGRST205|42P01|does not exist/i.test(String(r.error.message || r.error.code)) ? "기록 표가 아직 없어요 · v496 SQL 을 실행해 주세요" : String(r.error.message || r.error.code); USV496.rows = null } else USV496.rows = r.data || []; render() }, function (e) { USV496.load = false; USV496.err = String(e && e.message || e); render() }) } });
+
+/* ==========================================================
+   v497 처우 협의 넘김 표시 · 같은 사람 중복 후보 · 후보 빼기 연결 맞춤 · 등록 안내 상자 이동 (연차 입사일 기준은 v451 원본에서)
+     ① 처우 협의 알림 '작성 유정화 · 넘김 @박광규' (요청 쓴 사람 · 누른 사람이 다르면 둘 다) · 차례가 아닌 파트가 누르면 한 번 묻고 '(대신 넘김)'
+        · 버튼 글자도 '운영파트 대신 넘기기 →' (차례가 아닌 쪽 · 관리자는 그대로)
+     ② 같은 사람(후보 = 이름 + 연락처) 중복 후보: 같은 채용 요청에서 이미 등록된 사람은 [채용 합격자 등록] 목록에서 뺌
+        · 후보 표 '같은 사람 중복' 칩 + [이 줄 빼기] · 후보를 넣어 새로 생긴 중복은 바로 알림 (넣는 길이 많아 막는 대신 알림)
+     ③ [후보 빼기]: 입사 등록 · 입구서 · 헤드헌팅 등록된 후보는 못 뺌 · 뺄 때 아래 후보들의 입구서(순번) · 헤드헌팅 · 조율 요청 연결을 한 칸씩 맞춤
+     ④ 등록 안내 상자(등록 기다리는 합격자 · 등록 보류 · 입구서 미발송)는 ② 입구서 발송 화면 위쪽에
+   ========================================================== */
+
+/* ---------- ① 처우 협의 넘김 ---------- */
+var TK497 = null;
+function tk497Side() { var s = st(S.me) || {}; if (typeof isAdminSt === "function" && isAdminSt(s)) return ""; return s.part === "운영파트" ? "ops" : s.part === "채용파트" ? "rec" : "" }
+tk4Share = (function (p0) { return function (t) { var prev = TK497; TK497 = Object.assign({ by: (t && t.by) || "" }, prev && prev.alt ? { alt: 1 } : {}); try { return p0.apply(this, arguments) } finally { TK497 = null } } })(tk4Share); regMark("tk4Share", "v497 작성 · 넘김");
+shOut = (function (p) { return function (o) { try { if (TK497 && o && (o.kind === "tk4q" || o.kind === "tk4a")) { var me = (st(S.me) || {}).name || "", by = TK497.by, alt = TK497.alt;
+  var fix = function (txt) { if (typeof txt !== "string") return txt; var L = txt.split("\n"), i = L.findIndex(function (l) { return /^작성 /.test(l) }); if (i < 0) return txt; var rest = L[i].replace(/^작성 /, ""), sp = rest.split(" · "), who = sp.shift();
+    L[i] = (by && by !== me ? "작성 " + by + " · 넘김 " + who : "작성 " + who) + (alt ? " (대신 넘김)" : "") + (sp.length ? " · " + sp.join(" · ") : ""); return L.join("\n") };
+  o = Object.assign({}, o, { body: fix(o.body), app: fix(o.app) }) } } catch (e) { console.warn("[v497 넘김]", e) } return p.apply(this, arguments.length > 1 ? [o].concat([].slice.call(arguments, 1)) : [o]) } })(shOut); regMark("shOut", "v497 작성 · 넘김");
+window.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="tk4-hand"],[data-act="tk273-hand"]'); if (!b || b.disabled) return; var t = tkOf(b.dataset.id); if (!t) return;
+  var turn = tk2Side(t), mine = tk497Side(); if (!mine || mine === turn) return;
+  var nm = turn === "ops" ? "운영파트" : "채용파트"; if (!confirm("지금은 " + nm + " 차례예요.\n" + nm + " 대신 넘길까요? (알림에 '대신 넘김'으로 남아요)")) { ev.preventDefault(); ev.stopImmediatePropagation(); return }
+  TK497 = { alt: 1 }; setTimeout(function () { if (TK497 && TK497.alt && !TK497.by) TK497 = null }, 0) }, true);
+regAfter("v497 넘기기 버튼 글자", function () { try { var mine = tk497Side(); if (!mine) return; [].forEach.call(document.querySelectorAll('[data-act="tk4-hand"],[data-act="tk273-hand"]'), function (b) { var t = tkOf(b.dataset.id); if (!t) return; var turn = tk2Side(t);
+  if (turn !== mine && !b.dataset.k497) { b.dataset.k497 = b.textContent; b.textContent = (turn === "ops" ? "운영파트" : "채용파트") + " 대신 " + b.textContent.replace(/^\s+/, ""); b.classList.add("ghost497"); b.title = "지금은 " + (turn === "ops" ? "운영파트" : "채용파트") + " 차례예요 · 누르면 한 번 더 물어요" } else if (turn === mine && b.dataset.k497) { b.textContent = b.dataset.k497; delete b.dataset.k497; b.classList.remove("ghost497"); b.title = "" } }) } catch (e) {} });
+
+/* ---------- ② 같은 사람 중복 후보 ---------- */
+function cd497K(c) { var n = String((c && c.name) || "").replace(/\s/g, ""), p = normPhone((c && c.phone) || ""); return n && p.length >= 9 ? n + "|" + p : "" }
+function cd497Reg(x, i, c) { if (!c) return false; if (c.hired) return true; if ((DB.intake || []).some(function (a) { return a && a.rrr === x.id && +a.rri === +i })) return true; if (typeof hhByCand === "function" && hhByCand(x.id, i)) return true; return false }
+/* 같은 채용 요청 안에서 이 후보와 같은 사람 (자기 빼고) */
+function cd497Twins(rid, xid, i) { var x0 = (DB.rrr || []).find(function (y) { return y.id === xid }), c0 = x0 && x0.cands && x0.cands[+i], k = cd497K(c0), L = []; if (!k) return L;
+  rrRounds(rid).forEach(function (x) { (x.cands || []).forEach(function (c, j) { if (x.id === xid && j === +i) return; if (cd497K(c) === k) L.push({ x: x, c: c, i: j, reg: cd497Reg(x, j, c) }) }) }); return L }
+rrLoadable = (function (p0) { return function () { var L = p0.apply(this, arguments); try { return L.filter(function (o) { return !(o.r && o.x && cd497Twins(o.r.id, o.x.id, o.i).some(function (z) { return z.reg })) }) } catch (e) { return L } } })(rrLoadable); regMark("rrLoadable", "v497 같은 사람 이미 등록");
+var DUP497 = { seen: {}, len: {} };
+regAfter("v497 같은 사람 중복 후보", function () { try { var fresh = [];
+  [].forEach.call(document.querySelectorAll('input[data-cd$="|name"]'), function (inp) { var q = inp.dataset.cd.split("|"), x = (DB.rrr || []).find(function (y) { return y.id === q[0] }), c = x && x.cands && x.cands[+q[1]]; if (!c) return; var td = inp.closest("td"); if (!td) return; var old = td.querySelector(".dup497");
+    var T = x ? cd497Twins(x.req, x.id, q[1]) : [], me = cd497Reg(x, +q[1], c), extra = T.length && !me && (T.some(function (z) { return z.reg }) || T.some(function (z) { return z.x.id === x.id && z.i < +q[1] }) || T.every(function (z) { return z.x.seq < x.seq }));
+    if (!T.length) { if (old) old.remove(); return }
+    var where = T.map(function (z) { return z.x.seq + "차" + (z.reg ? " 등록됨" : "") }).join(", "), h = '<span class="dup497"><span class="b sm bad" title="이름 · 연락처가 같은 후보가 이 채용 요청에 또 있어요 (' + esc(where) + ')">같은 사람 중복 · ' + esc(where) + '</span>' + (extra ? '<button class="btn xs" data-act="cd-rm" data-id="' + esc(x.id) + '" data-i="' + q[1] + '" title="이 줄만 빼요 · 아래 후보 연결은 그대로 맞춰요">이 줄 빼기</button>' : "") + '</span>';
+    if (old) { if (old.outerHTML !== h) old.outerHTML = h } else td.insertAdjacentHTML("beforeend", h);
+    var key = x.req + "|" + cd497K(c), grew = DUP497.len[x.id] != null && (x.cands || []).length > DUP497.len[x.id]; if (extra && !DUP497.seen[key]) { DUP497.seen[key] = 1; if (grew) fresh.push(c.name || "") } });
+  (DB.rrr || []).forEach(function (x) { if (document.querySelector('input[data-cd^="' + x.id + '|"]')) DUP497.len[x.id] = (x.cands || []).length });
+  if (fresh.length) toast("같은 사람이 이 채용 요청 후보에 이미 있어요: " + fresh.join(", ") + " · 방금 넣은 줄의 [이 줄 빼기]") } catch (e) { console.warn("[v497 중복]", e) } });
+
+/* ---------- ③ 후보 빼기: 연결 맞춤 ---------- */
+function cd497Shift(x, i) { var n = 0, from = x.id + ":", re = new RegExp('"' + x.id.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&") + ':(\\d+)"', "g");
+  (DB.intake || []).forEach(function (a) { if (a && a.rrr === x.id && +a.rri > i) { a.rri = +a.rri - 1; n++ } });
+  (DB.hh || []).forEach(function (h) { var m = /^(.*)\|(\d+)$/.exec(String(h.ref || "")); if (m && m[1] === x.id && +m[2] > i) { h.ref = x.id + "|" + (+m[2] - 1); n++ } });
+  (DB.talks || []).forEach(function (t, k) { if (!t || t.rr !== x.req) return; var s0 = JSON.stringify(t); if (s0.indexOf(from) < 0) return; var s1 = s0.replace(re, function (all, j) { j = +j; return j > i ? '"' + x.id + ":" + (j - 1) + '"' : all }); if (s1 !== s0) { DB.talks[k] = JSON.parse(s1); n++ } });
+  return n }
+/* 막을 것만 여기서 막고, 지우기는 원래 길(v375 · v409 · v412 기록 + 0075 지우기)로 · 지우기 바로 전에 아래 후보 연결을 맞춤 */
+window.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest('[data-act="cd-rm"]'); if (!b) return; var xid = b.dataset.id, i = +b.dataset.i, x = (DB.rrr || []).find(function (y) { return y.id === xid }); if (!x || !x.cands) return;
+  var c = x.cands[i]; if (!c) return;
+  if (cd497Reg(x, i, c)) { ev.preventDefault(); ev.stopImmediatePropagation(); toast((c.name || "이 후보") + "는 입사 등록 · 입구서 · 헤드헌팅에 연결돼 있어 뺄 수 없어요 · 같은 사람 중복이면 연결 안 된 줄을 빼 주세요"); return }
+  var n = cd497Shift(x, i), nm = c.name || "후보";
+  try { if (n) logChange("recruit_rounds", x.id, (coR(rcOf(x.req)) || {}).name || "", x.seq + "차 후보 빼기 · 연결 맞춤", nm, "아래 후보 연결 " + n + "건", "내부") } catch (e) {}
+  if (n) setTimeout(function () { toast(nm + " 줄을 뺐어요 · 아래 후보 연결 " + n + "건을 맞췄어요") }, 0) }, true);
+
+/* ---------- ④ 등록 안내 상자 ---------- */
+inWarnBox = (function (p0) { return function () { return S.view === "onb" ? "" : p0.apply(this, arguments) } })(inWarnBox); regMark("inWarnBox", "v497 입구서 발송에서");
+vIntake = regOut(vIntake, "v497 등록 안내 상자", function (h) { if (typeof h !== "string" || h.indexOf("inwarn onbtop") >= 0) return h; var box = "";
+  try { box = String(inWarnBox() || "").replace(/<button class="btn xs" data-act="view" data-v="intake">입구서 발송으로<\/button>/g, "") } catch (e) {} if (!box) return h;
+  return h.replace('<div class="tabs" role="tablist" data-spec="1">', box + '<div class="tabs" role="tablist" data-spec="1">') }, "vIntake");
+
+/* ==========================================================
+   v498 입구서 발송 · 완료 조회: 이름 앞 소속 기관 🏛 (+ 소통 제한 기관이면 🚫) — 다른 목록과 같은 표시
+     · 기준: 입구서 → 입사 건 → 근로자 소속 기관 · 등록 전이면 후보(추천인재 · 포트폴리오)의 추천 기관
+     · 입구서 검색에 기업명(서류상 기업명) · 소속 기관 이름도
+   ========================================================== */
+function in498Org(a) { try { if (!a) return null; var e = a.emp && emp(a.emp), o = e && typeof empOrg === "function" ? empOrg(e) : null; if (o) return o;
+  if (a.rrr) { var x = (DB.rrr || []).find(function (y) { return y.id === a.rrr }), c = x && x.cands && x.cands[+a.rri]; if (c) { var t = c.tal && (DB.talent || []).find(function (y) { return y.id === c.tal }), p = c.pf && typeof pfOf === "function" ? pfOf(c.pf) : null, so = c.src_org || (t && t.src_org) || (p && p.src_org) || ""; if (so && oOf(so)) return oOf(so); if (c.worker && typeof wOrgOf === "function") return wOrgOf(c.worker) } } } catch (e) {} return null }
+/* 이름 앞 🏛 (다른 목록과 같은 자리 · 마우스 올리면 '소속 기관 · 정식명') · 소통 제한 기관이면 이름 뒤 🚫 */
+function in498Emo(a) { var o = in498Org(a); return o ? orgEmo(o) : "" }
+inLinkTag = (function (p0) { return function (a) { var h = p0.apply(this, arguments), o = in498Org(a); return o && typeof oBanChip === "function" && oBanChip(o) ? oBanChip(o) + (h || "") : h } })(inLinkTag); regMark("inLinkTag", "v498 소통 제한 표시");
+/* 입구서 검색: 이름 · 이메일 · 연락처 + 기업명 (서류상 기업명 · 소속 기관 약칭 포함) */
+function in498Hay(a) { var c = comp(a.cid) || {}, o = in498Org(a); return [a.name, a.email || "", normPhone(a.phone), a.phone || "", c.name || "", c.intake_name || "", o ? (o.short || "") + " " + (o.full || "") : ""].join(" ").toLowerCase() }
 
 /* ============ 렌더 ============ */
 function renderMain(){
