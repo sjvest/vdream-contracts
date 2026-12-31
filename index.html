@@ -3197,6 +3197,10 @@ table.cd455 .sbx:has(> select.cd455hide){display:none}table.cd455 td:has(select[
 .pf501 .small{flex:1 1 320px;min-width:0}.pf501 .small b{display:inline}
 .pf501t th{white-space:nowrap}
 
+
+/* v504 프로필 → 표: 생년월일 · 학력 원문 */
+.pf504raw{grid-column:1/-1;margin:-2px 0 0 34px;word-break:break-all;line-height:1.5}
+.pf504b{display:block;padding-top:3px;line-height:1.35}.pf504b b{display:block;font-weight:600;color:var(--ink,#22212b)}
 </style>
 </head>
 <body>
@@ -20474,7 +20478,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v502";APP_VER_ON="12/31";APP_NOTE="신규입사자 엑셀 다운로드에 이전기업명 · 근무시작/종료시간 · 이전기업 확인 사항 칸 · 저장이 멈춘 이유를 '저장했어요'가 덮지 않게 · 포트폴리오 연결 안전장치 보강";
+APP_VER="v504";APP_VER_ON="12/31";APP_NOTE="프로필 복사 새 형식(이름남성(만 N세 · YYMMDD) · 학력 한 줄) 읽기 · 최종학력 = 가장 높은 학교 단계 · 후보 생년월일 저장";
 
 /* ================================================================
    v208
@@ -39138,23 +39142,101 @@ function vw502Prev(wid, e, cs) { var lim = addD(cs, -VW502.gap), best = null, be
   empsOfW(wid).forEach(function (x) { if (!x || x.id === e.id || x.cancelled) return; var st = empStart(x) || ""; if (st && st >= cs) return; var le = vw502End(x); if (le && le < lim) return;
     if (!best || le === "" || (be !== "" && le > be)) { best = x; be = le } }); return best ? { e: best, end: be } : null }
 /* 고용 건 하나의 추가 칸 값 */
-function vw502Info(e) { var o = { prev: "", ws: "", we: "", note: "" }; try { var w = e && wk(e.worker); if (!w) return o;
-  var a = vw502In(e), ci = vw502Ci(e), cs = String(empStart(e) || (a && a.cs) || ci.cs || "").slice(0, 10), hm = vw502Hm(e.wh || (a && a.wh) || ci.wh || "");
-  if (hm) { o.ws = hm[0]; o.we = hm[1] }
-  if (!cs) return o; var pv = vw502Prev(w.id, e, cs), sus = null;
-  if (!pv) { var B = String(w.birth || "").slice(0, 10), N = vw502N(w.name); if (B) (DB.workers || []).some(function (x) { if (!x || x.id === w.id || vw502N(x.name) !== N || String(x.birth || "").slice(0, 10) !== B) return false; var q = vw502Prev(x.id, e, cs); if (q) { sus = q; return true } return false }) }
-  var P = pv || sus; if (!P) return o; var pc = P.e.company; o.prev = (comp(pc) || {}).name || "";
+/* v503 입사 예정 탭 줄은 세 가지: em(신규입사자 등록됨) · in(입구서만) · rc(채용 합격 · 아직 등록 전) → 같은 모양으로 */
+function vw503Src(r) { if (!r) return null;
+  if (r.k === "em" && r.e) r = r.e;
+  if (r.worker !== undefined && r.company !== undefined && !r.k) { var e = r, a = vw502In(e), ci = vw502Ci(e); return { id: e.id, eid: e.id, w: wk(e.worker), q: null, cid: e.company, cs: String(empStart(e) || (a && a.cs) || ci.cs || "").slice(0, 10), wh: e.wh || (a && a.wh) || ci.wh || "" } }
+  if (r.k === "in") { var a2 = (DB.intake || []).find(function (x) { return x.id === r.id }) || {}; return { id: "in:" + r.id, eid: "", w: null, q: { name: a2.name || r.name, phone: a2.phone || r.phone, birth: a2.birth || "" }, cid: a2.cid || r.cid, cs: String(a2.cs || r.cs || "").slice(0, 10), wh: a2.wh || "" } }
+  if (r.k === "rc") { var pr = String(r.id).split(":"), x = (DB.rrr || []).find(function (y) { return y.id === pr[0] }), c = x && (x.cands || [])[+pr[1]] || {}, ci2 = c.ci || {}; return { id: "rc:" + r.id, eid: "", w: null, q: { name: c.name || r.name, phone: c.phone || "", birth: c.birth || "" }, cid: r.cid, cs: String(ci2.cs || r.cs || "").slice(0, 10), wh: ci2.wh || "" } }
+  return null }
+/* 줄 하나의 추가 칸 값 (등록 전 사람은 근로자 DB에서 같은 사람(이름 + 연락처 · 생년월일은 있으면)을 찾아 이전 고용을 봄) */
+function vw502Info(r) { var o = { prev: "", pend: "", ws: "", we: "", note: "", co: "" }; try { var R = vw503Src(r); if (!R) return o; o.co = (comp(R.cid) || {}).name || "";
+  var hm = vw502Hm(R.wh); if (hm) { o.ws = hm[0]; o.we = hm[1] }
+  if (!R.cs) { if (!R.w && !R.eid) o.note = "아직 신규입사자 등록 전"; return o } var self = { id: R.eid || "__vw503" }, W = R.w ? [R.w] : (R.q && R.q.name ? (DB.workers || []).filter(function (w) { return typeof sp495 === "function" ? sp495(R.q, w) : (vw502N(w.name) === vw502N(R.q.name) && normPhone(w.phone || "") === normPhone(R.q.phone || "") && normPhone(R.q.phone || "").length >= 9) }) : []);
+  var pv = null, pw = null; W.some(function (w) { var q = vw502Prev(w.id, self, R.cs); if (q) { pv = q; pw = w; return true } return false });
+  var me = pw || W[0] || null, nm = (me && me.name) || (R.q && R.q.name) || "", B = String((me && me.birth) || (R.q && R.q.birth) || "").slice(0, 10), sus = null;
+  if (!pv && B && nm) (DB.workers || []).some(function (x) { if (!x || W.indexOf(x) >= 0 || vw502N(x.name) !== vw502N(nm) || String(x.birth || "").slice(0, 10) !== B) return false; var q = vw502Prev(x.id, self, R.cs); if (q) { sus = q; return true } return false });
+  var P = pv || sus, pre = !R.w && !R.eid ? (r.k === "rc" ? "아직 신규입사자 등록 전 (채용 합격)" : "아직 신규입사자 등록 전 (입구서)") : ""; if (!P) { o.note = pre; return o } var pc = P.e.company; o.prev = (comp(pc) || {}).name || ""; o.pend = P.end || "계속";/* v503 이전기업 만료일 */
   if (sus) o.note = "다른 근로자 기록 (이름 · 생년월일 같음)";
-  else { var n = {}; (DB.employments || []).forEach(function (x) { if (x && !x.cancelled && x.company === pc) { var y = wk(x.worker); if (y && vw502N(y.name) === vw502N(w.name)) n[y.id] = 1 } }); var k = Object.keys(n).length; if (k > 1) o.note = "동명이인 " + k + "명" }
-  } catch (x) { console.warn("[v502]", x) } return o }
-function vw502Memo(e) { var C = VW502.C || (VW502.C = {}); if (!C[e.id]) C[e.id] = vw502Info(e); return C[e.id] }
-var VW502_X = [{ k: "vw502p", h: "이전기업명", f: function (e) { return vw502Memo(e).prev } }, { k: "vw502s", h: "근무시작시간", f: function (e) { return vw502Memo(e).ws } }, { k: "vw502e", h: "근무종료시간", f: function (e) { return vw502Memo(e).we } }, { k: "vw502n", h: "이전기업 확인 사항", f: function (e) { return vw502Memo(e).note } }];
-/* 신규입사자 목록(헤드헌팅 탭 제외) 다운로드 때만 칸을 붙임 */
-exportCsv = (function (p0) { return function () { if (S.view !== "onb" || S.onbTab === "hh" || !LAST || LAST.k !== "onb" || !LAST.cols) return p0.apply(this, arguments);
-  var keep = LAST.cols, at = keep.findIndex(function (c) { return c.k === "w" }), C = keep.slice(); VW502.C = {};
-  if (at >= 0) C.splice(at, 0, VW502_X[0]); else C.push(VW502_X[0]);
-  var wi = C.findIndex(function (c) { return c.k === "wh" }); if (wi >= 0) C.splice(wi + 1, 0, VW502_X[1], VW502_X[2]); else C.push(VW502_X[1], VW502_X[2]); C.push(VW502_X[3]);
+  else { var n = {}; (DB.employments || []).forEach(function (x) { if (x && !x.cancelled && x.company === pc) { var y = wk(x.worker); if (y && vw502N(y.name) === vw502N(nm)) n[y.id] = 1 } }); var k = Object.keys(n).length; if (k > 1) o.note = "동명이인 " + k + "명" }
+  if (pre) o.note = (o.note ? o.note + " · " : "") + pre;
+  } catch (x) { console.warn("[v503]", x) } return o }
+function vw502Memo(r) { var C = VW502.C || (VW502.C = {}), k = (r && r.k ? r.k + ":" : "") + (r && r.id); if (!C[k]) C[k] = vw502Info(r); return C[k] }
+var VW502_X = [{ k: "vw502p", h: "이전기업명", f: function (e) { return vw502Memo(e).prev } }, { k: "vw503d", h: "이전기업 만료일", f: function (e) { return vw502Memo(e).pend } }, { k: "vw503c", h: "합격기업명", f: function (r) { return vw502Memo(r).co } }, { k: "vw502s", h: "근무시작시간", f: function (e) { return vw502Memo(e).ws } }, { k: "vw502e", h: "근무종료시간", f: function (e) { return vw502Memo(e).we } }, { k: "vw502n", h: "이전기업 확인 사항", f: function (e) { return vw502Memo(e).note } }];
+/* 신규입사자 목록(헤드헌팅 탭 제외) 다운로드 때만 칸을 붙임
+   v503 입사 예정 탭은 표 이름이 onbp (입사자 · 전체 = onb) → 둘 다 · 근로시간 칸이 없는 표는 계약만료일 뒤에 시간 칸
+        [합격기업명]은 [기업] 칸을 숨겨도 나오게 따로 (기업 칸이 보이면 그 자리, 숨겼으면 이전기업 만료일 뒤) */
+var VW503_K = { onb: 1, onbp: 1 };
+exportCsv = (function (p0) { return function () { if (S.view !== "onb" || S.onbTab === "hh" || !LAST || !VW503_K[LAST.k] || !LAST.cols) return p0.apply(this, arguments);
+  var keep = LAST.cols, C = keep.slice(), X = VW502_X, H = []; VW502.C = {}; try { H = colHidden(LAST.k) || [] } catch (e) {}
+  var at = C.findIndex(function (c) { return c.k === "w" }); var add = [X[0], X[1]]; if (H.indexOf("c") >= 0 || !C.some(function (c) { return c.k === "c" })) add.push(X[2]);/* 기업 칸을 숨겼으면 합격기업명 따로 */
+  C.splice(at >= 0 ? at : 0, 0, add[0], add[1]); if (add[2]) C.splice(C.indexOf(add[1]) + 1, 0, add[2]);
+  var vis = function (k) { return C.findIndex(function (c) { return c.k === k && H.indexOf(k) < 0 }) };
+  var wi = vis("wh"); if (wi < 0) wi = vis("ce"); if (wi < 0) wi = vis("cs"); C.splice(wi >= 0 ? wi + 1 : C.length, 0, X[3], X[4]); C.push(X[5]);
   LAST.cols = C; try { return p0.apply(this, arguments) } finally { LAST.cols = keep; VW502.C = null } } })(exportCsv);
+
+/* ==========================================================
+   v504 브이매치 프로필 복사 새 형식 (프로필 → 표 · 후보 추가)
+     ① 성별 줄: 예전 '남성(1993년생)' · 지금 '이름남성(만 33세 · 930429)' → 이름 · 성별 · 생년월일(YYMMDD) · 나이(만, 생년월일로 정확히)
+        · 생년월일이 있으면 '생일 지남' 대신 생년월일 표시 (나이 자동)
+     ② 학력: 지금은 '학교명 + 상태 + 구분 + 전공 + 학점'이 한 줄에 붙고 그 아래 기간 줄
+        · 상태(졸업예정 · 졸업 · 수료 · 중퇴 · 재학 · 휴학 · 자퇴 · 편입) · 구분(대학원 박사/석사 · 대학교 · 전문대학 · 고등학교 …)이 딱 맞을 때만 나눔
+        · 하나라도 못 나누면 최종학력 '확인필요' + 원문을 줄 아래 보여 줌 (틀린 값이 조용히 들어가지 않게)
+        · 최종학력 = 가장 높은 학교 단계(대학원 박사 > 석사 > 대학교 > 전문대학 > 고등학교 > 중학교 …) · 같으면 기간이 늦은 쪽 (현구님 ⓑ)
+        · 고등학교 이하는 전공 '-' (일반 학급 같은 계열은 전공 아님) · 예전 형식은 예전 규칙 그대로
+     ③ 여러 명 붙여 넣기: 'OOO 프로필' 머리줄부터 한 사람
+     ④ 후보 생년월일: 프로필로 후보를 넣거나 이어 붙일 때 c.birth 저장(비어 있을 때만) → 같은 사람 3개(이름 · 연락처 · 생년월일) 판단에 씀
+   ========================================================== */
+var PF504_ST = ["졸업예정", "졸업", "수료", "중퇴", "재학", "휴학", "자퇴", "편입"];
+/* 구분 글자 → 단계 (긴 것부터 맞춤) */
+var PF504_LV = [["대학원 박사", 7], ["대학원박사", 7], ["대학원 석사", 6], ["대학원석사", 6], ["대학원", 6], ["대학교(4년)", 5], ["대학(4년)", 5], ["사이버대학교", 5], ["방송통신대학교", 5], ["학점은행제", 5], ["대학교", 5], ["전문대학교", 4], ["전문대학", 4], ["대학(2,3년)", 4], ["대학(2~3년)", 4], ["전문대", 4], ["고등학교", 3], ["특수학교", 3], ["검정고시", 3], ["중학교", 2], ["초등학교", 1]];
+var PF504_LO = 3;/* 이 단계 이하는 전공 없음 */
+function pf504Gpa(s) { var m = String(s || "").match(/\s*(\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?)\s*$/); return m ? { gpa: m[1], rest: s.slice(0, m.index) } : { gpa: "", rest: s } }
+/* 붙은 한 줄 → {sch, st, lv, lvt, major} · 딱 맞지 않으면 null */
+function pf504One(x) { x = String(x || "").trim(); if (!x || pf407IsRange(x)) return null;
+  var best = null; PF504_ST.forEach(function (s) { var p = x.indexOf(s); if (p <= 0) return; if (!best || p < best.p || (p === best.p && s.length > best.s.length)) best = { p: p, s: s } });
+  if (!best) return null; var sch = x.slice(0, best.p).trim(), rest = x.slice(best.p + best.s.length).trim(); if (!sch) return null;
+  var lv = null; PF504_LV.some(function (L) { if (rest.indexOf(L[0]) === 0) { lv = L; return true } return false }); if (!lv) return null;
+  var g = pf504Gpa(rest.slice(lv[0].length)), mj = g.rest.trim();
+  return { sch: sch, st: best.s, lvt: lv[0], lv: lv[1], major: lv[1] <= PF504_LO ? "-" : (mj || "-"), raw: x } }
+/* 학력 구역이 새 형식인지: 기간 줄이 아닌 줄 중 학교 + 상태가 붙은 줄이 있으면 */
+function pf504IsNew(B) { return B.some(function (x) { if (pf407IsRange(x)) return false; return PF504_ST.some(function (s) { var p = x.indexOf(s); if (p < 0 || x.length <= p + s.length) return false; if (p > 0) return true;
+  var r = x.slice(s.length); return PF504_LV.some(function (L) { return r.indexOf(L[0]) === 0 })/* 학교명 없이 상태 + 구분만 붙은 줄도 새 형식으로 보고 확인필요 */ }) }) }
+function pf504Edu(B) { var E = [], cur = null, bad = [];
+  B.forEach(function (x) { if (pf407IsRange(x)) { if (cur) { var a = pf407YM(x); cur.k = a ? a.y * 100 + a.m : 0; cur = null } return } var o = pf504One(x); if (o) { E.push(o); cur = o } else bad.push(x) });
+  if (bad.length || !E.length) return { edu: PF407_CHK, major: PF407_CHK, raw: B.filter(function (x) { return !pf407IsRange(x) }).join(" / ") };
+  E.sort(function (a, b) { return b.lv - a.lv || (b.k || 0) - (a.k || 0) }); var t = E[0];
+  var lvTxt = /대학원/.test(t.lvt) && t.sch.indexOf("대학원") < 0 ? " " + t.lvt.replace("대학원박사", "대학원 박사").replace("대학원석사", "대학원 석사") : "";
+  return { edu: (t.sch + lvTxt + " " + t.st).trim(), major: t.major, raw: "" } }
+pf407Edu = (function (p0) { return function (L) { var B = pf407Block(L, "학력", "경력 사항"); if (B.length && pf504IsNew(B)) { var r = pf504Edu(B); PF504.raw = r.raw; return { edu: r.edu, major: r.major } } return p0.apply(this, arguments) } })(pf407Edu);
+var PF504 = { raw: "" };
+
+/* ① 성별 줄 */
+function pf504G(x) { return /[남여]성\(\s*만\s*\d+\s*세[^)]*\)/.test(x) || /[남여]성\([^)]*\b\d{6}\s*\)/.test(x) }
+pf407IsG = (function (p0) { return function (x) { return p0.apply(this, arguments) || (pf407GPos(x) >= 0 && pf504G(x)) } })(pf407IsG);
+function pf504Birth(x) { var m = String(x || "").match(/[남여]성\([^)]*?(\d{2})(\d{2})(\d{2})\s*\)/); if (!m) return ""; var yy = +m[1], mm = +m[2], dd = +m[3], cy = +String(TODAY).slice(2, 4);
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return ""; var y = (yy > cy ? 1900 : 2000) + yy; return y + "-" + m[2] + "-" + m[3] }
+function pf504Man(b) { if (!b) return null; var y = +b.slice(0, 4), md = b.slice(5), t = String(TODAY), a = +t.slice(0, 4) - y - (t.slice(5) < md ? 1 : 0); return a >= 0 && a < 120 ? a : null }
+pf407By = (function (p0) { return function (L, g) { var b = g >= 0 ? pf504Birth(L[g]) : ""; if (b) return +b.slice(0, 4); return p0.apply(this, arguments) } })(pf407By);
+pf407Parse = (function (p0) { return function (t) { PF504.raw = ""; var o = p0.apply(this, arguments); try { var L = pf407Lines(t), g = -1; for (var i = 0; i < L.length; i++) if (pf407IsG(L[i])) { g = i; break }
+  if (g >= 0) { var b = pf504Birth(L[g]); if (b) o.birth = b; var m = L[g].match(/만\s*(\d+)\s*세/); if (m) o.man = +m[1] }
+  if (PF504.raw) o.eduRaw = PF504.raw } catch (e) { console.warn("[v504]", e) } return o } })(pf407Parse);
+pf407Cells = (function (p0) { return function (P) { var c = p0.apply(this, arguments); try { var o = P && P.o; if (o && !(P.ed && P.ed.age != null)) { var a = o.birth ? pf504Man(o.birth) : null; if (a == null && o.man != null) a = o.man; if (a != null) c.age = a + "세" } } catch (e) {} return c } })(pf407Cells);
+pf407RowHtml = (function (p0) { return function (P) { var h = p0.apply(this, arguments); try { var o = P && P.o; if (!o) return h;
+  if (o.birth || o.man != null) h = h.replace(/<label class="small nowrap"><input type="checkbox" data-pfc="[^"]*"[^>]*> 생일 지남<\/label>/, '<span class="small muted pf504b">' + (o.birth ? "생년월일<b>" + esc(o.birth) + "</b>" : "나이<b>만 " + o.man + "세</b>") + '</span>');
+  if (o.eduRaw && !(P.ed && P.ed.edu != null)) { var k = h.lastIndexOf("</div>"); if (k > 0) h = h.slice(0, k) + '<div class="small pf504raw"><span class="pf407red">학력 확인필요</span> 원문: ' + esc(o.eduRaw) + '</div>' + h.slice(k) } } catch (e) {} return h } })(pf407RowHtml);
+
+/* ③ 여러 명: 'OOO 프로필' 머리줄부터 */
+pf407Split = (function (p0) { return function (t) { var L = pf407Lines(t), S0 = [];
+  L.forEach(function (x, i) { if (!pf407IsG(x)) return; var s = i; if (pf407GPos(x) <= 0) { var j = i - 1; while (j >= 0 && L[j] === "") j--; s = j >= 0 ? j : i }
+    for (var k = s - 1, n = 0; k >= 0 && n < 3; k--) { if (L[k] === "") continue; n++; if (/\S\s*프로필$/.test(L[k]) && L[k].length <= 40) { s = k; break } } S0.push(s) });
+  if (!S0.length) return p0.apply(this, arguments);
+  return S0.map(function (s, k) { var a = k === 0 ? 0 : s, b = k + 1 < S0.length ? S0[k + 1] : L.length; return L.slice(a, b) }) } })(pf407Split);
+
+/* ④ 후보 생년월일 */
+pf408Pf = (function (p0) { return function (o) { var r = p0.apply(this, arguments); if (o && o.birth) r.birth = o.birth; return r } })(pf408Pf);
+pf408Reg = (function (p0) { return function (P, o) { var out = p0.apply(this, arguments); try { if (o && o.birth) { var x = pf408X(), i = pf408Idx(P); if (x && i >= 0 && !x.cands[i].birth) cdPut(x.id, i, function (c) { c.birth = o.birth }, true) } } catch (e) { console.warn("[v504 생년월일]", e) } return out } })(pf408Reg);
+pf408FromCand = (function (p0) { return function (c) { var out = p0.apply(this, arguments); try { var P = PF407.P[PF407.P.length - 1], b = c && (c.birth || (c.pfs && c.pfs.birth)); if (P && b && !P.o.birth) P.o.birth = String(b).slice(0, 10) } catch (e) {} return out } })(pf408FromCand);
 
 /* ============ 렌더 ============ */
 function renderMain(){
