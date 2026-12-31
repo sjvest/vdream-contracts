@@ -802,6 +802,8 @@ input[type=datetime-local]{-webkit-font-smoothing:antialiased;font-family:'Prete
   /* 모바일 대시보드 복잡한 섹션 숨기기 */
   #p-dashboard .card:nth-child(n+3) { display:none!important; }
 }
+.card.tl-searching{display:flex;flex-direction:column}
+.card.tl-searching>#vw-hire,.card.tl-searching>#vw-apnew{order:2}
 </style>
 <style id="pl-vw">#tab-guest,#login-guest-form,#nav-data,#p-data,#emoji-picker,#user-status-dot{display:none!important}#profile-modal #profile-status,#profile-modal #profile-role{pointer-events:none;opacity:.6}.pl-vwbar{font-size:11px;color:#6b7280;padding:6px 12px}</style></head>
 <body>
@@ -3260,6 +3262,7 @@ function toggleMobileNav(){
 // ===== 업데이트 소식 (2026-12-01) =====
 // 툴이 바뀔 때마다 아래 목록 맨 위에 한 줄씩 추가해요. id는 날짜-번호 (큰 값이 최신). tag: 새 기능 / 개선 / 수정 / 주의
 const VW_UPDATES=[
+  {id:'2026-12-31-1',date:'2026-12-31',tag:'수정',title:'인재 검색 결과를 맨 위에 · 영입 등록 필수 항목',body:['인재를 검색하면 입사 확인 · 채용지원 새 소식은 표 아래로 내려가고 검색 결과가 먼저 보여요. 검색어를 지우면 원래대로예요','영입 등록에서 새 인재는 지원자명 · 전화번호 · 생년월일 · 장애유형 · 장애등급 · 직무 · 유입일을 모두 입력해야 저장돼요']},
    {id:'2026-12-30-3',date:'2026-12-30',tag:'수정',title:'기관 등록: 비슷한 이름 안내창 바꿈',body:['이름이 비슷하면 "아직 등록되지 않았어요" 창이 떠요. 다른 기관이면 [다른 기관이에요, 등록하기]를 눌러 주세요','같은 기관이면 [기존 기관 열기]로 바로 이동해요']},
  {id:'2026-12-30-2',date:'2026-12-30',tag:'수정',title:'채용 건 관리: 서칭 인원이 진행 현황에 반영',body:['서칭 인원을 고르면 진행 현황의 인원수와 미충원 수가 바로 바뀌어요','지원 기록 수와 서칭 인원 중 큰 값으로 계산해요 (두 값을 더하지 않아요)']},
  {id:'2026-12-29-4',date:'2026-12-29',tag:'수정',title:'기관 목록: MOU · 인재영입 골라 보기를 위쪽 필터로',body:['위쪽 "MOU · 인재영입"에서 여러 개를 함께 골라 볼 수 있어요','단계 선택에서 "MOU 완료"를 뺐어요. MOU는 기관 상세의 "MOU 기관 등록"으로 표시해 주세요']},
@@ -5360,6 +5363,8 @@ function renderTalent(){
   Object.keys(talentColFilter).forEach(k=>{const v=talentColFilter[k];filtered=filtered.filter(t=>talentColMatch(t,k,v));});
   // 테스트 인재는 항상 맨 위로 (2026-11-30). sort는 안정 정렬이라 나머지 순서는 그대로 유지된다.
   filtered.sort((a,b)=>(isTestTalent(b)?1:0)-(isTestTalent(a)?1:0));
+  // 검색 중에는 알림란을 표 아래로 내려 검색 결과가 맨 위에 보이게 한다 (2026-12-31)
+  document.getElementById('talent-tbody')?.closest('.card')?.classList.toggle('tl-searching',!!kw.trim());
   const countEl=document.getElementById('talent-filter-count');if(countEl)countEl.textContent=`${filtered.length}명`;
   const cfBar=document.getElementById('talent-colfilter-bar');
   if(cfBar){
@@ -6120,22 +6125,22 @@ function renderTalentForms(){
       <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:10px;"> 지원자 ${i+1}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div id="t-name-wrap-${i}" class="fg" style="position:relative;">
-          <label>지원자명 *</label>
+          <label>지원자명 <span style="color:var(--red);">*</span></label>
           <input type="text" id="t-name-${i}" autocomplete="off" oninput="searchTalentMatch(${i})" onfocus="searchTalentMatch(${i})" placeholder="홍길동" style="width:100%;font-size:13px;padding:10px 13px;border:1.5px solid var(--border);border-radius:var(--radius-sm);box-sizing:border-box;">
           <div id="t-name-dropdown-${i}" style="display:none;position:absolute;top:100%;left:0;right:0;background:#fff;border:1.5px solid var(--accent);border-radius:var(--radius-sm);box-shadow:var(--shadow-lg);z-index:200;max-height:200px;overflow-y:auto;margin-top:2px;"></div>
         </div>
-        <div class="fg"><label>전화번호</label><input type="tel" id="t-phone-${i}" placeholder="010-0000-0000" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"></div>
+        <div class="fg"><label>전화번호 <span style="color:var(--red);">*</span></label><input type="tel" id="t-phone-${i}" placeholder="본인 번호 010-0000-0000" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"></div>
         <div id="t-match-${i}" style="grid-column:1/-1;display:none;"></div>
-        <div class="fg"><label>생년월일</label><input type="date" id="t-birthdate-${i}" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"></div>
-        <div class="fg"><label>장애유형</label><select id="t-distype-${i}" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;"><option value="">선택</option><option>지체</option><option>뇌병변</option><option>시각</option><option>청각</option><option>언어</option><option>지적</option><option>자폐성</option><option>정신</option><option>신장</option><option>심장</option><option>호흡기</option><option>간</option><option>안면</option><option>장루·요루</option><option>뇌전증</option></select></div>
-        <div class="fg"><label>장애등급</label><select id="t-disgrade-${i}" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;"><option value="">선택</option><option>중증</option><option>경증</option></select></div>
-        <div class="fg"><label>직무</label><input type="text" id="t-job-${i}" placeholder="사무보조" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"></div>
-        <div class="fg"><label>유입일 <span style="font-weight:400;color:var(--text3);">(파이프라인에 들어온 날 — 실제 지원일과 다를 수 있음)</span></label><div style="display:flex;gap:6px;align-items:center;"><input type="date" id="t-date-${i}" style="flex:1;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"><label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text3);white-space:nowrap;"><input type="checkbox" id="t-date-est-${i}"> 추정일</label></div></div>
+        <div class="fg"><label>생년월일 <span style="color:var(--red);">*</span></label><input type="date" id="t-birthdate-${i}" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"></div>
+        <div class="fg"><label>장애유형 <span style="color:var(--red);">*</span></label><select id="t-distype-${i}" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;"><option value="">선택</option><option>지체</option><option>뇌병변</option><option>시각</option><option>청각</option><option>언어</option><option>지적</option><option>자폐성</option><option>정신</option><option>신장</option><option>심장</option><option>호흡기</option><option>간</option><option>안면</option><option>장루·요루</option><option>뇌전증</option></select></div>
+        <div class="fg"><label>장애등급 <span style="color:var(--red);">*</span></label><select id="t-disgrade-${i}" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;"><option value="">선택</option><option>중증</option><option>경증</option></select></div>
+        <div class="fg"><label>직무 <span style="color:var(--red);">*</span></label><input type="text" id="t-job-${i}" placeholder="예: 사무보조, 미술-디지털드로잉" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"><div style="font-size:11px;color:var(--text3);margin-top:3px;">2개 이상이면 쉼표로 나눠 세부 직무까지 · 예: 사무보조, 미술(원화), 미술-디지털드로잉, 음악-바이올린</div></div>
+        <div class="fg"><label>유입일 <span style="color:var(--red);">*</span> <span style="font-weight:400;color:var(--text3);">(파이프라인에 들어온 날 — 실제 지원일과 다를 수 있음)</span></label><div style="display:flex;gap:6px;align-items:center;"><input type="date" id="t-date-${i}" style="flex:1;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"><label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--text3);white-space:nowrap;"><input type="checkbox" id="t-date-est-${i}"> 추정일</label></div></div>
         <div class="fg"><label>상태</label><select id="t-status-${i}" onchange="syncTalentFormDates(${i})" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:#fff;"><option>인재등록</option><option>채용지원</option><option>서류합격</option><option>서류불합격</option><option>최종합격</option><option>최종불합격</option><option>지원취소</option><option>계약종료</option></select></div>
         <div class="fg"><label>지원 회사명</label><input type="text" id="t-hirecompany-${i}" placeholder="지원한 회사명" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"></div>
         <div class="fg"><label>입사일 <span style="font-weight:400;color:var(--text3);">(최종합격·계약종료일 때만 입력)</span></label><div style="display:flex;gap:8px;align-items:center;"><input type="date" id="t-joindate-${i}" style="flex:1;min-width:0;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:var(--text2);white-space:nowrap;" title="워크데이 충족을 위해 근로시작일을 앞당겨 입사 처리한 경우"><input type="checkbox" id="t-joinfulfilled-${i}" style="width:15px;height:15px;"> 충족입사</label></div></div>
         <div class="fg"><label>대기자 여부</label><div style="display:flex;align-items:center;gap:8px;padding:8px 0;"><input type="checkbox" id="t-waitlist-${i}" style="width:16px;height:16px;cursor:pointer;"><label for="t-waitlist-${i}" style="font-size:13px;cursor:pointer;color:var(--text2);">대기자로 등록</label></div></div>
-        <div class="fg" style="grid-column:1/-1;"><label>메모</label><input type="text" id="t-memo-${i}" placeholder="메모" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"></div>
+        <div class="fg" style="grid-column:1/-1;"><label>메모</label><input type="text" id="t-memo-${i}" placeholder="이 외 참고로 기록이 필요한 내용" style="width:100%;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:6px;box-sizing:border-box;"></div>
       </div>
     </div>
   `;
@@ -6299,8 +6304,12 @@ async function saveTalent(){
     const existing=linkedId?(cache.talents||[]).find(t=>t.id===linkedId):null;
     if(existing&&isWorkerTalent(existing)){toast(`${name}님은 재직자(근로자 DB) 정보라 인재 등록으로 연결할 수 없어요. 연결을 해제하고 새로 등록해주세요.`);return;}
     if(existing){linkedTalents[i]=existing;continue;}
-    {const _ph=(document.getElementById(`t-phone-${i}`)?.value||'').replace(/\D/g,''),_bd=document.getElementById(`t-birthdate-${i}`)?.value||'';
-     if(_ph.length<9&&!_bd){toast(`${name}님의 본인 연락처나 생년월일 중 하나는 꼭 입력해주세요 (같은 사람을 구분하는 데 써요)`);return;}}
+    // 새로 등록하는 인재는 노란색 표시 항목이 모두 필수 (2026-12-31)
+    {const v=id=>(document.getElementById(`${id}-${i}`)?.value||'').trim();
+     const miss=[['t-phone','전화번호'],['t-birthdate','생년월일'],['t-distype','장애유형'],['t-disgrade','장애등급'],['t-job','직무'],['t-date','유입일']].filter(([id])=>!v(id));
+     const focusOn=id=>document.getElementById(`${id}-${i}`)?.focus();
+     if(miss.length){toast(`${name}님 필수 항목을 입력해주세요: ${miss.map(m=>m[1]).join(', ')}`);focusOn(miss[0][0]);return;}
+     if(v('t-phone').replace(/\D/g,'').length<9){toast(`${name}님의 전화번호를 끝까지 입력해주세요 (본인 번호)`);focusOn('t-phone');return;}}
     newRowIndexes.push(i);
     newRows.push({
       name,org_id:orgId||null,source_org_id:orgId||null,channel,referrer:referrer||null,
