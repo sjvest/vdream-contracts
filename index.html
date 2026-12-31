@@ -3192,6 +3192,11 @@ table.cd455 .sbx:has(> select.cd455hide){display:none}table.cd455 td:has(select[
 /* v499 계약 정보 확인 · 정정 안내 */
 .ce499h{margin-top:4px;color:#8A4B00}.ce499h .linkb{margin-left:4px}
 .fx499{display:inline-flex;gap:4px;align-items:center;margin-left:4px}
+
+/* v501 동일인 확인 · 연락처 다름 상자: 설명 한 줄로 */
+.pf501 .small{flex:1 1 320px;min-width:0}.pf501 .small b{display:inline}
+.pf501t th{white-space:nowrap}
+
 </style>
 </head>
 <body>
@@ -20469,7 +20474,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v500";APP_VER_ON="12/31";APP_NOTE="탭 옮길 때 수정 중 입력값 · 열린 창을 그 탭에 맡기기 · [저장]이 조용히 안 되는 것 막기";
+APP_VER="v502";APP_VER_ON="12/31";APP_NOTE="신규입사자 엑셀 다운로드에 이전기업명 · 근무시작/종료시간 · 이전기업 확인 사항 칸 · 저장이 멈춘 이유를 '저장했어요'가 덮지 않게 · 포트폴리오 연결 안전장치 보강";
 
 /* ================================================================
    v208
@@ -39038,7 +39043,15 @@ function pe500Sel(i) { var k = null; [].some.call(i.attributes, function (a) { i
 function pe500V(i) { return i.type === "checkbox" || i.type === "radio" ? (i.checked ? "1" : "") : String(i.value || "").replace(/[\s\-.]/g, "") }
 function pe500Lab(i) { var t = i.getAttribute("aria-label"); if (!t) { var pv = i.previousElementSibling; if (pv && /^(SPAN|LABEL|B)$/.test(pv.tagName)) t = pv.textContent } if (!t) { var l = i.closest("label"); if (l) { var s0 = l.querySelector("span"); t = s0 && s0.textContent } } if (!t) { var f = i.closest(".f"), s1 = f && f.querySelector(":scope > span"); t = s1 && s1.textContent }
   return String(t || i.placeholder || i.dataset.wf || "칸").replace(/\s*\*$/, "").replace(/\s*[(（].*$/, "").replace(/\s+/g, " ").trim().slice(0, 16) }
-var PE500T = null; toast = (function (p0) { return function (m) { if (PE500T) PE500T.push(String(m || "")); return p0.apply(this, arguments) } })(toast);
+var PE500T = null; toast = (function (p0) { return function (m) { if (PE500T) { var s = String(m || "");
+    /* v502 저장이 멈춘 이유(앞 안내)를 끝의 '저장했어요'가 덮지 않게: 앞에 다른 안내가 있으면 '저장했어요'는 보이지 않음 (실제로 저장됐으면 뒤에서 다시 알림) */
+    if (s === "저장했어요" && PE500T.some(function (x) { return !/^저장했어요/.test(x) })) { PE500T.push(s); PE500T.hid = 1; return }
+    PE500T.push(s) } return p0.apply(this, arguments) } })(toast);
+function pe502Why(TT) { var L = (TT || []).filter(function (x) { return x && !/^저장했어요/.test(x) && !/바뀐 값이 없어요/.test(x) }); return L.length ? L[L.length - 1] : "" }
+/* v502 '같은 근로자가 이미 있어요'면 그 근로자를 바로 열 수 있게 */
+function pe502Dup(q, key) { if (!q || !/^w/.test(String(key || "")) && !q.querySelector('[data-wf="phone"]')) return null; var id = String(key).split("|").pop(), w = typeof wk === "function" && wk(id); var ph = q.querySelector('[data-wf="phone"]'), bi = q.querySelector('[data-wf="birth"]');
+  var P = normPhone((ph && ph.value) || (w && w.phone) || ""), B = String((bi && bi.value) || (w && w.birth) || "").slice(0, 10); if (P.length < 9) return null;
+  return (DB.workers || []).find(function (x) { return x && x.id !== id && normPhone(x.phone || "") === P && String(x.birth || "").slice(0, 10) === B }) || null }
 peSave = (function (p0) { return function () { var key = S.peEdit, p = key && typeof peFind === "function" ? peFind(key) : null; if (!p) return p0.apply(this, arguments);
   var ch = pe500Fields(p); if (!ch.length) { S.peEdit = null; render(); toast("바뀐 값이 없어요"); return }
   var want = ch.map(function (i) { return { sel: pe500Sel(i), v: pe500V(i), lab: pe500Lab(i) } }).filter(function (w) { return w.sel }), M = peSnap(p);
@@ -39046,10 +39059,102 @@ peSave = (function (p0) { return function () { var key = S.peEdit, p = key && ty
   var rid = String(key).split("|").pop(), rec0 = pe500Rec(rid), lg0 = (DB.logs || []).length;
   var TT = PE500T = []; var out; try { out = p0.apply(this, arguments) } finally { setTimeout(function () { if (PE500T === TT) PE500T = null }, 440) }
   setTimeout(function () { try { if (document.querySelector(".holov") || ($("#modal") && $("#modal").firstChild)) return;/* 묻는 창이 떠 있으면 사람 결정 기다림 */
-    if (pe500Rec(rid) !== rec0 || (DB.logs || []).length !== lg0) { pe500Sync(); return } if (TT.some(function (m) { return /바뀐 값이 없어요/.test(m) })) return;/* 원래 저장이 '바뀐 것 없음'이라고 알린 경우 */ var bad = want;
+    if (pe500Rec(rid) !== rec0 || (DB.logs || []).length !== lg0) { pe500Sync(); if (TT.hid) toast("저장했어요"); return } if (TT.some(function (m) { return /바뀐 값이 없어요/.test(m) })) return;/* 원래 저장이 '바뀐 것 없음'이라고 알린 경우 */ var bad = want;
     if (!bad.length) return; S.peEdit = key; render(); var q2 = peFind(key); if (q2) { peApply(q2, M); if (typeof pe375Mark === "function") pe375Mark(q2) }
-    toast("저장 안 된 칸이 있어요: " + bad.map(function (w) { return w.lab }).filter(function (x, i, A) { return A.indexOf(x) === i }).join(" · ") + " · 값을 확인하고 다시 저장해 주세요") } catch (e) { console.warn("[v500 저장 확인]", e) } }, 450);
+    var labs = bad.map(function (w) { return w.lab }).filter(function (x, i, A) { return A.indexOf(x) === i }).join(" · "), why = pe502Why(TT), dup = /같은 근로자|이미 있어요/.test(why) ? pe502Dup(q2, key) : null;
+    if (dup) { ovAsk("같은 근로자가 이미 있어요", '<p class="small" style="margin:0 0 8px">바꾸려는 <b>본인 연락처 · 생년월일</b>이 다른 근로자 기록 <b>' + esc(dup.name || "") + '</b>님과 같아서 저장하지 않았어요.</p><p class="small muted" style="margin:0">같은 사람이 두 번 등록된 거라면 두 기록을 합쳐 주세요. 입력한 값은 수정 화면에 그대로 남아 있어요.</p>', [{ k: "x", l: "닫기" }, { k: "go", l: "그 근로자 열기", pri: true }], function (h) { if (h !== "go") return; var b0 = document.createElement("button"); b0.dataset.act = "go-w"; b0.dataset.id = dup.id; b0.style.display = "none"; ($("#main") || document.body).appendChild(b0); b0.click(); b0.remove() }, 440); return }
+    toast(why ? "저장 안 됐어요: " + why + " (" + labs + ")" : "저장 안 된 칸이 있어요: " + labs + " · 값을 확인하고 다시 저장해 주세요") } catch (e) { console.warn("[v500 저장 확인]", e) } }, 450);
   return out } })(peSave); regMark("peSave", "v500 저장 확인");
+
+/* ==========================================================
+   v501 포트폴리오 ↔ 재직자 연결 = DB 규칙(연락처가 같을 때만)과 똑같이 (화면에서 먼저 막음)
+     원인: 연결하는 길이 여럿인데 연락처를 안 보는 길이 남아 있었음 → DB 가 거절 → 되돌림 → 다음 화면에서 또 시도
+       · 신규입사자 '동일인 확인' [합치기] (v53 pfSameOk): 생년월일 · 비슷한 이름만 같아도 합치기
+       · 포트폴리오 → 채용 요청 후보 → 합격 · 입사면 자동 취업완료 (v331 pfMatchEmp · pf331Hire): 연락처 안 봄
+     ① 자동 연결(pfMatchEmp · pt288After): 이미 그 근로자와 연결된 게 아니면 연락처가 같을 때만
+     ② '동일인 확인' 상자: 연락처가 다르면 [합치기] 대신 [연락처 맞추고 합치기](두 번호 보고 확인 · 변경 이력) · [다른 사람]
+        · 후보로 합격해 입사했는데 연락처가 달라 자동 연결 못 한 포트폴리오도 이 상자에 나옴
+     ③ 저장 안전장치: 어느 길로든 연락처 다른 연결이 저장되려 하면 보내기 전에 되돌리고 무엇 때문인지 알림 (DB 거절 · 반복 시도 없음)
+   ========================================================== */
+var LK501 = { fixing: 0, said: {} };
+function lk501Old(p) { try { var o = typeof SNAP !== "undefined" && SNAP.pf && SNAP.pf[p.id]; return o ? JSON.parse(o) : null } catch (e) { return null } }
+/* DB 규칙과 같게: 이미 그 근로자와 연결돼 있으면 그대로 · 아니면 포트폴리오 연락처 = 근로자 연락처 */
+function lk501Ok(p, w, oldW) { if (!p || !w) return true; if (oldW !== undefined ? oldW === w.id : p.worker === w.id) return true; var a = normPhone(p.phone || ""), b = normPhone(w.phone || ""); return a.length >= 9 && a === b }
+function lk501PhSame(p, w) { var a = normPhone((p && p.phone) || ""), b = normPhone((w && w.phone) || ""); return a.length >= 9 && a === b }
+
+/* ① 자동 연결 */
+pfMatchEmp = (function (p0) { return function (p) { var e = p0.apply(this, arguments); if (!e || !p) return e; var w = wk(e.worker); return lk501Ok(p, w) ? e : null } })(pfMatchEmp); regMark("pfMatchEmp", "v501 포트폴리오 연결 연락처 규칙");
+pt288After = (function (p0) { return function (p) { var e = p0.apply(this, arguments); if (!e || !p) return e; var w = wk(e.worker); return lk501Ok(p, w) ? e : null } })(pt288After); regMark("pt288After", "v501 포트폴리오 연결 연락처 규칙");
+
+/* ② 동일인 확인 상자 */
+function lk501Cand(p, e) { try { var h = typeof pf331Hire === "function" ? pf331Hire(p) : null; return !!(h && h.id === e.id) } catch (x) { return false } }
+pfFuzzy = (function (p0) { return function (e) { var L = p0.apply(this, arguments) || [], w = e && wk(e.worker); if (!w || e.cancelled) return L;
+  (DB.pf || []).forEach(function (p) { if (!p || p.worker || L.indexOf(p) >= 0 || (p.notsame || []).indexOf(w.id) >= 0 || p.status === "기타") return; if (lk501Cand(p, e) && !lk501PhSame(p, w)) L.push(p) });/* 후보로 합격 · 입사했는데 연락처가 달라 자동 연결 못 한 것 */
+  return L } })(pfFuzzy); regMark("pfFuzzy", "v501 포트폴리오 연결 연락처 규칙");
+pfFuzzyBar = (function (p0) { return function (e) { var L = pfFuzzy(e), w = wk(e.worker); if (!L.length || !w) return p0.apply(this, arguments);
+  var ok = L.filter(function (p) { return lk501PhSame(p, w) }), bad = L.filter(function (p) { return !lk501PhSame(p, w) }), h = "";
+  if (ok.length) { var f0 = pfFuzzy; pfFuzzy = function () { return ok }; try { h = p0.apply(this, arguments) } finally { pfFuzzy = f0 } }
+  return h + bad.map(function (p) { var why = [typeof pfFuzzyWhy === "function" ? pfFuzzyWhy(p, w) : "", lk501Cand(p, e) ? "포트폴리오에서 후보로 넣어 이 입사로 합격" : ""].filter(Boolean).join(" · ");
+    return '<div class="notebox pfsame pf501"><b>포트폴리오 \'' + esc(p.name) + (typeof pfBirth2 === "function" && pfBirth2(p) ? "(" + esc(pfBirth2(p)) + ")" : "") + '\'과 같은 사람 같아요</b><span class="small"><span>' + (why ? esc(why) + " · " : "") + '<b>연락처가 달라</b> 바로 합칠 수 없어요</span></span><span class="acts"><button class="btn xs pri" data-act="pf501-fix" data-p="' + esc(p.id) + '" data-e="' + esc(e.id) + '">연락처 맞추고 합치기</button><button class="btn xs" data-act="pfsame-no" data-p="' + esc(p.id) + '" data-e="' + esc(e.id) + '">다른 사람</button></span></div>' }).join("") } })(pfFuzzyBar); regMark("pfFuzzyBar", "v501 포트폴리오 연결 연락처 규칙");
+pfSameOk = (function (p0) { return function (pid, eid) { var p = pfOf(pid), e = emp(eid), w = e && wk(e.worker);
+  if (p && w && !LK501.fixing && !lk501Ok(p, w)) { toast("연락처가 달라 바로 합칠 수 없어요 · [연락처 맞추고 합치기]로 두 번호를 확인해 주세요"); render(); return }
+  return p0.apply(this, arguments) } })(pfSameOk); regMark("pfSameOk", "v501 포트폴리오 연결 연락처 규칙");
+regActs({ "pf501-fix": function (D0) { var p = pfOf(D0.p), e = emp(D0.e), w = e && wk(e.worker); if (!p || !w) return;
+  var row = function (k, nm, ph) { return '<tr><th>' + k + '</th><td><b>' + esc(nm || "") + '</b></td><td>' + esc(ph || "없음") + '</td></tr>' };
+  ovAsk("연락처 맞추고 합치기", '<p class="small" style="margin:0 0 8px">두 기록의 연락처가 달라요. 같은 사람이 맞으면 <b>포트폴리오 연락처를 근로자 연락처로 바꾸고</b> 합쳐요 (번호가 바뀐 경우 등).</p><table class="t mini pf501t"><thead><tr><th></th><th>이름</th><th>연락처</th></tr></thead><tbody>' + row("포트폴리오", p.name, p.phone) + row("근로자 DB", w.name, w.phone) + '</tbody></table><p class="small muted" style="margin:8px 0 0">바꾼 연락처와 합친 기록은 변경 이력에 남아요. 다른 사람이면 [다른 사람]을 눌러 주세요.</p>',
+    [{ k: "x", l: "취소" }, { k: "ok", l: "바꾸고 합치기", pri: true }], function (h) { if (h !== "ok") return; var p2 = pfOf(D0.p); if (!p2) return; var old = p2.phone || "";
+      if (normPhone(old) !== normPhone(w.phone || "")) { p2.phone = w.phone || ""; logChange("portfolios", p2.id, p2.name, "연락처 (합치기 전 근로자 DB에 맞춤)", old, p2.phone, "내부") }
+      LK501.fixing = 1; try { pfSameOk(D0.p, D0.e) } finally { LK501.fixing = 0 } }, 460) } });
+
+/* ③ 저장 안전장치 */
+function lk501Guard() { var d = (TB || []).find(function (x) { return x.k === "pf" }); if (!d) return 0; var n = 0;
+  (DB.pf || []).forEach(function (p) { if (!p) return; var o = lk501Old(p), ow = o ? o.worker_id || "" : "", oe = o ? o.hired_employment_id || "" : "";
+    var nw = p.worker && p.worker !== ow, ne = p.hired_emp && p.hired_emp !== oe; if (!nw && !ne) return;
+    /* v502 새로 붙는 근로자 · 입사 건의 근로자 둘 다 확인 (DB가 어느 쪽을 보든 빠지지 않게) */
+    var e = p.hired_emp && emp(p.hired_emp), W = [nw ? wk(p.worker) : null, ne && e ? wk(e.worker) : null].filter(Boolean), w = W.find(function (x) { return !lk501Ok(p, x, ow) }); if (!w) return;
+    var f = o ? fromRow(d, o) : {}; p.worker = f.worker || ""; p.hired_emp = f.hired_emp || ""; p.hired_on = f.hired_on || ""; p.status = o ? (f.status || "대기") : (p.status === "취업완료" ? "대기" : p.status); n++;
+    var k = p.id + "|" + w.id; if (!LK501.said[k]) { LK501.said[k] = 1; toastLong("포트폴리오 '" + (p.name || "") + "' 취업완료 연결을 멈췄어요 · 연락처가 근로자 DB와 달라요 · 신규입사자 관리 '동일인 확인'에서 [연락처 맞추고 합치기]로 확인해 주세요") }
+    try { console.warn("[v501 연결 멈춤 · 연락처 다름]", p.id, w.id) } catch (x) {} });
+  return n }
+persist = (function (p0) { return function () { try { if (LIVE && READY) lk501Guard() } catch (e) { console.warn("[v501]", e) } return p0.apply(this, arguments) } })(persist);
+
+/* ==========================================================
+   v502 신규입사자 관리 [엑셀 다운로드]에 브이워크 DB 작업용 칸 추가 (따로 창 · 버튼 없이 기존 다운로드에)
+     브이워크는 재직 중 근로자에게 계약을 더 못 넣어서, 이전 기업에서 이어서 입사하는 사람은 개발팀이 DB로 한 번에 반영 (예: 1/4)
+     기존 칸: 근로자 · 기업(합격기업) · 브이워크 시작일(확인일) · 입사일(계약시작일) · 근로시간
+     추가 칸 (내려받는 파일에만 · 화면 표는 그대로)
+       · 이전기업명: 같은 근로자의 바로 앞 고용 (입사일 10일 전 이후까지 이어진 것 · 취소 제외)
+       · 근무시작시간 · 근무종료시간: 근로시간을 24시간 HH:MM 으로 나눔 (고용 건 → 입구서 → 계약 정보 순)
+       · 이전기업 확인 사항: 이전 기업에 같은 이름 근로자(예전 근로자 포함) N명 = 동명이인 · 이전 고용을 못 찾았는데 이름 · 생년월일 같은 다른 근로자 기록에 있으면 '다른 근로자 기록'
+   ========================================================== */
+var VW502 = { gap: 10 };
+function vw502N(s) { return String(s || "").replace(/\s/g, "") }
+function vw502In(e) { return (DB.intake || []).filter(function (a) { return a && a.emp === e.id }).sort(function (a, b) { return String(b.created || "").localeCompare(String(a.created || "")) })[0] || null }
+function vw502Ci(e) { var hit = null; (DB.rrr || []).forEach(function (x) { (x.cands || []).forEach(function (c) { if (hit || !c || !c.hired) return; var eid = typeof c.hired === "string" ? c.hired : c.emp; if (eid === e.id) hit = c.ci || {} }) }); return hit || {} }
+function vw502Hm(s) { var m = String(s || "").match(/(\d{1,2})\s*:\s*(\d{2})\s*[~\-–]\s*(\d{1,2})\s*:\s*(\d{2})/); if (!m) return null; var p2 = function (h, mi) { return ("0" + (+h)).slice(-2) + ":" + mi }; return [p2(m[1], m[2]), p2(m[3], m[4])] }
+/* 고용 건이 언제까지 이어지는지: 퇴사일 > 마지막 계약 종료일 · 종료일 없는 계약(무기)이면 "" = 계속 */
+function vw502End(e) { if (e.end_date) return String(e.end_date).slice(0, 10); var T = termsOf(e.id); if (!T.length) return ""; if (T.some(function (t) { return !t.end })) return ""; return T.map(function (t) { return String(t.end).slice(0, 10) }).sort().pop() }
+function vw502Prev(wid, e, cs) { var lim = addD(cs, -VW502.gap), best = null, be = null;
+  empsOfW(wid).forEach(function (x) { if (!x || x.id === e.id || x.cancelled) return; var st = empStart(x) || ""; if (st && st >= cs) return; var le = vw502End(x); if (le && le < lim) return;
+    if (!best || le === "" || (be !== "" && le > be)) { best = x; be = le } }); return best ? { e: best, end: be } : null }
+/* 고용 건 하나의 추가 칸 값 */
+function vw502Info(e) { var o = { prev: "", ws: "", we: "", note: "" }; try { var w = e && wk(e.worker); if (!w) return o;
+  var a = vw502In(e), ci = vw502Ci(e), cs = String(empStart(e) || (a && a.cs) || ci.cs || "").slice(0, 10), hm = vw502Hm(e.wh || (a && a.wh) || ci.wh || "");
+  if (hm) { o.ws = hm[0]; o.we = hm[1] }
+  if (!cs) return o; var pv = vw502Prev(w.id, e, cs), sus = null;
+  if (!pv) { var B = String(w.birth || "").slice(0, 10), N = vw502N(w.name); if (B) (DB.workers || []).some(function (x) { if (!x || x.id === w.id || vw502N(x.name) !== N || String(x.birth || "").slice(0, 10) !== B) return false; var q = vw502Prev(x.id, e, cs); if (q) { sus = q; return true } return false }) }
+  var P = pv || sus; if (!P) return o; var pc = P.e.company; o.prev = (comp(pc) || {}).name || "";
+  if (sus) o.note = "다른 근로자 기록 (이름 · 생년월일 같음)";
+  else { var n = {}; (DB.employments || []).forEach(function (x) { if (x && !x.cancelled && x.company === pc) { var y = wk(x.worker); if (y && vw502N(y.name) === vw502N(w.name)) n[y.id] = 1 } }); var k = Object.keys(n).length; if (k > 1) o.note = "동명이인 " + k + "명" }
+  } catch (x) { console.warn("[v502]", x) } return o }
+function vw502Memo(e) { var C = VW502.C || (VW502.C = {}); if (!C[e.id]) C[e.id] = vw502Info(e); return C[e.id] }
+var VW502_X = [{ k: "vw502p", h: "이전기업명", f: function (e) { return vw502Memo(e).prev } }, { k: "vw502s", h: "근무시작시간", f: function (e) { return vw502Memo(e).ws } }, { k: "vw502e", h: "근무종료시간", f: function (e) { return vw502Memo(e).we } }, { k: "vw502n", h: "이전기업 확인 사항", f: function (e) { return vw502Memo(e).note } }];
+/* 신규입사자 목록(헤드헌팅 탭 제외) 다운로드 때만 칸을 붙임 */
+exportCsv = (function (p0) { return function () { if (S.view !== "onb" || S.onbTab === "hh" || !LAST || LAST.k !== "onb" || !LAST.cols) return p0.apply(this, arguments);
+  var keep = LAST.cols, at = keep.findIndex(function (c) { return c.k === "w" }), C = keep.slice(); VW502.C = {};
+  if (at >= 0) C.splice(at, 0, VW502_X[0]); else C.push(VW502_X[0]);
+  var wi = C.findIndex(function (c) { return c.k === "wh" }); if (wi >= 0) C.splice(wi + 1, 0, VW502_X[1], VW502_X[2]); else C.push(VW502_X[1], VW502_X[2]); C.push(VW502_X[3]);
+  LAST.cols = C; try { return p0.apply(this, arguments) } finally { LAST.cols = keep; VW502.C = null } } })(exportCsv);
 
 /* ============ 렌더 ============ */
 function renderMain(){
