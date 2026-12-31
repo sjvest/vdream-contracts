@@ -3189,6 +3189,9 @@ table.cd455 .sbx:has(> select.cd455hide){display:none}table.cd455 td:has(select[
 .dup497{display:inline-flex;gap:4px;align-items:center;margin-left:4px;flex-wrap:wrap}
 /* v498 입구서 검색칸 (안내 문구가 잘리지 않게) */
 #in-q{min-width:270px}
+/* v499 계약 정보 확인 · 정정 안내 */
+.ce499h{margin-top:4px;color:#8A4B00}.ce499h .linkb{margin-left:4px}
+.fx499{display:inline-flex;gap:4px;align-items:center;margin-left:4px}
 </style>
 </head>
 <body>
@@ -20466,7 +20469,7 @@ function helpLink(){var h1=document.querySelector("#main .hd h1");if(!h1||h1.que
 regAfter("v207 도움말",helpLink);
 
 /* v340 — 기관 소속 포트폴리오 새 줄 막기 · 소스 복구본(이전 기록은 src git log · 각 모듈 머리말) */
-APP_VER="v498";APP_VER_ON="12/30";APP_NOTE="입구서 이름 앞 소속 기관 🏛 · 입구서 검색에 기업명 · 기관 이름";
+APP_VER="v500";APP_VER_ON="12/31";APP_NOTE="탭 옮길 때 수정 중 입력값 · 열린 창을 그 탭에 맡기기 · [저장]이 조용히 안 되는 것 막기";
 
 /* ================================================================
    v208
@@ -38944,6 +38947,109 @@ function in498Emo(a) { var o = in498Org(a); return o ? orgEmo(o) : "" }
 inLinkTag = (function (p0) { return function (a) { var h = p0.apply(this, arguments), o = in498Org(a); return o && typeof oBanChip === "function" && oBanChip(o) ? oBanChip(o) + (h || "") : h } })(inLinkTag); regMark("inLinkTag", "v498 소통 제한 표시");
 /* 입구서 검색: 이름 · 이메일 · 연락처 + 기업명 (서류상 기업명 · 소속 기관 약칭 포함) */
 function in498Hay(a) { var c = comp(a.cid) || {}, o = in498Org(a); return [a.name, a.email || "", normPhone(a.phone), a.phone || "", c.name || "", c.intake_name || "", o ? (o.short || "") + " " + (o.full || "") : ""].join(" ").toLowerCase() }
+
+/* ==========================================================
+   v499 합격자 계약 정보 저장할 때 확인 (오설정 막기) · 입구서 보낸 뒤 고치면 '정정 안내 필요'
+     ① 종료일 = 시작일 + 계약 개월(요청서 계약 기간) − 1일 이 아니면 확인 창: [YYYY-MM-DD로 고치기] / [이대로 저장](사유) · 무기계약 · 계약 기간 없는 요청은 건너뜀
+     ② 시작일을 고치면 종료일도 따라감 (예전 종료일이 '예전 시작일 + N개월 − 1일'이었을 때 · 같은 N개월로) · 칸 옆에 알림
+     ③ 시작일이 요청서 입사일과 다르면 칸 아래 알림 (막지 않음)
+     ④ 입구서를 이미 보낸 사람의 시작일 · 종료일 · 근무시간을 고치면 확인 → 저장하면 '정정 안내 필요' 칩(후보 줄 · 입구서 줄) + 채용 담당 할 일 · [안내함] → 변경 이력
+     (v461 '다른 합격자와 다름' 확인은 그대로 · 이 확인 다음에 이어서)
+   ========================================================== */
+function ce499Exp(cs, n) { return cs && n ? addD(addM(cs, +n), -1) : "" }
+function ce499K(cs, ce) { if (!cs || !ce) return 0; for (var k = 1; k <= 60; k++) { var e = ce499Exp(cs, k); if (e === ce) return k; if (e > ce) return 0 } return 0 }
+function ce499Days(a, b) { var x = pd(a), y = pd(b); return isNaN(x) || isNaN(y) ? 0 : Math.round((y - x) / 864e5) }
+function ce499Ctx() { var F = S.ciF; if (!F) return null; var x = (DB.rrr || []).find(function (y) { return y.id === F.id }), c = x && x.cands && x.cands[F.i], r = x && rcOf(x.req); return c && r ? { F: F, x: x, c: c, r: r } : null }
+function ce499Perm() { return !!(document.getElementById("ci-perm") || {}).checked }
+function ce499Val(id) { return String((document.getElementById(id) || {}).value || "").trim() }
+/* 칸 아래 알림 (①③ 미리 보기) */
+function ce499Hint() { var o = ce499Ctx(), m = $("#modal"); if (!o || !m || (typeof hhIs === "function" && hhIs(o.r))) return; var cs = ce499Val("ci-cs"), ce = ce499Val("ci-ce"), N = +o.r.term_months || 0, perm = ce499Perm();
+  var put = function (id, h) { var inp = document.getElementById(id), f = inp && inp.closest(".f"); if (!f) return; var el = f.querySelector(".ce499h"); if (!h) { if (el) el.remove(); return } if (el) el.innerHTML = h; else f.insertAdjacentHTML("beforeend", '<div class="ce499h small">' + h + '</div>') };
+  var hs = "", he = ""; if (cs && o.r.start_date && cs !== o.r.start_date) hs = '요청서 입사일은 <b>' + esc(md(o.r.start_date)) + '</b>이에요 · 다르게 계약했으면 그대로 두세요';
+  if (!perm && N && cs && ce) { var exp = ce499Exp(cs, N); if (ce !== exp) { var d = ce499Days(exp, ce); he = '요청서 계약 ' + N + '개월이면 종료일은 <b>' + esc(exp) + '</b>이에요 (입력 ' + esc(ce) + ' · ' + (d > 0 ? d + "일 김" : -d + "일 짧음") + ') <button type="button" class="linkb" data-act="ce499-fix">' + esc(exp) + '로 고치기</button>' } }
+  put("ci-cs", hs); put("ci-ce", he) }
+/* ② 시작일 → 종료일 따라가기 */
+var CE499 = { prev: "" };
+ciOpen = regOut(ciOpen, "v499 계약 정보 확인", function (res) { try { CE499.prev = ce499Val("ci-cs"); var o = ce499Ctx(); CE499.sent = !!(o && ce499Sent(o.x.id, o.F.i)); CE499.orig = o ? Object.assign({}, o.c.ci || {}) : {}; ce499Hint() } catch (e) { console.warn("[v499 창]", e) } return res }, "ciOpen");
+document.addEventListener("focusin", function (ev) { if (ev.target && ev.target.id === "ci-cs") CE499.prev = ev.target.value || "" }, true);
+document.addEventListener("change", function (ev) { var t = ev.target; if (!t || !/^ci-(cs|ce|perm)$/.test(t.id || "")) return;
+  if (t.id === "ci-cs" && !ce499Perm()) { var old = CE499.prev, nw = t.value || "", ceEl = document.getElementById("ci-ce"); if (old && nw && old !== nw && ceEl) { var k = ce499K(old, ceEl.value || "") || (!ceEl.value ? +((ce499Ctx() || {}).r || {}).term_months || 0 : 0); if (k) { var ne = ce499Exp(nw, k); if (ne && ne !== ceEl.value) { ceEl.value = ne; ceEl.dispatchEvent(new Event("input", { bubbles: true })); toast("시작일을 바꿔서 종료일도 " + ne + "로 맞췄어요 (" + k + "개월)") } } } CE499.prev = nw }
+  setTimeout(ce499Hint, 0) }, true);
+document.addEventListener("input", function (ev) { if (ev.target && /^ci-(cs|ce)$/.test(ev.target.id || "")) setTimeout(ce499Hint, 0) }, true);
+regActs({ "ce499-fix": function () { var o = ce499Ctx(); if (!o) return; var e = document.getElementById("ci-ce"), x = ce499Exp(ce499Val("ci-cs"), o.r.term_months); if (e && x) { e.value = x; e.dispatchEvent(new Event("input", { bubbles: true })); ce499Hint() } } });
+/* ④ 입구서 보냄 여부 */
+function ce499Sent(xid, i) { return (DB.intake || []).some(function (a) { return a && a.rrr === xid && +a.rri === +i && a.mail_sent }) }
+function ce499Chg(ci0, cs, ce, wh) { var L = []; if ((ci0.cs || "") !== cs) L.push("시작일 " + (ci0.cs || "—") + " → " + (cs || "—")); if ((ci0.ce || "") !== ce) L.push("종료일 " + (ci0.ce || "—") + " → " + (ce || "무기계약")); if (whNorm(ci0.wh || "") !== whNorm(wh || "")) L.push("근무시간 " + (ci0.wh || "—") + " → " + (wh || "—")); return L }
+/* 저장할 때 ① → ④ 차례로 확인 · 통과하면 원래 저장(v461 확인 포함) */
+ciSave = (function (f) { return function () { var self = this, args = arguments, o = ce499Ctx();
+  if (!o || S.ce499Pass || S.cc461Pass || (typeof hhIs === "function" && hhIs(o.r))) {/* 헤드헌팅은 v380 저장 그대로 */ var pass = S.ce499Pass; S.ce499Pass = 0; if (pass && pass.fix) CE499.fixPend = pass.fix; var out = f.apply(self, args);
+    setTimeout(function () { var fx = CE499.fixPend; if (!fx) return; var x = (DB.rrr || []).find(function (y) { return y.id === fx.xid }), c = x && x.cands[fx.i], ci = (c && c.ci) || {}; if ((ci.cs || "") === fx.cs && (ci.ce || "") === fx.ce) { CE499.fixPend = null; ce499Mark(fx) } else if (!S.ciF) CE499.fixPend = null }, 0); return out }
+  var cs = ce499Val("ci-cs"), ce = ce499Perm() ? "" : ce499Val("ci-ce"), wh = ce499Val("ci-wh"), N = +o.r.term_months || 0, xid = o.F.id, i = o.F.i, nm = o.c.name || "";
+  var step4 = function (why) { var chg = CE499.sent || ce499Sent(xid, i) ? ce499Chg(CE499.orig || o.c.ci || {}, cs, ce, wh) : []; if (!chg.length || !ciOk(o.c.ci)) { S.ce499Pass = { why: why }; ciSave(); if (why) ce499Why(o, why, cs, ce, N); return }
+    var ov = ovAsk("입구서를 이미 보냈어요", '<p class="small" style="margin:0 0 8px"><b>' + esc(nm) + '</b>님에게 입구서를 보낸 뒤 계약 정보를 고쳐요.</p><ul class="cc461l">' + chg.map(function (s) { return '<li>' + esc(s) + '</li>' }).join("") + '</ul><p class="small muted" style="margin:8px 0 0">전산만 고치면 근로자는 예전 내용으로 알고 있어요. 저장하면 <b>정정 안내 필요</b>로 표시되고 채용 담당 할 일에 올라가요. 안내한 뒤 [안내함]을 눌러 주세요.</p>', [{ k: "x", l: "닫기" }, { k: "go", l: "저장 · 정정 안내 필요로", pri: 1 }], function (k) { if (k !== "go") return; S.ce499Pass = { why: why, fix: { xid: xid, i: i, what: chg.join(" · "), cs: cs, ce: ce } }; ciSave(); if (why) ce499Why(o, why, cs, ce, N) }, 520) };
+  if (N && cs && ce) { var exp = ce499Exp(cs, N); if (ce !== exp) { var d = ce499Days(exp, ce);
+    var ov = ovAsk("계약 종료일을 확인해 주세요", '<p class="small" style="margin:0 0 8px"><b>' + esc(nm) + '</b> · 요청서 계약 <b>' + N + '개월</b>이면 ' + esc(cs) + ' 시작 → 종료일은 <b>' + esc(exp) + '</b>이에요.</p><p class="small" style="margin:0 0 8px">입력한 종료일 <b class="cc461v">' + esc(ce) + '</b> (' + (d > 0 ? d + "일 김" : -d + "일 짧음") + ')</p><p class="small muted" style="margin:0 0 6px">일부러 다르게 계약했으면 사유를 적고 [이대로 저장]을 눌러 주세요.</p><input id="ce499why" class="u-w100" placeholder="사유 (예: 기업 요청으로 하루 더)">', [{ k: "x", l: "닫기" }, { k: "keep", l: "이대로 저장" }, { k: "fix", l: exp + "로 고치기", pri: 1 }], function (k) {
+      if (k === "fix") { var e = document.getElementById("ci-ce"); if (e) e.value = exp; ce = exp; step4(""); return }
+      if (k === "keep") { var w = String((ov.querySelector("#ce499why") || {}).value || "").trim(); if (!w) { toast("이대로 저장하려면 사유를 적어 주세요"); return false } step4(w) } }, 500); return } }
+  step4("") } })(ciSave); regMark("ciSave", "v499 계약 정보 저장 확인");
+function ce499Why(o, why, cs, ce, N) { try { logChange("recruit_requests", o.r.id, (coR(o.r) || {}).name || "", "계약 종료일 그대로 · " + (o.c.name || ""), "요청서 " + N + "개월 → " + ce499Exp(cs, N), ce + " · " + why, "내부") } catch (e) {} }
+function ce499Mark(fx) { try { cdPut(fx.xid, fx.i, function (cc) { cc.ci = Object.assign({}, cc.ci || {}, { fix499: { what: fx.what, at: stamp(), by: (st(S.me) || {}).name || "", done: "" } }) }, true); var x = (DB.rrr || []).find(function (y) { return y.id === fx.xid }), c = x && x.cands[fx.i], r = x && rcOf(x.req);
+  if (r) logChange("recruit_requests", r.id, (coR(r) || {}).name || "", "정정 안내 필요 · " + ((c && c.name) || ""), "", fx.what, "내부"); toast("정정 안내 필요로 표시했어요 · 근로자에게 안내한 뒤 [안내함]을 눌러 주세요"); render() } catch (e) { console.warn("[v499 정정]", e) } }
+/* '정정 안내 필요' 칩 · [안내함] */
+function fx499Of(xid, i) { var x = (DB.rrr || []).find(function (y) { return y.id === xid }), c = x && x.cands && x.cands[+i], f = c && c.ci && c.ci.fix499; return f && !f.done ? { x: x, c: c, f: f } : null }
+function fx499Chip(xid, i) { var o = fx499Of(xid, i); return o ? '<span class="fx499"><span class="b sm bad" title="' + esc(o.f.what + " · " + o.f.by + " " + o.f.at) + '">정정 안내 필요</span><button type="button" class="btn xs" data-act="fx499-done" data-x="' + esc(xid) + '" data-i="' + (+i) + '" title="근로자에게 바뀐 계약 내용을 안내했으면 눌러 주세요">안내함</button></span>' : "" }
+regAfter("v499 정정 안내 칩 (후보 줄)", function () { try { [].forEach.call(document.querySelectorAll('select[data-cd$="|final"]'), function (s) { var q = s.dataset.cd.split("|"), td = s.closest("td"); if (!td) return; var old = td.querySelector(".fx499"), h = fx499Chip(q[0], q[1]); if (!h) { if (old) old.remove(); return } if (old) { if (old.outerHTML !== h) old.outerHTML = h } else td.insertAdjacentHTML("beforeend", h) }) } catch (e) {} });
+inLinkTag = (function (p0) { return function (a) { var h = p0.apply(this, arguments); return a && a.rrr != null && fx499Of(a.rrr, a.rri) ? (h || "") + fx499Chip(a.rrr, a.rri) : h } })(inLinkTag); regMark("inLinkTag", "v499 정정 안내 필요");
+regActs({ "fx499-done": function (D0) { var xid = D0 && D0.x, i = +(D0 && D0.i); var o = fx499Of(xid, i); if (!o) return;
+  if (!confirm((o.c.name || "") + "님에게 바뀐 계약 내용을 안내했나요?\n" + o.f.what)) return; var me = (st(S.me) || {}).name || "";
+  cdPut(xid, i, function (cc) { cc.ci = Object.assign({}, cc.ci || {}, { fix499: Object.assign({}, cc.ci.fix499, { done: stamp(), done_by: me }) }) }, true);
+  var r = rcOf(o.x.req); if (r) logChange("recruit_requests", r.id, (coR(r) || {}).name || "", "정정 안내함 · " + (o.c.name || ""), o.f.what, me, "내부"); toast("정정 안내함으로 남겼어요"); render() } });
+regTodo("v499 정정 안내", function (L) { try { (DB.rrr || []).forEach(function (x) { var r = rcOf(x.req); if (!r) return; (x.cands || []).forEach(function (c, i) { var f = c && c.ci && c.ci.fix499; if (!f || f.done) return; var who = rrRecruiter(r) || S.me;
+  tdPush(L, { key: "fx499:" + x.id + ":" + i, type: "fx499", cat: "채용", task: "[정정 안내] " + (c.name || "") + " · " + ((coR(r) || {}).name || "") + " · " + f.what + " · 근로자에게 안내 후 [안내함]", req: r.id, company: r.company || "", base: String(f.at || TODAY).slice(0, 10), auto: false, fixedDue: TODAY }); var o = L[L.length - 1]; o.assignee = who; o.proxy = false; o.orig = "" }) }) } catch (e) { console.warn("[v499 할 일]", e) } });
+
+/* ==========================================================
+   v500 탭 옮길 때 수정 중 입력값 · 열린 창을 그 탭에 맡기기 · [저장]이 조용히 안 되는 것 막기
+     ① 탭을 떠날 때: [✏️ 수정] 중 고친 칸 값 + 열린 창(#modal)을 그 탭에 맡겨 두고 숨김 → 돌아오면 그대로 (고친 칸 표시도)
+        · 확인 창(예/아니오)이 떠 있으면 탭 이동을 막고 "열린 창을 먼저 닫아 주세요"
+        · 지금 탭을 닫으면 그 탭의 창도 닫힘
+     ② [저장]: 고친 칸이 없으면 "바뀐 값이 없어요"로 수정 끝 · 저장한 뒤 고친 칸이 실제로 들어갔는지 확인 → 안 들어간 칸은 알리고 수정 상태로 되돌림
+   ========================================================== */
+var TB500 = { pend: null };
+function tb500H() { return (typeof tb479Cur === "function" && tb479Cur()) || TB479 }
+function pe500Fields(p) { return p ? [].filter.call(p.querySelectorAll(".fsec input,.fsec select,.fsec textarea"), function (i) { if (!(typeof pe375Changed === "function" && pe375Changed(i))) return false; if (i.tagName === "SELECT" || i.type === "checkbox" || i.type === "radio") return true; return String(i.value || "").replace(/[\s\-.]/g, "") !== String(i.defaultValue || "").replace(/[\s\-.]/g, "")/* 띄어쓰기 · 하이픈만 다르면 안 고친 걸로 */ }) : [] }
+function pe500Take() { try { if (!S.peEdit || typeof peFind !== "function") return null; var p = peFind(S.peEdit); if (!p || !pe500Fields(p).length) return null; return { key: S.peEdit, M: peSnap(p) } } catch (e) { return null } }
+function md500Take() { var m = $("#modal"); if (!m || !m.firstChild) return null; var f = document.createDocumentFragment(); while (m.firstChild) f.appendChild(m.firstChild); return { f: f } }
+/* 떠나기(tb479Leave)가 먼저면 거기서 맡기고(S가 메뉴로 바뀌기 전) · 떠나기 없이 바로 들어가는 길(기록 링크)은 들어갈 때 맡김 */
+function tb500Take(prev) { if (!prev || prev.__t500) return; prev.pe500 = pe500Take(); prev.md500 = md500Take(); prev.__t500 = 1 }
+tb479Leave = (function (p0) { return function () { try { tb500Take(tb500H()) } catch (e) { console.warn("[v500 맡기기]", e) } return p0.apply(this, arguments) } })(tb479Leave); regMark("tb479Leave", "v500 입력값 · 창 맡기기");
+tb479Enter = (function (p0) { return function (t) { try { var prev = tb500H(), to = t || TB479; if (prev && prev !== to) { tb500Take(prev); TB500.pend = to } else if (prev === to) delete prev.__t500 } catch (e) { console.warn("[v500 맡기기]", e) } var out = p0.apply(this, arguments); try { [TB479].concat(TB479.tabs || []).forEach(function (x) { delete x.__t500 }) } catch (e) {} return out } })(tb479Enter); regMark("tb479Enter", "v500 입력값 · 창 맡기기");
+tb479Go = (function (p0) { return function (id) { if (TB479.act !== id && document.querySelector(".holov")) { toast("열린 확인 창을 먼저 닫아 주세요"); return } return p0.apply(this, arguments) } })(tb479Go); regMark("tb479Go", "v500 확인 창 있으면 막기");
+tb479Close = (function (p0) { return function (id, force) { var cur = TB479.act === id, t = tb479Tab(id); var out = p0.apply(this, arguments); try { if (cur && !tb479Tab(id) && t) { t.md500 = null; t.pe500 = null; delete t.__t500; var m = $("#modal"); if (m && m.firstChild) m.innerHTML = ""; TB500.pend = TB479; render() } } catch (e) { console.warn("[v500 탭 닫기]", e) } return out } })(tb479Close); regMark("tb479Close", "v500 닫은 탭의 창도 닫기");
+function tb500Put() { var h = TB500.pend; if (!h) return; TB500.pend = null;
+  try { if (h.md500) { var m = $("#modal"); if (m && !m.firstChild) m.appendChild(h.md500.f); h.md500 = null } } catch (e) { console.warn("[v500 창 되돌리기]", e) }
+  try { var pe = h.pe500; h.pe500 = null; if (pe && S.peEdit === pe.key) { var p = peFind(pe.key); if (p) { peApply(p, pe.M); if (typeof pe375Mark === "function") pe375Mark(p) } } } catch (e) { console.warn("[v500 입력값 되돌리기]", e) } }
+regAfter("v500 탭 되돌리기", function () { if (TB500.pend) setTimeout(tb500Put, 0) });
+
+/* ② [저장] 확인 */
+/* 저장 뒤 커서가 있던 칸은 다시 그려도 그대로 남아 '처음 값'이 옛 값으로 남음 → 다음 수정 때 안 고친 칸이 고친 걸로 잡히지 않게 맞춤 */
+function pe500Sync() { if (S.peEdit) return; [].forEach.call(document.querySelectorAll("aside.pnl .fsec input, aside.pnl .fsec textarea, aside.pnl2 .fsec input, aside.pnl2 .fsec textarea"), function (i) { if (i.type === "checkbox" || i.type === "radio") i.defaultChecked = i.checked; else if (i.type !== "file") i.defaultValue = i.value }) }
+function pe500Rec(id) { if (!id) return ""; var o = ""; try { TB.some(function (d) { var a = DB[d.k]; if (!Array.isArray(a)) return false; var r = a.find(function (x) { return x && x.id === id }); if (r) { o = JSON.stringify(r); return true } return false }) } catch (e) {} return o }
+function pe500Sel(i) { var k = null; [].some.call(i.attributes, function (a) { if (/^data-/.test(a.name) && !/^data-(ph0|orig)$/.test(a.name)) { k = "[" + a.name + '="' + String(a.value).replace(/"/g, '\\"') + '"]'; return true } return false }); if (!k && i.id) k = "#" + i.id; return k }
+function pe500V(i) { return i.type === "checkbox" || i.type === "radio" ? (i.checked ? "1" : "") : String(i.value || "").replace(/[\s\-.]/g, "") }
+function pe500Lab(i) { var t = i.getAttribute("aria-label"); if (!t) { var pv = i.previousElementSibling; if (pv && /^(SPAN|LABEL|B)$/.test(pv.tagName)) t = pv.textContent } if (!t) { var l = i.closest("label"); if (l) { var s0 = l.querySelector("span"); t = s0 && s0.textContent } } if (!t) { var f = i.closest(".f"), s1 = f && f.querySelector(":scope > span"); t = s1 && s1.textContent }
+  return String(t || i.placeholder || i.dataset.wf || "칸").replace(/\s*\*$/, "").replace(/\s*[(（].*$/, "").replace(/\s+/g, " ").trim().slice(0, 16) }
+var PE500T = null; toast = (function (p0) { return function (m) { if (PE500T) PE500T.push(String(m || "")); return p0.apply(this, arguments) } })(toast);
+peSave = (function (p0) { return function () { var key = S.peEdit, p = key && typeof peFind === "function" ? peFind(key) : null; if (!p) return p0.apply(this, arguments);
+  var ch = pe500Fields(p); if (!ch.length) { S.peEdit = null; render(); toast("바뀐 값이 없어요"); return }
+  var want = ch.map(function (i) { return { sel: pe500Sel(i), v: pe500V(i), lab: pe500Lab(i) } }).filter(function (w) { return w.sel }), M = peSnap(p);
+  /* 저장이 실제로 됐는지: 그 기록(키 끝 id) 내용 · 변경 이력 수가 그대로면 안 된 것 (화면 칸은 입력 보존 때문에 그대로일 수 있어 DB로 봄) */
+  var rid = String(key).split("|").pop(), rec0 = pe500Rec(rid), lg0 = (DB.logs || []).length;
+  var TT = PE500T = []; var out; try { out = p0.apply(this, arguments) } finally { setTimeout(function () { if (PE500T === TT) PE500T = null }, 440) }
+  setTimeout(function () { try { if (document.querySelector(".holov") || ($("#modal") && $("#modal").firstChild)) return;/* 묻는 창이 떠 있으면 사람 결정 기다림 */
+    if (pe500Rec(rid) !== rec0 || (DB.logs || []).length !== lg0) { pe500Sync(); return } if (TT.some(function (m) { return /바뀐 값이 없어요/.test(m) })) return;/* 원래 저장이 '바뀐 것 없음'이라고 알린 경우 */ var bad = want;
+    if (!bad.length) return; S.peEdit = key; render(); var q2 = peFind(key); if (q2) { peApply(q2, M); if (typeof pe375Mark === "function") pe375Mark(q2) }
+    toast("저장 안 된 칸이 있어요: " + bad.map(function (w) { return w.lab }).filter(function (x, i, A) { return A.indexOf(x) === i }).join(" · ") + " · 값을 확인하고 다시 저장해 주세요") } catch (e) { console.warn("[v500 저장 확인]", e) } }, 450);
+  return out } })(peSave); regMark("peSave", "v500 저장 확인");
 
 /* ============ 렌더 ============ */
 function renderMain(){
